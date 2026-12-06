@@ -96,58 +96,78 @@ function manageInstruments(){
 const savedPieces=()=>d.repertoire||[];
 const repertoireKey=(name,instrument)=>JSON.stringify([name.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase(),instrument]);
 const plannedInstrumentNames=()=>[...new Set([...instrumentNames(),...savedPieces().map(instrumentOf)])].filter(Boolean);
+const composerOf=piece=>(piece.composer||'').trim();
+const composerKey=name=>name.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+let repertoireComposerFilter='all';
 let selectedPiece=-1;
 
 function repertoireOptions(instrument){
   const names=new Set();
+  const savedTitles=new Set();
   const options=[];
   function add(piece,value){
     const name=piece.name?.trim(), category=instrumentOf(piece);
     if(piece.deleted||!name||(instrument&&category&&instrument!==category))return;
-    const key=repertoireKey(name,category);
+    const composer=composerOf(piece);
+    const base=repertoireKey(name,category);
+    const isSaved=value.startsWith('piece:');
+    const key=isSaved?JSON.stringify([base,composerKey(composer)]):base;
+    if(!isSaved&&savedTitles.has(base))return;
     if(names.has(key))return;
     names.add(key);
-    options.push({value,name,category});
+    if(isSaved)savedTitles.add(base);
+    options.push({value,name,category,composer});
   }
   savedPieces().forEach((piece,index)=>add(piece,'piece:'+index));
   d.tasks.forEach((task,index)=>add(task,String(index)));
   options.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')||a.category.localeCompare(b.category,'zh-Hant'));
   const placeholder=options.length?'選取已有曲目或技巧':'此樂器還沒有已儲存的曲目';
-  return '<option value="">'+placeholder+'</option>'+options.map(({value,name,category})=>
-    '<option value="'+value+'">'+esc(name+(!instrument&&category?' · '+category:''))+'</option>'
+  return '<option value="">'+placeholder+'</option>'+options.map(({value,name,category,composer})=>
+    '<option value="'+value+'">'+esc([name,composer,!instrument?category:''].filter(Boolean).join(' · '))+'</option>'
   ).join('');
 }
 
-function openQuickRepertoire(){
+function openQuickRepertoire(index=-1){
+  const editing=index>=0;
+  const original=editing?savedPieces()[index]:null;
+  if(editing&&!original)return;
   const dialog=document.createElement('dialog');
   dialog.className='cal-editor';
   dialog.setAttribute('aria-labelledby','quick-repertoire-title');
-  dialog.innerHTML=`<form><div class="row"><h2 id="quick-repertoire-title">新增曲目</h2><button type="button" data-close>取消</button></div>
-    <label for="quick-piece">曲名</label><input id="quick-piece" required maxlength="200" placeholder="例如 Schumann · Romance Op. 11" autofocus>
+  dialog.innerHTML=`<form><div class="row"><h2 id="quick-repertoire-title">${editing?'編輯曲目':'新增曲目'}</h2><button type="button" data-close>取消</button></div>
+    <label for="quick-piece">曲名</label><input id="quick-piece" required maxlength="200" value="${esc(original?.name||'')}" autofocus>
+    <label for="quick-piece-composer">作曲家（選填）</label><input id="quick-piece-composer" list="quick-composers" maxlength="120" value="${esc(composerOf(original||{}))}">
+    <datalist id="quick-composers">${[...new Set(savedPieces().map(composerOf).filter(Boolean))].map(name=>
+      `<option value="${esc(name)}"></option>`).join('')}</datalist>
     <label for="quick-piece-instrument">樂器（選填）</label>
-    <select id="quick-piece-instrument"><option value="">未分類</option>${plannedInstrumentNames().map(name=>
-      `<option value="${esc(name)}" ${name===homeInstrument?'selected':''}>${esc(name)}</option>`).join('')}</select>
+    <input id="quick-piece-instrument" list="quick-instruments" maxlength="80" value="${esc(editing?instrumentOf(original):homeInstrument||'')}">
+    <datalist id="quick-instruments">${plannedInstrumentNames().map(name=>`<option value="${esc(name)}"></option>`).join('')}</datalist>
     <p data-error role="status"></p><button type="submit" class="primary">儲存曲目</button></form>`;
   const form=dialog.querySelector('form');
   form.onsubmit=event=>{
     event.preventDefault();
     const title=dialog.querySelector('#quick-piece'), name=title.value.trim();
-    const instrument=dialog.querySelector('#quick-piece-instrument').value;
+    const instrument=dialog.querySelector('#quick-piece-instrument').value.trim();
+    const composer=dialog.querySelector('#quick-piece-composer').value.trim();
     const status=dialog.querySelector('[data-error]');
     if(!name){title.value='';title.reportValidity();return;}
-    if(savedPieces().some(piece=>repertoireKey(piece.name,instrumentOf(piece))===repertoireKey(name,instrument))){
+    if(savedPieces().some((piece,i)=>i!==index&&composerKey(composerOf(piece))===composerKey(composer)&&
+      repertoireKey(piece.name,instrumentOf(piece))===repertoireKey(name,instrument))){
       status.textContent='這首曲目已經儲存。';
       return;
     }
-    if(!storePracticeChanges({repertoire:[...savedPieces(),{name,instrument}]})){
+    const repertoire=savedPieces().slice();
+    repertoire[editing?index:repertoire.length]={...original,name,instrument,composer};
+    if(!storePracticeChanges({repertoire})){
       status.textContent='無法儲存曲目。請確認瀏覽器允許本機儲存。';
       return;
     }
+    if(repertoireComposerFilter!=='all')repertoireComposerFilter='composer:'+composerKey(composer);
     dialog.close();
     render();
     if($('#saved-pieces'))$('#saved-pieces').open=true;
-    $('#repertoire-status').textContent='已儲存「'+name+'」。';
-    document.querySelector('[data-a="add-repertoire"]')?.focus({preventScroll:true});
+    $('#repertoire-status').textContent=(editing?'已更新「':'已儲存「')+name+'」。';
+    document.querySelector(editing?'[data-a="edit-repertoire:'+index+'"]':'[data-a="add-repertoire"]')?.focus({preventScroll:true});
   };
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
@@ -157,18 +177,41 @@ function openQuickRepertoire(){
 
 function savedPiecesPanel(){
   if(!savedPieces().length)return '';
-  return `<section><details id="saved-pieces"><summary>已儲存曲目 · ${savedPieces().length} 首</summary>
-    ${savedPieces().map((piece,index)=>`<div class="row saved-piece-row"><span>${esc(piece.name)}
-      ${piece.instrument?`<small> · ${esc(piece.instrument)}</small>`:''}</span>${B('練習','start-piece:'+index)}</div>`).join('')}
+  const groups=new Map();
+  savedPieces().forEach((piece,index)=>{
+    const name=composerOf(piece), key='composer:'+composerKey(name);
+    if(!groups.has(key))groups.set(key,{name,pieces:[]});
+    groups.get(key).pieces.push({piece,index});
+  });
+  const ordered=[...groups].sort(([,a],[,b])=>Number(!a.name)-Number(!b.name)||a.name.localeCompare(b.name,'zh-Hant'));
+  const filter=groups.has(repertoireComposerFilter)?repertoireComposerFilter:'all';
+  return `<section><details id="saved-pieces" open><summary>已儲存曲目 · ${savedPieces().length} 首</summary>
+    <label for="saved-piece-composer">依作曲家查看</label>
+    <select id="saved-piece-composer"><option value="all">全部作曲家</option>
+      ${ordered.map(([key,group])=>`<option value="${esc(key)}" ${key===filter?'selected':''}>${esc(group.name||'未填作曲家')}</option>`).join('')}</select>
+    ${ordered.map(([key,group])=>`<div data-repertoire-composer="${esc(key)}" ${filter!=='all'&&filter!==key?'hidden':''}>
+      <h3>${esc(group.name||'未填作曲家')}</h3>
+      ${group.pieces.map(({piece,index})=>`<div class="row saved-piece-row"><span>${esc(piece.name)}
+        ${piece.instrument?`<small> · ${esc(piece.instrument)}</small>`:''}</span>
+        <div class="goal-actions">${B('練習','start-piece:'+index)}
+          <button type="button" data-a="edit-repertoire:${index}" aria-label="編輯 ${esc(piece.name)}">編輯</button></div></div>`).join('')}</div>`).join('')}
     </details></section>`;
 }
+
+document.addEventListener('change',event=>{
+  if(event.target.id!=='saved-piece-composer')return;
+  repertoireComposerFilter=event.target.value;
+  for(const group of document.querySelectorAll('[data-repertoire-composer]')){
+    group.hidden=repertoireComposerFilter!=='all'&&group.dataset.repertoireComposer!==repertoireComposerFilter;
+  }
+});
 
 function practiceItemOptions(){
   const free='<option value="-1">自由練習</option>';
   const goals=d.tasks.map((task,index)=>task.deleted&&index!==selected?'':`<option value="${index}"
     ${selectedPiece<0&&index===selected?'selected':''}>${esc(task.name)}</option>`).join('');
   const pieces=savedPieces().map((piece,index)=>`<option value="piece:${index}"
-    ${index===selectedPiece?'selected':''}>${esc(piece.name)}${piece.instrument?' · '+esc(piece.instrument):''}</option>`).join('');
+    ${index===selectedPiece?'selected':''}>${esc([piece.name,composerOf(piece),instrumentOf(piece)].filter(Boolean).join(' · '))}</option>`).join('');
   return free+goals+(pieces?'<optgroup label="已儲存曲目">'+pieces+'</optgroup>':'');
 }
 function goalRepertoireFields(goal){
@@ -1432,7 +1475,7 @@ if(a==='lesson-share'){shareLessonNote(i);return;}
 if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
 if(a==='lesson-homework'){addLessonHomework(i);return;}if(a==='home-goal'){page=1;render();window.scrollTo(0,0);openPracticeGoal(-1,homeInstrument||'');return;}
 if(a==='goal-edit'){openPracticeGoal(i);return;}
-if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){if(metro){stop();b.textContent='播放'}else{metro=setInterval(sound,60000/bpm);window.practiceBuddies?.practiceActivityChanged('single',true);window.practiceAudio?.stopRhythm();sound();b.textContent='停止'}return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){if(pdf)URL.revokeObjectURL(pdf);pdf='';pdfname='Harp Assignment';}
+if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){if(metro){stop();b.textContent='播放'}else{metro=setInterval(sound,60000/bpm);window.practiceBuddies?.practiceActivityChanged('single',true);window.practiceAudio?.stopRhythm();sound();b.textContent='停止'}return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){if(pdf)URL.revokeObjectURL(pdf);pdf='';pdfname='Harp Assignment';}
 if(a==='pen'){pen=x;return}if(a==='browse'){let c=$('#canvas');c.style.pointerEvents=c.style.pointerEvents==='none'?'auto':'none';return}if(a==='clear')d.marks[pdfname]=[];if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;
