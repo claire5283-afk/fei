@@ -109,3 +109,13 @@
 .single-play{width:100%;font-weight:700}
 .single-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem}
 #single-reset-status:empty{display:none}
+.single-settings{margin-top:1rem;text-align:left}
+.single-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.single-settings-grid[hidden]{display:none}
+.single-settings .single-accent-toggle{display:flex;align-items:center;gap:.5rem}
+.single-accent-toggle input{width:auto}
+#single-meter-help{font-size:.85rem;margin:.35rem 0 .6rem}
+.single-pulses{display:flex;flex-wrap:wrap;gap:.35rem}
+.single-pulses button{min-width:2.5rem;min-height:2.5rem;padding:.25rem .5rem;font-variant-numeric:tabular-nums}
+.single-pulses button[aria-pressed=true]:not(:disabled){border-color:var(--accent);font-weight:700}
+.single-pulses button[aria-current=step]{background:var(--accent);color:white;opacity:1}

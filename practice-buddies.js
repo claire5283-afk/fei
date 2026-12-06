@@ -1308,7 +1308,7 @@ window.practiceBuddies = (() => {
             '<header class="chat-hub-top"><h1>聊天室</h1>'+
               '<div class="chat-hub-top-actions">'+
                 '<button type="button" id="chat-hub-new-group">＋ 群組</button>'+
-                '<button type="button" data-a="go:7">好友管理</button>'+
+                '<button type="button" data-a="go:7">練習搭子</button>'+
               '</div></header>'+
             '<div class="chat-hub-search-wrap"><input id="chat-hub-search" type="search" placeholder="搜尋好友或群組…" autocomplete="off" aria-label="搜尋對話" value="'+safe(chatSearch)+'"></div>'+
             '<div class="chat-hub-filters" role="tablist" aria-label="訊息篩選">'+
@@ -1440,7 +1440,9 @@ window.practiceBuddies = (() => {
         '<button type="button" id="chat-hub-leave">退出</button>'
       :'<button type="button" id="chat-hub-profile">個人資料</button>';
     host.innerHTML='<header class="chat-thread-header">'+
-      '<button type="button" class="chat-back-btn" id="chat-hub-back" aria-label="返回對話列表">← 返回</button>'+
+      '<nav class="chat-thread-navigation" aria-label="離開目前對話">'+
+        '<button type="button" class="chat-back-btn" data-a="go:7" aria-label="返回練習搭子">← 練習搭子</button>'+
+        '<button type="button" class="chat-back-btn" id="chat-hub-back" aria-label="返回對話列表">對話列表</button></nav>'+
       '<div class="chat-thread-identity"><span id="chat-thread-avatar">'+avatar+'</span><div class="chat-thread-meta"><h2 id="chat-thread-title">'+safe(thread.title)+'</h2><small id="chat-thread-sub">'+(thread.active?presenceHtml(thread.subtitle):safe(thread.subtitle))+'</small></div></div>'+
       (actions?'<div class="chat-thread-actions">'+actions+'</div>':'')+'</header>'+
       '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+

@@ -1370,6 +1370,80 @@ function storeLessonGoal(note){
 }
 
 
+const metronomeSounds={sine:'柔和',triangle:'木質',square:'電子',sawtooth:'明亮'};
+const singleMeters=['2/2','2/4','3/4','4/4','5/4','6/4','7/4','3/8','5/8','6/8','7/8','9/8','12/8'];
+const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:75,accent:false,accents:new Set([1])});
+let singleRhythm=defaultSingleRhythm();
+
+function singlePulseButtons(){
+  const step=metro&&beat>0?(beat-1)%singleRhythm.beats+1:0;
+  return Array.from({length:singleRhythm.beats},(_,i)=>{
+    const count=i+1;
+    return '<button type="button" data-a="single-accent:'+count+'"'+
+      ' aria-label="第 '+count+' 拍'+(count===1?'（首拍）':'')+'重音"'+
+      ' aria-pressed="'+singleRhythm.accents.has(count)+'"'+(count===step?' aria-current="step"':'')+
+      (!singleRhythm.accent?' disabled':'')+'>'+count+'</button>';
+  }).join('');
+}
+
+function singleMeterHelp(){
+  return '每聲為 1/'+singleRhythm.unit+' 音符。第 1 格是首拍。開啟重音後，可點選要加重的拍。';
+}
+
+function singleRhythmFields(){
+  const {meter,beats,unit,wave,volume,accent}=singleRhythm;
+  const options=(values,selected)=>values.map(value=>'<option value="'+value+'"'+(value===selected?' selected':'')+'>'+value+'</option>').join('');
+  return '<div class="single-settings"><div class="single-settings-grid">'+
+    '<div><label for="single-meter">拍號</label><select id="single-meter">'+options(singleMeters,meter)+
+    '<option value="custom"'+(meter==='custom'?' selected':'')+'>自訂</option></select></div>'+
+    '<div><label for="single-wave">音色</label><select id="single-wave">'+
+    Object.entries(metronomeSounds).map(([value,label])=>'<option value="'+value+'"'+(value===wave?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
+    '</div><div id="single-custom-meter" class="single-settings-grid"'+(meter!=='custom'?' hidden':'')+'>'+
+    '<div><label for="single-beats">每循環拍數（1–32）</label><input type="number" id="single-beats" min="1" max="32" value="'+beats+'"></div>'+
+    '<div><label for="single-unit">拍號分母</label><select id="single-unit">'+options([2,4,8,16],unit)+'</select></div></div>'+
+    '<div><label for="single-volume">音量 <output id="single-volume-value">'+volume+'%</output></label>'+
+    '<input type="range" id="single-volume" min="0" max="100" value="'+volume+'"></div>'+
+    '<label class="single-accent-toggle"><input type="checkbox" id="single-accent-enabled"'+(accent?' checked':'')+'> 開啟重音</label>'+
+    '<p id="single-meter-help">'+singleMeterHelp()+'</p>'+
+    '<div id="single-pulses" class="single-pulses" role="group" aria-label="每拍重音">'+singlePulseButtons()+'</div></div>';
+}
+
+document.addEventListener('change',event=>{
+  const field=event.target;
+  if(field.id==='single-meter'){
+    singleRhythm.meter=field.value;
+    if(field.value!=='custom'){
+      const [beats,unit]=field.value.split('/').map(Number);
+      singleRhythm.beats=beats;
+      singleRhythm.unit=unit;
+      beat=0;
+    }
+  }else if(field.id==='single-beats'){
+    singleRhythm.beats=Math.min(32,Math.max(1,Math.round(Number(field.value)||1)));
+    beat=0;
+  }else if(field.id==='single-unit'){
+    singleRhythm.unit=Number(field.value);
+    beat=0;
+  }else if(field.id==='single-wave'){
+    singleRhythm.wave=field.value;
+    return;
+  }else if(field.id==='single-accent-enabled'){
+    singleRhythm.accent=field.checked;
+  }else return;
+  singleRhythm.accents=new Set([...singleRhythm.accents].filter(count=>count<=singleRhythm.beats));
+  $('#single-custom-meter').hidden=singleRhythm.meter!=='custom';
+  $('#single-beats').value=singleRhythm.beats;
+  $('#single-unit').value=singleRhythm.unit;
+  $('#single-meter-help').textContent=singleMeterHelp();
+  $('#single-pulses').innerHTML=singlePulseButtons();
+});
+
+document.addEventListener('input',event=>{
+  if(event.target.id!=='single-volume')return;
+  singleRhythm.volume=Number(event.target.value);
+  $('#single-volume-value').textContent=singleRhythm.volume+'%';
+});
+
 function singleMetronome(){
   return '<div class="single-metronome"><div class="single-tempo-row">'+
     '<button type="button" data-a="single-tempo:-1" aria-label="降低 1 BPM">−</button>'+
@@ -1377,7 +1451,8 @@ function singleMetronome(){
     '<button type="button" data-a="single-tempo:1" aria-label="提高 1 BPM">＋</button></div>'+
     '<label for="tempo" class="single-tempo-label">速度</label><input id="tempo" type="range" min="30" max="220" value="'+bpm+'">'+
     '<div class="single-actions"><button type="button" class="primary single-play" data-a="metro">'+(metro?'停止':'播放')+'</button>'+
-    '<button type="button" data-a="single-reset">恢復預設</button></div><p id="single-reset-status" role="status"></p></div>';
+    '<button type="button" data-a="single-reset">恢復預設</button></div>'+singleRhythmFields()+
+    '<p id="single-reset-status" role="status"></p></div>';
 }
 function setSingleTempo(value){
   const next=Math.min(220,Math.max(30,Number(value)||60));
@@ -1400,14 +1475,23 @@ function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)
     const activeInterval=metro;
     if(audio.state!=='running')await audio.resume();
     if(metro!==activeInterval||!metro||audio.state!=='running')return;
-    const oscillator=audio.createOscillator(), gain=audio.createGain();
-    oscillator.frequency.value=beat++%4?750:1050;
-    gain.gain.setValueAtTime(.15,audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.07);
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
-    oscillator.start();
-    oscillator.stop(audio.currentTime+.08);
+    const count=beat++%singleRhythm.beats+1;
+    const pulses=$('#single-pulses');
+    pulses?.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    pulses?.children[count-1]?.setAttribute('aria-current','step');
+    if(singleRhythm.volume>0){
+      const oscillator=audio.createOscillator(), gain=audio.createGain();
+      const accented=singleRhythm.accent&&singleRhythm.accents.has(count);
+      const time=audio.currentTime, level=(accented ? .22 : .11)*singleRhythm.volume/100;
+      oscillator.type=singleRhythm.wave;
+      oscillator.frequency.value=accented?975:750;
+      gain.gain.setValueAtTime(level,time);
+      gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+      oscillator.start(time);
+      oscillator.stop(time+.08);
+    }
     markMetronomeUsed('single',bpm);
   }catch{}
 }function currentPracticeSnapshot(){
@@ -1441,7 +1525,14 @@ function saveCurrentPractice(){
   stop();
   return {...l,durationSeconds};
 }
-function stop(){const had=Boolean(metro);clearInterval(metro);metro=null;if(had)window.practiceBuddies?.practiceActivityChanged('single',false);}function canvas(){let c=$('#canvas'),ctx=c.getContext('2d'),s=null,marks=d.marks[pdfname]||(d.marks[pdfname]=[]);function paint(){ctx.clearRect(0,0,600,800);marks.forEach(x=>{ctx.strokeStyle=x.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();x.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke()})}function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*600/b.width,(e.clientY-b.top)*800/b.height]}paint();c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);s={color:pen,points:[point(e)]};marks.push(s)};c.onpointermove=e=>{if(s){s.points.push(point(e));paint()}};c.onpointerup=c.onpointercancel=()=>{s=null;save()}}
+function stop(){
+  const had=Boolean(metro);
+  clearInterval(metro);
+  metro=null;
+  beat=0;
+  $('#single-pulses [aria-current]')?.removeAttribute('aria-current');
+  if(had)window.practiceBuddies?.practiceActivityChanged('single',false);
+}function canvas(){let c=$('#canvas'),ctx=c.getContext('2d'),s=null,marks=d.marks[pdfname]||(d.marks[pdfname]=[]);function paint(){ctx.clearRect(0,0,600,800);marks.forEach(x=>{ctx.strokeStyle=x.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();x.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke()})}function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*600/b.width,(e.clientY-b.top)*800/b.height]}paint();c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);s={color:pen,points:[point(e)]};marks.push(s)};c.onpointermove=e=>{if(s){s.points.push(point(e));paint()}};c.onpointerup=c.onpointercancel=()=>{s=null;save()}}
 document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b)return;let [a,x]=b.dataset.a.split(':'),i=Number(x);const previousPage=page;
 if(a==='edit-record'||a==='edit-body'){
   const entry=d.logs[i];
@@ -1464,9 +1555,18 @@ if(a==='restore-record'){
 }
 if(a==='single-reset'){
   stopSingleMetronome();
-  beat=0;
+  singleRhythm=defaultSingleRhythm();
   setSingleTempo(60);
-  $('#single-reset-status').textContent='已恢復 60 BPM。';
+  $('.single-settings').outerHTML=singleRhythmFields();
+  $('#single-reset-status').textContent='已恢復 60 BPM、4/4 拍，重音已關閉。';
+  return;
+}
+if(a==='single-accent'){
+  if(!singleRhythm.accent||i<1||i>singleRhythm.beats)return;
+  const accents=singleRhythm.accents;
+  if(accents.has(i))accents.delete(i);
+  else accents.add(i);
+  b.setAttribute('aria-pressed',String(accents.has(i)));
   return;
 }
 if(a==='go')page=i;if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}

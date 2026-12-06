@@ -1,7 +1,7 @@
 (() => {
   const panel = document.createElement('section');
   panel.className = 'audio-tools';
-  const sounds = { sine: '柔和', triangle: '木質', square: '電子', sawtooth: '明亮' };
+  const sounds = metronomeSounds;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
   const number = (id, label, value, min, max, step=1) =>
     `<label>${label}<input id="${id}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
