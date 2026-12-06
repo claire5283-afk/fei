@@ -105,6 +105,47 @@ service cloud.firestore {
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
         && request.resource.data.sentAt == request.time;
     }
+    match /buddyGroups/{groupId} {
+      function validMembers(members) {
+        return members is list && members.size() >= 3 && members.size() <= 5
+          && members.toSet().size() == members.size() && members[0] == request.auth.uid
+          && members[1] is string && friend(members[1])
+          && members[2] is string && friend(members[2])
+          && (members.size() < 4 || (members[3] is string && friend(members[3])))
+          && (members.size() < 5 || (members[4] is string && friend(members[4])));
+      }
+      allow get, list: if verified() && request.auth.uid in resource.data.members;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['owner','name','members','createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt == request.time
+        && validMembers(request.resource.data.members);
+      allow update: if verified() && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == resource.data.members.size() - 1
+        && request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet());
+
+      match /messages/{messageId} {
+        function member() {
+          return request.auth.uid in get(/databases/$(database)/documents/buddyGroups/$(groupId)).data.members;
+        }
+        function sender(name) {
+          return get(profilePath(request.auth.uid)).data.name == name ||
+            get(/databases/$(database)/documents/buddySocialProfiles/$(request.auth.uid)).data.name == name;
+        }
+        allow get, list: if verified() && member();
+        allow create: if verified() && member()
+          && request.resource.data.keys().hasOnly(['from','name','text','sentAt'])
+          && request.resource.data.from == request.auth.uid
+          && validName(request.resource.data.name) && sender(request.resource.data.name)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && request.resource.data.sentAt == request.time;
+      }
+    }
     match /practiceHistory/{uid}/entries/{entryId} {
       function validWeekly(data) {
         let path = /databases/$(database)/documents/buddyWeekly/$(uid)/entries/$(entryId);

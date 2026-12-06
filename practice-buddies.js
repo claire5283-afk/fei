@@ -8,6 +8,7 @@ window.practiceBuddies = (() => {
   let api,user,profile,setup,authEpoch=0,timerRunning=false,ownPresence=false;
   let stops=[], friendStops=new Map(), invites=new Map(), friends=new Map();
   let socialProfile, socialEditor, activeThread;
+  let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor, chatToast, chatToastTimer;
   let socialLoadState='loading', stopSocialLoad, socialLoadTimer, socialLoadVersion=0;
   let weeklyStart='', weeklyReady=false, weeklyFailed=false, weeklyTotals=new Map(), weeklyStops=new Map();
   let localGuest, pendingRecords={}, savedRecords={}, historyStatus='', syncProblem=false;
@@ -198,6 +199,11 @@ window.practiceBuddies = (() => {
   function clearListeners(){
     socialEditor?.close();
     activeThread?.close();
+    groupEditor?.close();
+    chatToast?.remove();
+    clearTimeout(chatToastTimer);
+    groupStops.forEach(stop=>stop());
+    groupStops.clear();groups.clear();groupState='loading';
     cancelSocialLoad();
     socialProfile=null;
     socialLoadState='loading';
@@ -344,12 +350,13 @@ window.practiceBuddies = (() => {
         notify('已加入同步佇列。');
       };
     }else if(!profile){
-      root.innerHTML=html+'<section><h2>建立好友 ID</h2><form id="buddy-profile">'+field('顯示名稱','buddy-name','text','required maxlength="48"')+submit('建立好友 ID')+'</form></section>';
+      root.innerHTML=html+'<section><h2>設定暱稱</h2><p>好友 ID 會自動產生。</p><form id="buddy-profile">'+field('暱稱','buddy-name','text','required maxlength="48"')+submit('儲存暱稱')+'</form></section>';
       handle('buddy-profile',createProfile);
     }else{
       root.innerHTML=html+'<section><h2>我的好友 ID</h2><div class="row"><strong class="buddy-id">'+safe(profile.code)+'</strong>'+
         action('複製 ID','buddy-copy')+'</div><form id="buddy-invite">'+field('朋友的 ID','buddy-code','text','required maxlength="14" autocomplete="off"')+submit('送出邀請')+
-        '</form></section><section id="buddy-weekly"></section><section><h2>好友與留言</h2><div id="buddy-friends"></div></section>'+
+        '</form></section><section id="buddy-weekly"></section><section><h2>好友聊天室</h2><div id="buddy-friends"></div></section>'+
+        '<section id="buddy-groups"></section>'+
         '<section><h2>分享練習</h2><label class="buddy-toggle"><input id="buddy-presence" type="checkbox" '+(profile.showPresence?'checked':'')+
         '> 計時時顯示「練習中」給好友</label><form id="buddy-progress">'+field('練習曲目或目標','buddy-title','text','required maxlength="120"')+
         field('練習分鐘數','buddy-minutes','number','min="0" max="1440" step="1" required')+
@@ -383,6 +390,7 @@ window.practiceBuddies = (() => {
         }catch(error){event.target.checked=profile.showPresence;throw error;}
       });
       drawFriends();
+      drawGroups();
       drawWeekly();
     }
     select('buddy-signout').onclick=()=>tryAction(async()=>{try{await publishPresence(false);}finally{await api.signOut(api.auth);}});
@@ -396,7 +404,7 @@ window.practiceBuddies = (() => {
 
   async function createProfile(){
     const name=clean(value('buddy-name'));
-    if(!name)throw fail('請輸入顯示名稱。');
+    if(!name)throw fail('請輸入暱稱。');
     const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
     const batch=api.writeBatch(api.db);
     batch.set(profileRef(user.uid),{name,code,showPresence:false});
@@ -426,6 +434,7 @@ window.practiceBuddies = (() => {
   }
 
   function subscribe(epoch){
+    subscribeGroups(epoch);
     const incoming=new Map(), outgoing=new Map(), collection=api.collection(api.db,'buddyInvites');
     for(const [side,target] of [['from',outgoing],['to',incoming]]){
       const query=api.query(collection,api.where(side,'==',user.uid));
@@ -463,9 +472,7 @@ window.practiceBuddies = (() => {
         const latest=api.query(friendMessages(edge.id),api.orderBy('sentAt','desc'),api.limit(1));
         const stopMessages=api.onSnapshot(latest,snap=>{
           if(epoch!==authEpoch||friends.get(other)!==entry)return;
-          const message=snap.docs[0];
-          if(message?.data().from===other&&activeThread?.dataset.edge===edge.id)markThreadRead(edge.id,message.id);
-          entry.unread=message?.data().from===other&&!hasReadThread(edge.id,message.id);
+          trackChatMessage(entry,edge.id,snap.docs[0],entry.social?.name||entry.name,()=>openFriendThread(invites.get(edge.id)));
           drawFriends();updateMessageBadge();
         },()=>{});
         friendStops.set(other,()=>{stopUpdates();stopProfile();stopMessages();});
@@ -484,7 +491,7 @@ window.practiceBuddies = (() => {
       friendStops.delete(id);
       friends.delete(id);
     });
-    if(activeThread&&!invites.has(activeThread.dataset.edge))activeThread.close();
+    if(activeThread&&!activeThread.dataset.edge.startsWith('group:')&&!invites.has(activeThread.dataset.edge))activeThread.close();
     drawFriends();
     updateMessageBadge();
     refreshWeekly();
@@ -573,7 +580,7 @@ window.practiceBuddies = (() => {
       const active=accepted&&data?.presence?.active&&Date.now()-updated<120000;
       const state=accepted?(active?'練習中':'未顯示練習狀態'):(incoming?'收到邀請':'等待對方接受');
       const progress=accepted&&data?.progress?'<p>'+safe(data.progress.title)+' · '+safe(data.progress.minutes)+' 分鐘</p>':'';
-      const controls=accepted?'<button type="button" data-buddy-op="message">'+(friend?.unread?'新留言':'留言')+'</button><button type="button" data-buddy-op="delete">移除好友</button>':
+      const controls=accepted?'<button type="button" data-buddy-op="message">'+(friend?.unread?'新訊息':'聊天')+'</button><button type="button" data-buddy-op="delete">移除好友</button>':
         incoming?'<button class="primary" type="button" data-buddy-op="accept">接受</button><button type="button" data-buddy-op="delete">略過</button>':
         '<button type="button" data-buddy-op="delete">取消邀請</button>';
       const name=friend?.social?.name||friend?.name||'好友';
@@ -630,7 +637,115 @@ window.practiceBuddies = (() => {
   }
   function updateMessageBadge(){
     const button=select('account-messages');
-    if(button)button.textContent=[...friends.values()].some(friend=>friend.unread)?'好友與留言 · 有新留言':'好友與留言';
+    if(button)button.textContent=[...friends.values(),...groups.values()].some(entry=>entry.unread)?'聊天室 · 有新訊息':'聊天室';
+  }
+
+  function trackChatMessage(entry,key,message,title,open){
+    const incoming=message&&message.data().from!==user.uid;
+    const viewing=activeThread?.dataset.edge===key&&activeThread.open;
+    if(incoming&&viewing)markThreadRead(key,message.id);
+    entry.unread=Boolean(incoming&&!hasReadThread(key,message.id)&&!viewing);
+    if(entry.lastMessage!==undefined&&entry.lastMessage!==message?.id&&entry.unread)showChatToast(title,open);
+    entry.lastMessage=message?.id||'';
+  }
+
+  function showChatToast(title,open){
+    chatToast?.remove();
+    clearTimeout(chatToastTimer);
+    const toast=document.createElement('aside');
+    toast.className='chat-toast';
+    toast.innerHTML='<p role="status"><strong>新訊息</strong> · '+safe(title)+'</p>'+
+      '<button type="button" data-open>開啟聊天室</button><button type="button" data-close aria-label="關閉通知">×</button>';
+    toast.querySelector('[data-open]').onclick=()=>{toast.remove();open();};
+    toast.querySelector('[data-close]').onclick=()=>toast.remove();
+    document.body.append(toast);chatToast=toast;
+    chatToastTimer=setTimeout(()=>toast.remove(),8500);
+  }
+
+  const groupMessages=id=>api.collection(api.db,'buddyGroups',id,'messages');
+  function subscribeGroups(epoch){
+    const query=api.query(api.collection(api.db,'buddyGroups'),api.where('members','array-contains',user.uid));
+    stops.push(api.onSnapshot(query,{includeMetadataChanges:true},snap=>{
+      if(epoch!==authEpoch)return;
+      if(!snap.metadata.fromCache)groupState='ready';
+      const roster=new Set(snap.docs.map(item=>item.id));
+      for(const [id,stop] of groupStops){
+        if(roster.has(id))continue;
+        stop();groupStops.delete(id);groups.delete(id);
+        if(activeThread?.dataset.edge==='group:'+id)activeThread.close();
+      }
+      for(const item of snap.docs){
+        const id=item.id;
+        const group=groups.get(id)||{};
+        Object.assign(group,item.data(),{id});
+        groups.set(id,group);
+        if(groupStops.has(id))continue;
+        const latest=api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.limit(1));
+        groupStops.set(id,api.onSnapshot(latest,snapshot=>{
+          if(epoch!==authEpoch||groups.get(id)!==group)return;
+          trackChatMessage(group,'group:'+id,snapshot.docs[0],group.name,()=>openGroup(group));
+          drawGroups();updateMessageBadge();
+        },()=>{}));
+      }
+      drawGroups();updateMessageBadge();
+    },()=>{if(epoch===authEpoch){groupState='offline';drawGroups();}}));
+  }
+
+  function drawGroups(){
+    const host=select('buddy-groups');
+    if(!host)return;
+    host.innerHTML='<div class="row"><h2>群組聊天</h2>'+
+      (groupState==='ready'?'<button type="button" data-create>＋ 建立群組</button>':'')+'</div>'+
+      (groupState==='ready'?([...groups.values()].map(group=>'<div class="row chat-group"><div><strong>'+safe(group.name)+
+        '</strong><small> · '+group.members.length+' 人</small></div><div class="buddy-buttons"><button type="button" data-open="'+safe(group.id)+'">'+
+        (group.unread?'新訊息':'打開聊天室')+'</button><button type="button" data-leave="'+safe(group.id)+'">退出</button></div></div>').join('')||
+        '<p>還沒有群組。可選擇已接受的好友一起聊天。</p>'):
+        '<p>'+(groupState==='loading'?'正在載入群組…':'群組聊天目前無法連線。')+'</p>');
+    host.onclick=event=>{
+      const button=event.target.closest('button');
+      if(!button)return;
+      if(button.hasAttribute('data-create')){openGroupEditor();return;}
+      if(button.dataset.open){const group=groups.get(button.dataset.open);if(group)openGroup(group);return;}
+      const group=groups.get(button.dataset.leave);
+      if(group&&window.confirm('確定退出「'+group.name+'」？'))tryAction(()=>api.updateDoc(ref('buddyGroups',group.id),{
+        members:api.arrayRemove(user.uid)
+      }));
+    };
+  }
+
+  function openGroupEditor(){
+    const accepted=[...friendStops.keys()];
+    const dialog=document.createElement('dialog');
+    groupEditor=dialog;
+    dialog.className='cal-editor chat-dialog';
+    dialog.setAttribute('aria-labelledby','new-group-title');
+    dialog.innerHTML='<form><div class="row"><h2 id="new-group-title">建立群組</h2><button type="button" data-close>取消</button></div>'+
+      (accepted.length>=2?'<label for="group-name">群組名稱</label><input id="group-name" maxlength="60" required>'+
+        '<fieldset><legend>選 2 到 4 位好友</legend>'+accepted.map(uid=>{
+          const friend=friends.get(uid);
+          return '<label class="chat-member"><input type="checkbox" name="member" value="'+safe(uid)+'">'+safe(friend.social?.name||friend.name)+'</label>';
+        }).join('')+'</fieldset><p role="status"></p>'+submit('建立聊天室'):'<p>至少需要兩位已接受的好友才可以建立群組。</p>')+'</form>';
+    const form=dialog.querySelector('form'), epoch=authEpoch;
+    form.querySelector('[data-close]').onclick=()=>dialog.close();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const name=form.querySelector('#group-name')?.value.trim();
+      const members=[...new FormData(form).getAll('member')];
+      const status=form.querySelector('[role=status]'),button=form.querySelector('[type=submit]');
+      if(!name||!status||epoch!==authEpoch)return;
+      if(members.length<2||members.length>4||members.some(uid=>!friendStops.has(uid))){
+        status.textContent='請選擇 2 到 4 位目前的好友。';return;
+      }
+      const group={id:crypto.randomUUID(),name,members:[user.uid,...members]};
+      button.disabled=true;
+      try{
+        await api.setDoc(ref('buddyGroups',group.id),{name,members:group.members,owner:user.uid,createdAt:api.serverTimestamp()});
+        if(epoch===authEpoch){dialog.close();openGroup(group);}
+      }catch{status.textContent='群組未能建立，請稍後再試。';}
+      finally{button.disabled=false;}
+    };
+    dialog.addEventListener('close',()=>{if(groupEditor===dialog)groupEditor=null;dialog.remove();},{once:true});
+    document.body.append(dialog);dialog.showModal();
   }
 
   async function resizeAvatar(file){
@@ -696,33 +811,47 @@ window.practiceBuddies = (() => {
 
   function openFriendThread(edge){
     if(edge?.state!=='accepted')return;
+    const friend=friends.get(edge.from===user.uid?edge.to:edge.from);
+    const name=friend?.social?.name||friend?.name||'好友';
+    openChat({key:edge.id,title:name,collection:friendMessages(edge.id),entry:friend,nameFor:()=>name});
+  }
+
+  function openGroup(group){
+    openChat({key:'group:'+group.id,title:group.name,collection:groupMessages(group.id),entry:group,
+      nameFor:message=>message.name||'群組成員',group:true});
+  }
+
+  function openChat({key,title,collection,entry,nameFor,group=false}){
+    if(activeThread?.open)activeThread.close();
     const uid=user.uid,epoch=authEpoch;
-    const friend=friends.get(edge.from===uid?edge.to:edge.from);
     const dialog=document.createElement('dialog');
-    activeThread=dialog;dialog.dataset.edge=edge.id;dialog.className='cal-editor';
+    activeThread=dialog;dialog.dataset.edge=key;dialog.className='cal-editor chat-dialog';
     dialog.setAttribute('aria-labelledby','friend-thread-title');
-    dialog.innerHTML='<div class="row"><h2 id="friend-thread-title">'+safe(friend?.social?.name||friend?.name||'好友')+
-      '的留言</h2><button type="button" data-close>關閉</button></div><div class="social-messages" aria-live="polite"></div>'+
-      '<form><label for="friend-message">寫留言</label><textarea id="friend-message" rows="2" maxlength="500" required></textarea>'+
-      '<p role="status"></p>'+submit('送出留言')+'</form>';
+    dialog.innerHTML='<div class="row"><h2 id="friend-thread-title">'+safe(title)+
+      '</h2><button type="button" data-close>關閉</button></div><div class="social-messages" role="log" aria-label="聊天訊息"></div>'+
+      '<form><label for="friend-message">輸入訊息</label><textarea id="friend-message" rows="2" maxlength="500" required></textarea>'+
+      '<p role="status"></p>'+submit('送出訊息')+'</form>';
     const find=selector=>dialog.querySelector(selector);
-    const collection=friendMessages(edge.id);
     const query=api.query(collection,api.orderBy('sentAt','desc'),api.limit(50));
     const stop=api.onSnapshot(query,snapshot=>{
       if(epoch!==authEpoch)return;
       const latest=snapshot.docs[0];
-      if(latest?.data().from!==uid&&latest){
-        markThreadRead(edge.id,latest.id);
-        if(friend)friend.unread=false;
-        drawFriends();updateMessageBadge();
+      if(latest&&latest.data().from!==uid){
+        markThreadRead(key,latest.id);
+        if(entry)entry.unread=false;
+        drawFriends();drawGroups();updateMessageBadge();
       }
-      find('.social-messages').innerHTML=snapshot.docs.slice().reverse().map(doc=>{
+      const messages=find('.social-messages');
+      const nearBottom=messages.scrollHeight-messages.scrollTop-messages.clientHeight<45;
+      messages.innerHTML=snapshot.docs.slice().reverse().map(doc=>{
         const data=doc.data();
         const time=data.sentAt?.toDate()?.toLocaleString('zh-TW')||'';
-        return '<article><small>'+safe(data.from===uid?'你':friend?.social?.name||friend?.name||'好友')+' '+safe(time)+
+        const mine=data.from===uid;
+        return '<article class="chat-message '+(mine?'mine':'')+'"><small>'+safe(mine?'你':nameFor(data))+' '+safe(time)+
           '</small><p>'+safe(data.text)+'</p></article>';
-      }).join('')||'<p>還沒有留言。</p>';
-    },()=>{find('[role=status]').textContent='目前無法載入留言。';});
+      }).join('')||'<p>還沒有訊息。</p>';
+      if(nearBottom||latest?.data().from===uid)messages.scrollTop=messages.scrollHeight;
+    },()=>{find('[role=status]').textContent='目前無法載入訊息。';});
     find('form').onsubmit=async event=>{
       event.preventDefault();
       const input=find('#friend-message'), status=find('[role=status]'), button=find('[type=submit]');
@@ -730,10 +859,18 @@ window.practiceBuddies = (() => {
       if(!text||epoch!==authEpoch)return;
       status.textContent='';button.disabled=true;input.readOnly=true;
       try{
-        await api.addDoc(collection,{from:uid,text,sentAt:api.serverTimestamp()});
+        const message={from:uid,text,sentAt:api.serverTimestamp()};
+        if(group)message.name=socialProfile?.name||profile.name;
+        await api.addDoc(collection,message);
         input.value='';input.focus();
-      }catch{status.textContent='留言未送出，請確認對方仍是好友後再試。';}
+      }catch{status.textContent='訊息未送出，請確認你仍有這個聊天室的使用權限。';}
       finally{button.disabled=false;input.readOnly=false;}
+    };
+    find('#friend-message').onkeydown=event=>{
+      if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!find('[type=submit]').disabled){
+        event.preventDefault();
+        find('form').requestSubmit();
+      }
     };
     find('[data-close]').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{stop();if(activeThread===dialog)activeThread=null;dialog.remove();},{once:true});
@@ -870,13 +1007,30 @@ window.practiceClassroom = (() => {
 
   function card(item,showTeacher){
     const note=item.note;
+    const id=receivedId(item);
+    const saved=showTeacher&&d.lessonNotes?.some(entry=>entry.id===id);
+    const assigned=showTeacher&&d.tasks.some(task=>task.lessonNoteId===id&&!task.deleted);
     return `<article class="lesson-note class-note">
       <small>${safe(note.date)}${showTeacher?' · '+safe(item.teacherName):''}${note.instrument?' · '+safe(note.instrument):''}</small>
       <h3>${safe(note.piece||note.course||'上課筆記')}</h3>
       ${note.course&&note.piece?`<p>${safe(note.course)}</p>`:''}
       ${lessonContent(note).filter(([,value])=>value).map(([label,value])=>
         `<div><strong>${safe(label)}</strong><p>${safe(value)}</p></div>`).join('')}
+      ${showTeacher?`<div class="lesson-note-actions">
+        <button type="button" data-note-save="${safe(item.id)}" ${saved?'disabled':''}>${saved?'已儲存筆記':'儲存到我的筆記'}</button>
+        ${assigned?B('查看練習計畫','go:1'):
+          `<button type="button" data-note-goal="${safe(item.id)}">加入練習目標</button>`}</div>`:''}
     </article>`;
+  }
+
+  const receivedId=item=>'classroom:'+user.uid+':'+item.id;
+
+  function keepReceived(item,toGoal){
+    const id=receivedId(item), note={...item.note,id,ownerUid:user.uid,received:true};
+    if(toGoal)return storeLessonGoal(note);
+    const notes=d.lessonNotes||[];
+    if(notes.some(entry=>entry.id===id))return true;
+    return storePracticeChanges({lessonNotes:[...notes,note]});
   }
 
   function teacherView(){
@@ -978,6 +1132,14 @@ window.practiceClassroom = (() => {
       await api.updateDoc(doc('lessonConnections',button.dataset.classroomAccept),{state:'accepted'});
       notice('已接受老師的邀請。');
     });});
+    host.querySelectorAll('[data-note-save],[data-note-goal]').forEach(button=>{button.onclick=()=>{
+      const item=received.find(note=>note.id===(button.dataset.noteSave||button.dataset.noteGoal));
+      if(!item)return;
+      const toGoal=Boolean(button.dataset.noteGoal);
+      if(!keepReceived(item,toGoal)){notice('未能儲存，請確認瀏覽器允許儲存資料。');return;}
+      notice(toGoal?'已加入練習目標。':'已儲存到我的筆記。');
+      render();
+    };});
   }
 
   async function perform(action){

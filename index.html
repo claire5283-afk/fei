@@ -1010,12 +1010,13 @@ function lessonNotesPage(){
     .sort((a,b)=>b.note.date.localeCompare(a.note.date)||b.index-a.index);
   const entries=notes.map(({note,index})=>{
     const fields=lessonContent(note);
-    const assigned=d.tasks.some(task=>task.lessonNoteId===note.id);
-    const action=assigned?B('查看練習計畫','go:1'):note.homework?B('作業加入練習計畫','lesson-homework:'+index):'';
+    const assigned=d.tasks.some(task=>task.lessonNoteId===note.id&&!task.deleted);
+    const action=assigned?B('查看練習計畫','go:1'):(note.received||note.homework)?B('加入練習目標','lesson-homework:'+index):'';
     return '<article class="lesson-note"><div class="row"><div><small>'+
       [note.date,note.studentName,note.instrument,note.teacher,note.course].filter(Boolean).map(esc).join(' · ')+
       '</small><h2>'+esc(note.piece||'上課筆記')+'</h2></div></div>'+
-      fields.filter(([,value])=>value).map(([label,value])=>'<h3>'+label+'</h3><p>'+esc(value)+'</p>') .join('')+'<div class="lesson-note-actions">'+B('分享給學生','lesson-student-share:'+index)+B('複製或分享文字','lesson-share:'+index)+B('編輯','lesson-edit:'+index)+action+'</div></article>';
+      fields.filter(([,value])=>value).map(([label,value])=>'<h3>'+label+'</h3><p>'+esc(value)+'</p>').join('')+
+      '<div class="lesson-note-actions">'+(note.received?'<small>老師分享的筆記</small>':B('分享給學生','lesson-student-share:'+index)+B('複製或分享文字','lesson-share:'+index)+B('編輯','lesson-edit:'+index))+action+'</div></article>';
   }).join('');
   return '<div class="row lesson-page-heading"><h1>音樂聯絡簿</h1><button type="button" data-a="lesson-edit:-1">＋ 補寫以前的課</button></div>'+
     '<section id="classroom" aria-label="師生聯絡簿"></section>'+
@@ -1297,13 +1298,26 @@ function shareLessonNote(index){
 
 function addLessonHomework(index){
   const note=d.lessonNotes?.[index];
-  if(!note?.homework||!canSeeLocalLesson(note)||d.tasks.some(task=>task.lessonNoteId===note.id))return;
-  const related=d.tasks.find(task=>task.name===note.piece&&instrumentOf(task)===note.instrument);
-  const task={name:note.piece||'課後作業',instrument:note.instrument,bars:'',goal:note.homework,method:'',
-    bpm:related?.bpm||60,done:false,lessonNoteId:note.id};
-  const saved=storePracticeChanges({tasks:[...d.tasks,task]});
+  if(!note||!canSeeLocalLesson(note))return;
+  const saved=storeLessonGoal(note);
   if(saved)render();
   $('#lesson-notice').textContent=saved?'已將作業加入練習計畫。':'作業未能加入，請確認瀏覽器的儲存設定。';
+}
+
+function storeLessonGoal(note){
+  const goal=note.homework||note.next||note.lesson||note.feedback||(note.received?'複習這堂課':'');
+  if(!goal)return false;
+  const existing=d.tasks.findIndex(task=>task.lessonNoteId===note.id);
+  if(existing>=0){
+    if(!d.tasks[existing].deleted)return true;
+    const tasks=d.tasks.slice();
+    tasks[existing]={...tasks[existing],deleted:false};
+    return storePracticeChanges({tasks});
+  }
+  const related=d.tasks.find(task=>task.name===note.piece&&instrumentOf(task)===note.instrument);
+  const task={name:note.piece||note.course||'課後作業',instrument:note.instrument,bars:'',goal,method:'',
+    bpm:related?.bpm||60,done:false,lessonNoteId:note.id};
+  return storePracticeChanges({tasks:[...d.tasks,task]});
 }
 
 
