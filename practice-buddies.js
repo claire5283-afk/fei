@@ -28,6 +28,7 @@ window.practiceBuddies = (() => {
   let socialLoadState='loading', stopSocialLoad, socialLoadTimer, socialLoadVersion=0;
   let weeklyOptIn=false;
   let weeklyStart='', weeklyReady=false, weeklyFailed=false, weeklyTotals=new Map(), weeklyStops=new Map();
+  const weeklyUnavailable=new Set();
   let localGuest, pendingRecords={}, savedRecords={}, historyStatus='', syncProblem=false;
   const accountButton=()=>document.querySelector('#studio-account');
   const guestLogs=()=>localGuest??=d.logs;
@@ -40,10 +41,10 @@ window.practiceBuddies = (() => {
   const visibleRecords=records=>records.filter(record=>!record.deleted);
   const weeklyRef=uid=>api.collection(api.db,'buddyWeekly',uid,'entries');
 
-  function weekStart(day=date()){
-    const first=new Date(day+'T12:00:00');
-    first.setDate(first.getDate()-(first.getDay()+6)%7);
-    return first.toLocaleDateString('sv-SE');
+  function weekStart(day=new Date().toISOString().slice(0,10)){
+    const first=new Date(day+'T12:00:00Z');
+    first.setUTCDate(first.getUTCDate()-(first.getUTCDay()+6)%7);
+    return first.toISOString().slice(0,10);
   }
 
   function writePractice(uid,collection,id,entry){
@@ -245,6 +246,7 @@ window.practiceBuddies = (() => {
     socialLoadState='loading';
     weeklyStops.forEach(stop=>stop());
     weeklyStops.clear();weeklyTotals.clear();
+    weeklyUnavailable.clear();
     weeklyStart='';weeklyReady=false;weeklyFailed=false;
     stops.forEach(stop=>stop());
     stops=[];
@@ -650,6 +652,7 @@ window.practiceBuddies = (() => {
     if(weeklyStart!==current){
       weeklyStops.forEach(stop=>stop());
       weeklyStops.clear();weeklyTotals.clear();
+      weeklyUnavailable.clear();
       weeklyReady=false;weeklyFailed=false;
       weeklyStart=current;
     }
@@ -658,9 +661,12 @@ window.practiceBuddies = (() => {
       if(roster.has(uid))continue;
       stop();weeklyStops.delete(uid);weeklyTotals.delete(uid);
     }
+    for(const uid of weeklyUnavailable){
+      if(!roster.has(uid))weeklyUnavailable.delete(uid);
+    }
     const epoch=authEpoch;
     for(const uid of roster){
-      if(weeklyStops.has(uid))continue;
+      if(weeklyStops.has(uid)||weeklyUnavailable.has(uid))continue;
       const query=api.query(weeklyRef(uid),api.where('week','==',current));
       weeklyStops.set(uid,api.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
         if(epoch!==authEpoch||current!==weeklyStart)return;
@@ -669,6 +675,9 @@ window.practiceBuddies = (() => {
         drawWeekly();
       },()=>{
         if(epoch!==authEpoch||current!==weeklyStart)return;
+        weeklyStops.delete(uid);
+        weeklyUnavailable.add(uid);
+        weeklyTotals.delete(uid);
         if(uid===user.uid){weeklyFailed=true;weeklyReady=false;updateWeeklyOptIn();}
         drawWeekly();
       }));
@@ -691,7 +700,7 @@ window.practiceBuddies = (() => {
       return {name,avatar,note,seconds,active};
     }).sort((a,b)=>b.seconds-a.seconds||a.name.localeCompare(b.name,'zh-TW'));
     let rank=0, previous=-1;
-    host.innerHTML='<h2>本週好友排行</h2><small>'+safe(weeklyStart)+' 起 · 週一重計</small>'+
+    host.innerHTML='<h2>本週好友排行</h2><small>'+safe(weeklyStart)+' 起 · 每週一 00:00 UTC 重計</small>'+
       (!weeklyReady?'<p>'+(weeklyFailed?'排行目前無法載入。':'正在載入…')+'</p>':
         '<ol class="weekly-ranking">'+rows.map(({name,avatar,note,seconds,active},index)=>{
           if(seconds!==previous){rank=index+1;previous=seconds;}
@@ -702,7 +711,10 @@ window.practiceBuddies = (() => {
             '<div class="weekly-person"><strong>'+safe(name)+'</strong>'+(note?'<small class="buddy-inline-bio">'+safe(note)+'</small>':'')+'</div>'+
             '<span class="weekly-duration">'+duration+'</span></li>';
         }).join('')+'</ol><p>只計入儲存時勾選排行的練習。</p>'+
-        (pending?'<p role="status">'+(syncProblem?'排行時數尚未同步，請到「我的帳號」重試。':'正在同步排行時數…')+'</p>':''));
+        (pending?'<p role="status">'+(syncProblem?'排行時數尚未同步，請到「我的帳號」重試。':'正在同步排行時數…')+'</p>':''))+
+      (weeklyUnavailable.size?'<p role="status">部分排行資料無法讀取。<button type="button" data-weekly-retry>重新載入排行</button></p>':'');
+    const retry=host.querySelector('[data-weekly-retry]');
+    if(retry)retry.onclick=()=>{weeklyUnavailable.clear();weeklyFailed=false;refreshWeekly();};
   }
 
   function drawFriends(){
@@ -1802,9 +1814,9 @@ window.practiceBuddies = (() => {
     recordPractice,
     changePractice,
     deletedPractice,
-    weeklyContribution(seconds,day){
+    weeklyContribution(seconds){
       if(!weeklyReady||!Number.isFinite(seconds)||seconds<1)return {};
-      return {weeklyWeek:weekStart(day),weeklySeconds:Math.min(Math.round(seconds),86400)};
+      return {weeklyWeek:weekStart(),weeklySeconds:Math.min(Math.round(seconds),86400)};
     },
     timerChanged(running){
       timerRunning=running;

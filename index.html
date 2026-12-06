@@ -1380,7 +1380,8 @@ function saveCurrentPractice(){
   const journal=readPracticeJournal();
   if(!journal)return null;
   if($('#practice-weekly').checked){
-    const contribution=window.practiceBuddies?.weeklyContribution(durationSeconds||Math.round(m*60),l.date);
+    const rankingSeconds=V('minutes')===''?durationSeconds:Math.round(m*60);
+    const contribution=window.practiceBuddies?.weeklyContribution(rankingSeconds);
     if(!contribution?.weeklySeconds){
       $('#practice-weekly-status').textContent='請先計時或填寫補登分鐘，再計入排行。';
       return null;
