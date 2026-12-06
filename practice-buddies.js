@@ -343,6 +343,7 @@ window.practiceBuddies = (() => {
       publishMemberCards();
       window.practiceClassroom?.setDisplayName(socialProfile.name);
       drawSocialCard();
+      drawWeekly();
       const nameNode=select('buddy-current-name');
       if(nameNode)nameNode.textContent=socialProfile.name||profile?.name||'';
       const setupInput=select('buddy-name');
@@ -596,7 +597,11 @@ window.practiceBuddies = (() => {
           if(epoch===authEpoch&&friends.get(other)===entry){entry.updates=snap.data();drawFriends();drawChatHubList();drawWeekly();}
         },()=>{if(epoch===authEpoch){entry.updates=null;drawFriends();drawChatHubList();drawWeekly();}});
         const stopProfile=api.onSnapshot(ref('buddySocialProfiles',other),snap=>{
-          if(epoch===authEpoch&&friends.get(other)===entry){entry.social=snap.data();drawFriends();drawChatHubList();window.practiceClassroom?.refreshNames?.();}
+          if(epoch===authEpoch&&friends.get(other)===entry){
+            entry.social=snap.data();
+            drawFriends();drawChatHubList();drawWeekly();
+            window.practiceClassroom?.refreshNames?.();
+          }
         },()=>{});
         const latest=api.query(friendMessages(edge.id),api.orderBy('sentAt','desc'),api.limit(1));
         const stopMessages=api.onSnapshot(latest,snap=>{
@@ -696,19 +701,19 @@ window.practiceBuddies = (() => {
       const bio=mine?(socialProfile?.bio||''):(entry?.social?.bio||'');
       const presence=entry?.updates?.presence;
       const active=mine?Boolean(profile?.showPresence&&isPracticing()):isPresenceActive(presence);
-      const note=mine?'你':bio;
-      return {name,avatar,note,seconds,active};
+      return {name,avatar,bio,seconds,active,mine};
     }).sort((a,b)=>b.seconds-a.seconds||a.name.localeCompare(b.name,'zh-TW'));
     let rank=0, previous=-1;
     host.innerHTML='<h2>本週好友排行</h2><small>'+safe(weeklyStart)+' 起 · 每週一 00:00 UTC 重計</small>'+
       (!weeklyReady?'<p>'+(weeklyFailed?'排行目前無法載入。':'正在載入…')+'</p>':
-        '<ol class="weekly-ranking">'+rows.map(({name,avatar,note,seconds,active},index)=>{
+        '<ol class="weekly-ranking">'+rows.map(({name,avatar,bio,seconds,active,mine},index)=>{
           if(seconds!==previous){rank=index+1;previous=seconds;}
           const minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);
           const duration=hours?hours+' 小時 '+minutes%60+' 分鐘':seconds&&minutes===0?seconds+' 秒':minutes+' 分鐘';
           const avatarBadge='<span class="chat-avatar-wrap">'+avatarHtml(avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
           return '<li><span class="weekly-rank" aria-label="第 '+rank+' 名">'+rank+'</span>'+avatarBadge+
-            '<div class="weekly-person"><strong>'+safe(name)+'</strong>'+(note?'<small class="buddy-inline-bio">'+safe(note)+'</small>':'')+'</div>'+
+            '<div class="weekly-person"><strong'+(mine?' class="weekly-self-name" title="我的帳號"':'')+'>'+safe(name)+'</strong>'+
+              (bio?'<small class="buddy-inline-bio">'+safe(bio)+'</small>':'')+'</div>'+
             '<span class="weekly-duration">'+duration+'</span></li>';
         }).join('')+'</ol><p>只計入儲存時勾選排行的練習。</p>'+
         (pending?'<p role="status">'+(syncProblem?'排行時數尚未同步，請到「我的帳號」重試。':'正在同步排行時數…')+'</p>':''))+
