@@ -9,7 +9,9 @@ window.practiceBuddies = (() => {
   let authEntry='login', focusAuthEntry=false;
   let stops=[], friendStops=new Map(), invites=new Map(), friends=new Map();
   let socialProfile, socialEditor, activeThread;
-  let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor, chatToast, chatToastTimer;
+  let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor;
+  let chatNotifications;
+  const chatToasts=new Map();
   let socialLoadState='loading', stopSocialLoad, socialLoadTimer, socialLoadVersion=0;
   let weeklyStart='', weeklyReady=false, weeklyFailed=false, weeklyTotals=new Map(), weeklyStops=new Map();
   let localGuest, pendingRecords={}, savedRecords={}, historyStatus='', syncProblem=false;
@@ -203,8 +205,7 @@ window.practiceBuddies = (() => {
     socialEditor?.close();
     activeThread?.close();
     groupEditor?.close();
-    chatToast?.remove();
-    clearTimeout(chatToastTimer);
+    for(const key of chatToasts.keys())removeChatToast(key);
     groupStops.forEach(stop=>stop());
     groupStops.clear();groups.clear();groupState='loading';
     cancelSocialLoad();
@@ -670,21 +671,35 @@ window.practiceBuddies = (() => {
     const viewing=activeThread?.dataset.edge===key&&activeThread.open;
     if(incoming&&viewing)markThreadRead(key,message.id);
     entry.unread=Boolean(incoming&&!hasReadThread(key,message.id)&&!viewing);
-    if(entry.lastMessage!==undefined&&entry.lastMessage!==message?.id&&entry.unread)showChatToast(title,open);
+    if(entry.lastMessage!==undefined&&entry.lastMessage!==message?.id&&entry.unread)showChatToast(key,title,open);
     entry.lastMessage=message?.id||'';
   }
 
-  function showChatToast(title,open){
-    chatToast?.remove();
-    clearTimeout(chatToastTimer);
+  function removeChatToast(key){
+    const item=chatToasts.get(key);
+    if(!item)return;
+    clearTimeout(item.timeout);
+    item.node.remove();
+    chatToasts.delete(key);
+    if(!chatToasts.size){chatNotifications?.remove();chatNotifications=null;}
+  }
+
+  function showChatToast(key,title,open){
+    removeChatToast(key);
+    if(chatToasts.size>=3)removeChatToast(chatToasts.keys().next().value);
+    if(!chatNotifications){
+      chatNotifications=document.createElement('div');
+      chatNotifications.className='chat-notifications';
+      document.body.append(chatNotifications);
+    }
     const toast=document.createElement('aside');
     toast.className='chat-toast';
-    toast.innerHTML='<p role="status"><strong>新訊息</strong> · '+safe(title)+'</p>'+
-      '<button type="button" data-open>開啟聊天室</button><button type="button" data-close aria-label="關閉通知">×</button>';
-    toast.querySelector('[data-open]').onclick=()=>{toast.remove();open();};
-    toast.querySelector('[data-close]').onclick=()=>toast.remove();
-    document.body.append(toast);chatToast=toast;
-    chatToastTimer=setTimeout(()=>toast.remove(),8500);
+    toast.innerHTML='<div role="status"><small>新訊息</small><strong>'+safe(title)+'</strong></div>'+
+      '<button type="button" data-open>開啟</button><button type="button" data-close aria-label="關閉通知">×</button>';
+    toast.querySelector('[data-open]').onclick=()=>{removeChatToast(key);open();};
+    toast.querySelector('[data-close]').onclick=()=>removeChatToast(key);
+    chatNotifications.append(toast);
+    chatToasts.set(key,{node:toast,timeout:setTimeout(()=>removeChatToast(key),10000)});
   }
 
   const groupMessages=id=>api.collection(api.db,'buddyGroups',id,'messages');
@@ -697,6 +712,7 @@ window.practiceBuddies = (() => {
       for(const [id,stop] of groupStops){
         if(roster.has(id))continue;
         stop();groupStops.delete(id);groups.delete(id);
+        removeChatToast('group:'+id);
         if(activeThread?.dataset.edge==='group:'+id)activeThread.close();
       }
       for(const item of snap.docs){
@@ -704,6 +720,7 @@ window.practiceBuddies = (() => {
         const group=groups.get(id)||{};
         Object.assign(group,item.data(),{id});
         groups.set(id,group);
+        if(activeThread?.dataset.edge==='group:'+id)activeThread.querySelector('#friend-thread-title').textContent=group.name;
         if(groupStops.has(id))continue;
         const latest=api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.limit(1));
         groupStops.set(id,api.onSnapshot(latest,snapshot=>{
@@ -723,7 +740,9 @@ window.practiceBuddies = (() => {
       (groupState==='ready'?'<button type="button" data-create>＋ 建立群組</button>':'')+'</div>'+
       (groupState==='ready'?([...groups.values()].map(group=>'<div class="row chat-group"><div><strong>'+safe(group.name)+
         '</strong><small> · '+group.members.length+' 人</small></div><div class="buddy-buttons"><button type="button" data-open="'+safe(group.id)+'">'+
-        (group.unread?'新訊息':'打開聊天室')+'</button><button type="button" data-leave="'+safe(group.id)+'">退出</button></div></div>').join('')||
+        (group.unread?'新訊息':'打開聊天室')+'</button>'+
+        (group.owner===user.uid?'<button type="button" data-rename="'+safe(group.id)+'">改名</button>':'')+
+        '<button type="button" data-leave="'+safe(group.id)+'">退出</button></div></div>').join('')||
         '<p>還沒有群組。可選擇已接受的好友一起聊天。</p>'):
         '<p>'+(groupState==='loading'?'正在載入群組…':'群組聊天目前無法連線。')+'</p>');
     host.onclick=event=>{
@@ -731,6 +750,7 @@ window.practiceBuddies = (() => {
       if(!button)return;
       if(button.hasAttribute('data-create')){openGroupEditor();return;}
       if(button.dataset.open){const group=groups.get(button.dataset.open);if(group)openGroup(group);return;}
+      if(button.dataset.rename){const group=groups.get(button.dataset.rename);if(group)openGroupEditor(group);return;}
       const group=groups.get(button.dataset.leave);
       if(group&&window.confirm('確定退出「'+group.name+'」？'))tryAction(()=>api.updateDoc(ref('buddyGroups',group.id),{
         members:api.arrayRemove(user.uid)
@@ -738,18 +758,19 @@ window.practiceBuddies = (() => {
     };
   }
 
-  function openGroupEditor(){
+  function openGroupEditor(existing){
+    if(existing&&(existing.owner!==user.uid||!existing.members.includes(user.uid)))return;
     const accepted=[...friendStops.keys()];
     const dialog=document.createElement('dialog');
     groupEditor=dialog;
     dialog.className='cal-editor chat-dialog';
     dialog.setAttribute('aria-labelledby','new-group-title');
-    dialog.innerHTML='<form><div class="row"><h2 id="new-group-title">建立群組</h2><button type="button" data-close>取消</button></div>'+
-      (accepted.length>=2?'<label for="group-name">群組名稱</label><input id="group-name" maxlength="60" required>'+
-        '<fieldset><legend>選 2 到 4 位好友</legend>'+accepted.map(uid=>{
+    dialog.innerHTML='<form><div class="row"><h2 id="new-group-title">'+(existing?'編輯群組名稱':'建立群組')+'</h2><button type="button" data-close>取消</button></div>'+
+      (existing||accepted.length>=2?'<label for="group-name">群組名稱</label><input id="group-name" maxlength="60" required value="'+safe(existing?.name)+'">'+
+        (existing?'':'<fieldset><legend>選 2 到 4 位好友</legend>'+accepted.map(uid=>{
           const friend=friends.get(uid);
           return '<label class="chat-member"><input type="checkbox" name="member" value="'+safe(uid)+'">'+safe(friend.social?.name||friend.name)+'</label>';
-        }).join('')+'</fieldset><p role="status"></p>'+submit('建立聊天室'):'<p>至少需要兩位已接受的好友才可以建立群組。</p>')+'</form>';
+        }).join('')+'</fieldset>')+'<p role="status"></p>'+submit(existing?'儲存名稱':'建立聊天室'):'<p>至少需要兩位已接受的好友才可以建立群組。</p>')+'</form>';
     const form=dialog.querySelector('form'), epoch=authEpoch;
     form.querySelector('[data-close]').onclick=()=>dialog.close();
     form.onsubmit=async event=>{
@@ -757,16 +778,22 @@ window.practiceBuddies = (() => {
       const name=form.querySelector('#group-name')?.value.trim();
       const members=[...new FormData(form).getAll('member')];
       const status=form.querySelector('[role=status]'),button=form.querySelector('[type=submit]');
-      if(!name||!status||epoch!==authEpoch)return;
-      if(members.length<2||members.length>4||members.some(uid=>!friendStops.has(uid))){
+      if(!status||epoch!==authEpoch)return;
+      if(!name){status.textContent='請輸入群組名稱。';return;}
+      if(!existing&&(members.length<2||members.length>4||members.some(uid=>!friendStops.has(uid)))){
         status.textContent='請選擇 2 到 4 位目前的好友。';return;
       }
-      const group={id:crypto.randomUUID(),name,members:[user.uid,...members]};
       button.disabled=true;
       try{
-        await api.setDoc(ref('buddyGroups',group.id),{name,members:group.members,owner:user.uid,createdAt:api.serverTimestamp()});
-        if(epoch===authEpoch){dialog.close();openGroup(group);}
-      }catch{status.textContent='群組未能建立，請稍後再試。';}
+        if(existing){
+          if(existing.name!==name)await api.updateDoc(ref('buddyGroups',existing.id),{name});
+          if(epoch===authEpoch)dialog.close();
+        }else{
+          const group={id:crypto.randomUUID(),name,members:[user.uid,...members],owner:user.uid};
+          await api.setDoc(ref('buddyGroups',group.id),{name,members:group.members,owner:group.owner,createdAt:api.serverTimestamp()});
+          if(epoch===authEpoch){dialog.close();openGroup(group);}
+        }
+      }catch{status.textContent=existing?'群組名稱未能儲存，請稍後再試。':'群組未能建立，請稍後再試。';}
       finally{button.disabled=false;}
     };
     dialog.addEventListener('close',()=>{if(groupEditor===dialog)groupEditor=null;dialog.remove();},{once:true});
@@ -843,17 +870,20 @@ window.practiceBuddies = (() => {
 
   function openGroup(group){
     openChat({key:'group:'+group.id,title:group.name,collection:groupMessages(group.id),entry:group,
-      nameFor:message=>message.name||'群組成員',group:true});
+      nameFor:message=>message.name||'群組成員',group:true,
+      onRename:group.owner===user.uid?()=>openGroupEditor(group):null});
   }
 
-  function openChat({key,title,collection,entry,nameFor,group=false}){
+  function openChat({key,title,collection,entry,nameFor,group=false,onRename}){
     if(activeThread?.open)activeThread.close();
+    removeChatToast(key);
     const uid=user.uid,epoch=authEpoch;
     const dialog=document.createElement('dialog');
-    activeThread=dialog;dialog.dataset.edge=key;dialog.className='cal-editor chat-dialog';
+    activeThread=dialog;dialog.dataset.edge=key;dialog.className='cal-editor chat-dialog chat-dock';
     dialog.setAttribute('aria-labelledby','friend-thread-title');
-    dialog.innerHTML='<div class="row"><h2 id="friend-thread-title">'+safe(title)+
-      '</h2><button type="button" data-close>關閉</button></div><div class="social-messages" role="log" aria-label="聊天訊息"></div>'+
+    dialog.innerHTML='<header class="chat-dock-header"><h2 id="friend-thread-title">'+safe(title)+
+      '</h2><div class="buddy-buttons">'+(onRename?'<button type="button" data-rename>改名</button>':'')+
+      '<button type="button" data-close aria-label="關閉聊天室">×</button></div></header><div class="social-messages" role="log" aria-label="聊天訊息"></div>'+
       '<form><label for="friend-message">輸入訊息</label><textarea id="friend-message" rows="2" maxlength="500" required></textarea>'+
       '<p role="status"></p>'+submit('送出訊息')+'</form>';
     const find=selector=>dialog.querySelector(selector);
@@ -898,8 +928,10 @@ window.practiceBuddies = (() => {
       }
     };
     find('[data-close]').onclick=()=>dialog.close();
+    if(onRename)find('[data-rename]').onclick=onRename;
+    dialog.addEventListener('keydown',event=>{if(event.key==='Escape')dialog.close();});
     dialog.addEventListener('close',()=>{stop();if(activeThread===dialog)activeThread=null;dialog.remove();},{once:true});
-    document.body.append(dialog);dialog.showModal();
+    document.body.append(dialog);dialog.show();
   }
 
   async function shareProgress(){
