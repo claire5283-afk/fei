@@ -43,4 +43,4 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 正式測試版架在 Cloudflare Pages，使用既有的 Direct Upload 專案。GitHub 的提交與網站發布是兩個步驟。更新網站時，上傳首頁、程式、樣式和樂譜等網站資產。Firebase 規則需在對應專案另行發布。
 
-師生分享和群組聊天的規則已發布，同步收發仍待真實帳號驗證。Spotify 播放清單匯入曾在本機成功，新的公開網址尚未完成 Spotify 回呼設定和匯入驗證。
+師生分享和群組聊天的規則已發布，同步收發仍待真實帳號驗證。Spotify 播放清單匯入已在公開版用 Chrome 驗證。公開版提供預設的 Spotify Client ID，使用者仍需完成 Spotify 授權。應用程式目前在開發模式，測試者的 Spotify 帳號需加入允許名單。

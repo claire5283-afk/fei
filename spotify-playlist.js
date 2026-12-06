@@ -5,6 +5,8 @@ window.spotifyPlaylist = (() => {
   const clientKey = 'practice-spotify-client-id';
   const tokenKey = 'practice-spotify-session';
   const callback = () => location.origin + '/';
+  const publicClient = location.origin==='https://practice-studio-beta.pages.dev'
+    ? 'bdeabd98f09f4c809824d004f0a7916d' : '';
   const validClient = value => /^[a-f0-9]{32}$/i.test(value);
   const validPlaylist = value => /^[a-zA-Z0-9]{22}$/.test(value);
   let session;
@@ -13,8 +15,8 @@ window.spotifyPlaylist = (() => {
   const random = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 
   function clientId(){
-    try { return localStorage.getItem(clientKey)||''; }
-    catch { return ''; }
+    try { return localStorage.getItem(clientKey)||publicClient; }
+    catch { return publicClient; }
   }
   function saveClient(value){
     if(!validClient(value))return false;
