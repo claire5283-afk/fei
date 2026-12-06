@@ -4,6 +4,8 @@ Practice Studio 是給樂器學習者與老師使用的音樂練習工作室。�
 
 [開啟公開測試版](https://practice-studio-beta.pages.dev/) · [開發日誌](./DEVLOG/)
 
+網站頁尾的「版本更新」會列出公開版改動、目前限制及回報方式。完整交接資料集中在 [Fei 的當日開發日誌](./DEVLOG/2026-12-06-1650-DEVLOG.md)。
+
 ## 開發日誌格式
 
 Fei 的改動按天合在一份 `DEVLOG/YYYY-MM-DD-TIME-DEVLOG.md`。沿用共用格式，以「Practice Studio 開發日誌」為大標題，次標題列出日期、時區與「Fei 協作更新」。內容依功能分段，附「變動檔案總覽」表格及驗證、發布狀態。同日追加到 Fei 的檔案；CH-Fan 的日誌由他維護。
