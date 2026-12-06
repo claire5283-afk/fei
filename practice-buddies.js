@@ -711,8 +711,8 @@ window.practiceBuddies = (() => {
           const minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);
           const duration=hours?hours+' 小時 '+minutes%60+' 分鐘':seconds&&minutes===0?seconds+' 秒':minutes+' 分鐘';
           const avatarBadge='<span class="chat-avatar-wrap">'+avatarHtml(avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
-          return '<li><span class="weekly-rank" aria-label="第 '+rank+' 名">'+rank+'</span>'+avatarBadge+
-            '<div class="weekly-person"><strong'+(mine?' class="weekly-self-name"':'')+'>'+safe(name)+'</strong>'+
+          return '<li'+(mine?' class="weekly-self"':'')+'><span class="weekly-rank" aria-label="第 '+rank+' 名">'+rank+'</span>'+avatarBadge+
+            '<div class="weekly-person"><strong>'+safe(name)+'</strong>'+
               (bio?'<small class="buddy-inline-bio">'+safe(bio)+'</small>':'')+'</div>'+
             '<span class="weekly-duration">'+duration+'</span></li>';
         }).join('')+'</ol><p>只計入儲存時勾選排行的練習。</p>'+
