@@ -6,6 +6,7 @@ window.practiceBuddies = (() => {
   root.className='buddy-area';
   const sessionId=crypto.randomUUID();
   let api,user,profile,setup,authEpoch=0,timerRunning=false,ownPresence=false;
+  let authEntry='login', focusAuthEntry=false;
   let stops=[], friendStops=new Map(), invites=new Map(), friends=new Map();
   let socialProfile, socialEditor, activeThread;
   let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor, chatToast, chatToastTimer;
@@ -171,7 +172,9 @@ window.practiceBuddies = (() => {
     const messages={
       'auth/invalid-credential':'電子郵件或密碼不正確。',
       'auth/email-already-in-use':'這個信箱已有帳號，請直接登入。',
+      'auth/invalid-email':'電子郵件格式不正確，請檢查後再試。',
       'auth/too-many-requests':'嘗試次數過多，請稍後再試。',
+      'auth/quota-exceeded':'目前已達驗證信寄送上限，請稍後再試。',
       'permission-denied':'無法完成這個操作，請確認帳號已驗證或邀請仍有效。'
     };
     return messages[error?.code]||error?.messageZh||'操作未完成，請稍後再試。';
@@ -298,7 +301,7 @@ window.practiceBuddies = (() => {
     if(!user){
       root.innerHTML=html+'<section><h2>登入</h2><form id="buddy-login">'+field('電子郵件','login-email','email','required autocomplete="username"')+
         field('密碼','login-pass','password','required autocomplete="current-password"')+submit('登入')+'</form></section>'+
-        '<details class="listen-options"><summary>建立帳號</summary><form id="buddy-signup">'+
+        '<details class="listen-options" '+(authEntry==='signup'?'open':'')+'><summary>建立帳號</summary><form id="buddy-signup">'+
         field('電子郵件','signup-email','email','required autocomplete="email"')+
         field('密碼（至少 8 個字元）','signup-pass','password','minlength="8" required autocomplete="new-password"')+
         submit('建立帳號')+'</form></details>';
@@ -306,21 +309,36 @@ window.practiceBuddies = (() => {
       handle('buddy-signup',async()=>{
         const result=await api.createUserWithEmailAndPassword(api.auth,clean(value('signup-email')),value('signup-pass'));
         await api.sendEmailVerification(result.user);
-        notify('驗證信已寄出。');
+        notify('已送出驗證信。也請查看垃圾郵件或「其他」收件匣。');
       });
+      if(focusAuthEntry){focusAuthEntry=false;select(authEntry==='signup'?'signup-email':'login-email').focus();}
       return;
     }
     html+='<div class="buddy-header"><small>'+safe(user.email)+'</small>'+action('登出','buddy-signout')+'</div>';
     if(!user.emailVerified){
       root.innerHTML=html+'<section><h2>驗證電子郵件</h2><p>打開驗證信的連結，完成後回來確認。</p><div class="buddy-buttons">'+action('我已驗證','buddy-verified')+
-        action('重寄驗證信','buddy-resend')+'</div></section>';
+        action('重寄驗證信','buddy-resend')+'</div><p>收不到信？請檢查 Outlook 的垃圾郵件與「其他」收件匣。學校或公司信箱也可以請郵件管理員查看隔離區。</p>'+
+        '<div class="buddy-buttons">'+action('← 返回登入','buddy-back-login')+action('換一個信箱註冊','buddy-change-email')+'</div></section>';
+      select('buddy-back-login').onclick=()=>leaveVerification('login');
+      select('buddy-change-email').onclick=()=>leaveVerification('signup');
       select('buddy-verified').onclick=()=>tryAction(async()=>{
         await api.reload(user);
         if(!user.emailVerified)throw fail('還沒完成驗證。請先點電子郵件中的連結。');
         await api.getIdToken(user,true);
         await accountChanged(user);
       });
-      select('buddy-resend').onclick=()=>tryAction(async()=>{await api.sendEmailVerification(user);notify('驗證信已寄出。');});
+      const resend=select('buddy-resend');
+      resend.onclick=()=>tryAction(async()=>{
+        if(resend.disabled)return;
+        const account=user,epoch=authEpoch;
+        resend.disabled=true;
+        try{
+          await api.sendEmailVerification(account);
+          if(epoch===authEpoch)notify('已重寄驗證信。如果收不到，可以換一個信箱註冊。');
+        }catch(error){
+          if(epoch===authEpoch)throw error;
+        }finally{resend.disabled=false;}
+      });
     }else if(root.parentElement?.hasAttribute('data-account')){
       root.innerHTML=html+'<section id="account-social"></section><section><h2>練習紀錄</h2><p id="account-history-status" role="status">'+safe(historyStatus)+'</p>'
         +action('重試同步','account-sync')
@@ -394,6 +412,13 @@ window.practiceBuddies = (() => {
       drawWeekly();
     }
     select('buddy-signout').onclick=()=>tryAction(async()=>{try{await publishPresence(false);}finally{await api.signOut(api.auth);}});
+  }
+
+  async function leaveVerification(destination){
+    authEntry=destination;
+    focusAuthEntry=true;
+    try{await api.signOut(api.auth);}
+    catch(error){focusAuthEntry=false;authEntry='login';notify(errorMessage(error));}
   }
 
   async function tryAction(fn){
