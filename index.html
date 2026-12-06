@@ -10,7 +10,7 @@
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
 </style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><b>Practice Studio.</b><small>音樂練習工作室</small><div class="studio-header-actions"><button id="studio-chat" type="button" data-a="go:11" aria-label="聊天室">聊天室<span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" type="button" data-a="go:10">登入</button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · Local prototype</footer><script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}function syncPageLocation(){try{sessionStorage.setItem('practice-studio-page',String(page));}catch{}const slug=pageSlugs[page];if(!slug)return;const target='#'+slug;if(location.hash!==target){try{history.replaceState(null,'',location.pathname+location.search+target);}catch{}}}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf='',pdfname='Harp Assignment',pen='#b45b51',review=false;let homeInstrument=null, journalOpen=false;window.addEventListener('hashchange',()=>{const next=pageFromHash();if(next>=0&&next!==page){page=next;render();}});
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}function syncPageLocation(){try{sessionStorage.setItem('practice-studio-page',String(page));}catch{}const slug=pageSlugs[page];if(!slug)return;const target='#'+slug;if(location.hash!==target){try{history.replaceState(null,'',location.pathname+location.search+target);}catch{}}}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;let homeInstrument=null, journalOpen=false;window.addEventListener('hashchange',()=>{const next=pageFromHash();if(next>=0&&next!==page){page=next;render();}});
 const instrumentOf=task=>(task.instrument||'').trim();
 const activeTasks=()=>d.tasks.filter(task=>!task.deleted);
 const allInstrumentNames=()=>[...new Set([...(d.instruments||[]),...activeTasks().map(instrumentOf)])];
@@ -254,7 +254,7 @@ const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>
     <div><strong>${d.tracks.filter(t=>!t.deleted&&t.status!=='熟悉').length}</strong><small>待複習</small></div></section>
     ${d.logs[0]?.next?`<section><h2>接續上次練習</h2><p>${esc(d.logs[0].next)}</p>${B('加入計畫','next:0')}</section>`:''}
   </div>
-</div>`;if(page===1)h=practicePlanPage();if(page===2)h+=`<div id="practice-audio">${singleMetronome()}</div><section><details class="practice-journal" ${journalOpen?'open':''}><summary>計時與練習心得</summary><section><label>練習項目</label><select id="pick">${practiceItemOptions()}</select><div class="clock" id="clock"></div>${B(running?'暫停':'開始計時','timer')} ${B('歸零','reset')}</section><section><h2>練習心得</h2>${F('手動補登分鐘（留空使用計時）','minutes','','number')}${A('今天的進步','improve')}${A('練習心得與卡關','reflection')}${resumeLocationFields()}</section>${bodyFeelingFields()}<p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'這次已記錄節拍器使用':'播放站內節拍器時會自動記錄'}</p><div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週好友排行</label><small id="practice-weekly-status" role="status"></small></div><div class="buddy-buttons"><button type="button" class="primary" data-a="log">儲存練習</button><button type="button" data-a="log-share">儲存並分享給好友</button></div></details></section>`;if(page===3)h+=`<section><h2>${esc(pdfname)}</h2><input id="pdf" type="file" accept="application/pdf"><p>${B('紅筆','pen:red')} ${B('藍筆','pen:blue')} ${B('清除標記','clear')} ${B('切換瀏覽','browse')}</p><div class="sheet ${pdf?'':'demo-score'}">${pdf?`<iframe src="${pdf}" title="${esc(pdfname)}"></iframe>`:'<img src="harp-assignment.png" alt="Harp Assignment 豎琴示範樂譜">'}<canvas id="canvas" width="600" height="800"></canvas></div><div class="score-links">${pdf?B('回到示範樂譜','demo-score'):'<a href="harp-assignment.pdf" target="_blank" rel="noopener">開啟 Harp Assignment PDF</a>'}</div><small>標記保存在目前的瀏覽器。自行上傳的 PDF 預覽依瀏覽器支援。</small></section><section><h2>小節求助草稿</h2>${F('曲目','qn',pdfname)}${F('頁碼與小節','qb')}${A('問題','qq')}${B('儲存私人草稿','question')}</section>${d.questions.map((q,i)=>`<section><b>${esc(q.name)} · ${esc(q.bars)}</b><p>${esc(q.text)}</p>${A('建議或解法','answer'+i,q.answer)}${B('採納為練習目標','adopt:'+i)}</section>`).join('')}`;if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3)canvas();if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){document.querySelector('.practice-journal').ontoggle=e=>{journalOpen=e.currentTarget.open;};bindBodyOther();}tick();window.practiceAudio?.mount()}
+</div>`;if(page===1)h=practicePlanPage();if(page===2)h+=`<div id="practice-audio">${singleMetronome()}</div><section><details class="practice-journal" ${journalOpen?'open':''}><summary>計時與練習心得</summary><section><label>練習項目</label><select id="pick">${practiceItemOptions()}</select><div class="clock" id="clock"></div>${B(running?'暫停':'開始計時','timer')} ${B('歸零','reset')}</section><section><h2>練習心得</h2>${F('手動補登分鐘（留空使用計時）','minutes','','number')}${A('今天的進步','improve')}${A('練習心得與卡關','reflection')}${resumeLocationFields()}</section>${bodyFeelingFields()}<p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'這次已記錄節拍器使用':'播放站內節拍器時會自動記錄'}</p><div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週好友排行</label><small id="practice-weekly-status" role="status"></small></div><div class="buddy-buttons"><button type="button" class="primary" data-a="log">儲存練習</button><button type="button" data-a="log-share">儲存並分享給好友</button></div></details></section>`;if(page===3)h+=scoreSection()+`<section><h2>小節求助草稿</h2>${F('曲目','qn',pdfname)}${F('頁碼與小節','qb')}${A('問題','qq')}${B('儲存私人草稿','question')}</section>${d.questions.map((q,i)=>`<section><b>${esc(q.name)} · ${esc(q.bars)}</b><p>${esc(q.text)}</p>${A('建議或解法','answer'+i,q.answer)}${B('採納為練習目標','adopt:'+i)}</section>`).join('')}`;if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3)mountScore();if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){document.querySelector('.practice-journal').ontoggle=e=>{journalOpen=e.currentTarget.open;};bindBodyOther();}tick();window.practiceAudio?.mount()}
 
 const bodyParts=['頭部','頸部','肩膀','背部','手臂','手肘','手腕','手掌','手指','腿部','其他'];
 const bodyFeelings=['疲勞','緊繃','痠痛','刺痛','麻木','其他'];
@@ -1567,7 +1567,280 @@ function stop(){
   beat=0;
   drawSinglePulses();
   if(had)window.practiceBuddies?.practiceActivityChanged('single',false);
-}function canvas(){let c=$('#canvas'),ctx=c.getContext('2d'),s=null,marks=d.marks[pdfname]||(d.marks[pdfname]=[]);function paint(){ctx.clearRect(0,0,600,800);marks.forEach(x=>{ctx.strokeStyle=x.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();x.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke()})}function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*600/b.width,(e.clientY-b.top)*800/b.height]}paint();c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);s={color:pen,points:[point(e)]};marks.push(s)};c.onpointermove=e=>{if(s){s.points.push(point(e));paint()}};c.onpointerup=c.onpointercancel=()=>{s=null;save()}}
+}
+
+const pdfJsBase='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+let scoreNumber=1, scoreTask, scoreRenderTask, scoreBytes, scoreMount=0;
+let scoreColor='#b45b51', scoreWidth=3, scoreBrush='pen', scoreBrowse=false;
+
+function scoreSection(){
+  return `<section id="score-editor"><h2>${esc(pdfname)}</h2>
+    <label for="pdf">選擇 PDF 樂譜</label><input id="pdf" type="file" accept="application/pdf">
+    <div class="score-toolbar">
+      <label for="score-brush">筆刷<select id="score-brush">
+        <option value="pen"${scoreBrush==='pen'?' selected':''}>實線筆</option>
+        <option value="highlight"${scoreBrush==='highlight'?' selected':''}>螢光筆</option>
+        <option value="dash"${scoreBrush==='dash'?' selected':''}>虛線筆</option>
+        <option value="erase"${scoreBrush==='erase'?' selected':''}>橡皮擦</option>
+      </select></label>
+      <label for="score-color">顏色<input id="score-color" type="color" value="${scoreColor}"></label>
+      <label for="score-width">粗細<input id="score-width" type="range" min="1" max="24" value="${scoreWidth}"></label>
+    </div>
+    <div class="row score-actions">
+      <button type="button" id="score-undo" disabled>復原一筆</button>
+      <button type="button" id="score-clear" disabled>清除本頁</button>
+      <button type="button" id="score-browse" aria-pressed="${scoreBrowse}">瀏覽模式</button>
+      <button type="button" class="primary" id="score-share" disabled>分享／下載樂譜</button>
+    </div>
+    <p id="score-status" role="status">正在載入樂譜…</p>
+    <div class="row score-pagination" hidden><button type="button" id="score-prev">上一頁</button>
+      <output id="score-page"></output><button type="button" id="score-next">下一頁</button></div>
+    <div class="sheet" id="score-sheet" hidden>
+      <canvas id="score-document" role="img" aria-label="PDF 樂譜頁面"></canvas>
+      ${pdf?'':'<img id="score-demo-fallback" src="harp-assignment.png" alt="Harp Assignment 豎琴示範樂譜" hidden>'}
+      <canvas id="canvas" aria-label="樂譜畫記"></canvas>
+    </div>
+    ${pdf?B('回到示範樂譜','demo-score'):'<p><a href="harp-assignment.pdf" target="_blank" rel="noopener">開啟原始示範 PDF</a></p>'}
+    <small>畫記保存在這個瀏覽器。分享會產生一份含畫記的 PDF。</small></section>`;
+}
+
+function setScoreFile(file){
+  if(scoreTask)void scoreTask.then(task=>task.destroy()).catch(()=>{});
+  scoreTask=scoreBytes=null;
+  pdf=file;
+  pdfname=file?.name||'Harp Assignment';
+  scoreNumber=1;
+  render();
+}
+
+function getScoreBytes(){
+  if(!scoreBytes){
+    scoreBytes=(pdf?pdf.arrayBuffer():fetch('harp-assignment.pdf').then(response=>{
+      if(!response.ok)throw Error('Score file unavailable');
+      return response.arrayBuffer();
+    }));
+  }
+  return scoreBytes;
+}
+
+function getScoreDocument(){
+  if(!scoreTask){
+    scoreTask=Promise.all([import(pdfJsBase+'legacy/build/pdf.mjs'),getScoreBytes()]).then(([pdfjs,bytes])=>{
+      pdfjs.GlobalWorkerOptions.workerSrc=pdfJsBase+'legacy/build/pdf.worker.mjs';
+      return pdfjs.getDocument({
+        data:bytes.slice(0),
+        cMapUrl:pdfJsBase+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfJsBase+'standard_fonts/',
+        isEvalSupported:false
+      });
+    });
+  }
+  return scoreTask.then(task=>task.promise);
+}
+
+function scoreMarks(number,create=true){
+  const legacy=number===1&&Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname]);
+  if(legacy)return d.marks[pdfname];
+  const key=JSON.stringify([pdf?.name||'',pdf?.size||0,pdf?.lastModified||0,number]);
+  return create?((d.scoreMarks??={})[key]??=[]):d.scoreMarks?.[key]||[];
+}
+
+function paintScoreMarks(canvas,marks){
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.scale(canvas.width/600,canvas.height/800);
+  for(const {color,brush,width,points} of marks){
+    if(!points?.length)continue;
+    const size=width||3;
+    ctx.globalCompositeOperation=brush==='erase'?'destination-out':'source-over';
+    ctx.globalAlpha=brush==='highlight' ? .32 : 1;
+    ctx.strokeStyle=color;
+    ctx.lineWidth=brush==='highlight'?size*2.5:size;
+    ctx.lineCap='round';
+    ctx.lineJoin='round';
+    ctx.setLineDash(brush==='dash'?[size*2.5,size*1.8]:[]);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x,points[0].y);
+    if(points.length===1)ctx.lineTo(points[0].x+.01,points[0].y);
+    else for(const point of points)ctx.lineTo(point.x,point.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+async function mountScore(){
+  const id=++scoreMount;
+  const root=$('#score-editor');
+  const documentCanvas=$('#score-document'), overlay=$('#canvas'), status=$('#score-status');
+  const undo=$('#score-undo'), clear=$('#score-clear'), share=$('#score-share');
+  const sheet=$('#score-sheet'), prev=$('#score-prev'), next=$('#score-next');
+  undo.disabled=clear.disabled=share.disabled=prev.disabled=next.disabled=true;
+  status.textContent='正在載入樂譜…';
+  sheet.hidden=true;
+  const active=()=>root.isConnected&&id===scoreMount;
+  let loading=true, stroke=null;
+  const marks=scoreMarks(scoreNumber);
+  const draw=()=>{
+    paintScoreMarks(overlay,marks);
+    undo.disabled=clear.disabled=loading||!marks.length;
+  };
+  $('#score-brush').onchange=event=>{scoreBrush=event.target.value;};
+  $('#score-color').oninput=event=>{scoreColor=event.target.value;};
+  $('#score-width').oninput=event=>{scoreWidth=Number(event.target.value);};
+  const browse=$('#score-browse');
+  const updateBrowse=()=>{
+    browse.setAttribute('aria-pressed',String(scoreBrowse));
+    overlay.classList.toggle('score-browsing',scoreBrowse);
+  };
+  browse.onclick=()=>{scoreBrowse=!scoreBrowse;updateBrowse();};
+  updateBrowse();
+  undo.onclick=()=>{marks.pop();save();draw();};
+  clear.onclick=()=>{
+    if(window.confirm('清除這一頁的所有畫記？')){marks.length=0;save();draw();}
+  };
+  const point=event=>{
+    const bounds=overlay.getBoundingClientRect();
+    return {x:(event.clientX-bounds.left)/bounds.width*600,y:(event.clientY-bounds.top)/bounds.height*800};
+  };
+  overlay.onpointerdown=event=>{
+    if(loading||scoreBrowse||stroke||event.button!==0)return;
+    overlay.setPointerCapture(event.pointerId);
+    stroke={pointerId:event.pointerId,color:scoreColor,brush:scoreBrush,width:scoreWidth,points:[point(event)]};
+    marks.push(stroke);
+    draw();
+  };
+  overlay.onpointermove=event=>{
+    if(stroke?.pointerId!==event.pointerId)return;
+    stroke.points.push(point(event));
+    draw();
+  };
+  overlay.onpointerup=overlay.onpointercancel=overlay.onlostpointercapture=event=>{
+    if(stroke?.pointerId!==event.pointerId)return;
+    delete stroke.pointerId;
+    stroke=null;
+    save();
+  };
+
+  scoreRenderTask?.cancel();
+  try{
+    const doc=await getScoreDocument();
+    if(!active())return;
+    const pdfPage=await doc.getPage(scoreNumber);
+    if(!active())return;
+    const box=pdfPage.getViewport({scale:1});
+    const viewport=pdfPage.getViewport({scale:1100/Math.max(box.width,box.height)});
+    const fallback=$('#score-demo-fallback');
+    if(fallback)fallback.hidden=true;
+    documentCanvas.hidden=false;
+    documentCanvas.width=overlay.width=Math.ceil(viewport.width);
+    documentCanvas.height=overlay.height=Math.ceil(viewport.height);
+    sheet.style.aspectRatio=viewport.width+' / '+viewport.height;
+    scoreRenderTask=pdfPage.render({canvasContext:documentCanvas.getContext('2d'),viewport});
+    await scoreRenderTask.promise;
+    if(!active())return;
+    loading=false;
+    sheet.hidden=false;
+    status.textContent='';
+    const pageLabel=$('#score-page');
+    pageLabel.textContent='第 '+scoreNumber+' / '+doc.numPages+' 頁';
+    pageLabel.parentElement.hidden=doc.numPages===1;
+    prev.disabled=scoreNumber===1;
+    next.disabled=scoreNumber===doc.numPages;
+    prev.onclick=()=>{scoreNumber--;mountScore();};
+    next.onclick=()=>{scoreNumber++;mountScore();};
+    share.disabled=false;
+    share.onclick=()=>prepareScoreShare(doc);
+    draw();
+  }catch{
+    if(!active())return;
+    scoreTask=scoreBytes=null;
+    const fallback=$('#score-demo-fallback');
+    if(fallback){
+      documentCanvas.hidden=true;
+      overlay.width=600;
+      overlay.height=800;
+      sheet.style.aspectRatio='1224 / 1584';
+      fallback.hidden=false;
+      sheet.hidden=false;
+      loading=false;
+      draw();
+      status.textContent='已顯示示範圖片。若要匯出含畫記的 PDF，請從網站預覽開啟。';
+    }else{
+      status.textContent='無法載入這份 PDF。請確認網路連線，或選擇未加密的 PDF。';
+    }
+  }
+}
+
+async function exportScore(doc){
+  const title=pdfname.replace(/\.pdf$/i,'')+'-含畫記.pdf';
+  const pages=Array.from({length:doc.numPages},(_,i)=>scoreMarks(i+1,false).slice());
+  const bytes=getScoreBytes();
+  const lib=await import('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.esm.min.js');
+  const result=await lib.PDFDocument.load(await bytes);
+  for(let i=0;i<doc.numPages;i++){
+    const marks=pages[i];
+    if(!marks.length)continue;
+    const source=await doc.getPage(i+1);
+    const viewport=source.getViewport({scale:1});
+    const overlay=document.createElement('canvas');
+    overlay.width=Math.ceil(viewport.width*1600/Math.max(viewport.width,viewport.height));
+    overlay.height=Math.ceil(viewport.height*1600/Math.max(viewport.width,viewport.height));
+    paintScoreMarks(overlay,marks);
+    const mark=await result.embedPng(overlay.toDataURL());
+    const [left,bottom,right,top]=source.view;
+    const angle=(source.rotate%360+360)%360;
+    const x=angle===90||angle===180?right:left;
+    const y=angle===180||angle===270?top:bottom;
+    const swapped=angle===90||angle===270;
+    result.getPage(i).drawImage(mark,{
+      x,y,width:swapped?top-bottom:right-left,height:swapped?right-left:top-bottom,
+      rotate:lib.degrees(angle)
+    });
+  }
+  return new File([await result.save()],title,{type:'application/pdf'});
+}
+
+async function prepareScoreShare(doc){
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor';
+  dialog.setAttribute('aria-labelledby','score-share-title');
+  dialog.innerHTML='<h2 id="score-share-title">分享樂譜</h2><p role="status">正在準備含畫記的 PDF…</p>'+
+    '<div class="row score-actions"><button type="button" data-cancel>關閉</button></div>';
+  const status=dialog.querySelector('[role=status]');
+  const actions=dialog.querySelector('.score-actions');
+  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  let downloadUrl;
+  dialog.addEventListener('close',()=>{if(downloadUrl)URL.revokeObjectURL(downloadUrl);dialog.remove();},{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+  try{
+    const file=await exportScore(doc);
+    if(!dialog.open)return;
+    const shareData={files:[file]};
+    const canShare=navigator.canShare?.(shareData);
+    status.textContent=canShare?'選擇分享方式，或下載檔案。':'請下載 PDF，再用你平常的聊天工具傳給朋友。';
+    if(canShare){
+      const send=document.createElement('button');
+      send.type='button';
+      send.className='primary';
+      send.textContent='傳送給朋友';
+      send.onclick=async()=>{
+        try{await navigator.share(shareData);}
+        catch(error){if(error.name!=='AbortError')status.textContent='目前無法開啟分享，請下載 PDF。';}
+      };
+      actions.prepend(send);
+    }
+    const download=document.createElement('a');
+    downloadUrl=URL.createObjectURL(file);
+    download.href=downloadUrl;
+    download.download=file.name;
+    download.textContent='下載 PDF';
+    actions.append(download);
+  }catch{
+    if(dialog.open)status.textContent='無法產生含畫記的 PDF。請確認網路連線後重試。';
+  }
+}
+
 document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b)return;let [a,x]=b.dataset.a.split(':'),i=Number(x);const previousPage=page;
 if(a==='edit-record'||a==='edit-body'){
   const entry=d.logs[i];
@@ -1617,8 +1890,8 @@ if(a==='lesson-share'){shareLessonNote(i);return;}
 if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
 if(a==='lesson-homework'){addLessonHomework(i);return;}if(a==='home-goal'){page=1;render();window.scrollTo(0,0);openPracticeGoal(-1,homeInstrument||'');return;}
 if(a==='goal-edit'){openPracticeGoal(i);return;}
-if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){if(metro){stop();b.textContent='播放'}else{metro=setInterval(sound,60000/bpm);window.practiceBuddies?.practiceActivityChanged('single',true);window.practiceAudio?.stopRhythm();sound();b.textContent='停止'}return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){if(pdf)URL.revokeObjectURL(pdf);pdf='';pdfname='Harp Assignment';}
-if(a==='pen'){pen=x;return}if(a==='browse'){let c=$('#canvas');c.style.pointerEvents=c.style.pointerEvents==='none'?'auto':'none';return}if(a==='clear')d.marks[pdfname]=[];if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
+if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){if(metro){stop();b.textContent='播放'}else{metro=setInterval(sound,60000/bpm);window.practiceBuddies?.practiceActivityChanged('single',true);window.practiceAudio?.stopRhythm();sound();b.textContent='停止'}return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
+if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;
 if(a==='month'){
@@ -1626,4 +1899,4 @@ if(a==='month'){
   day=localDate(new Date(current.getFullYear(),current.getMonth()+i,1,12));
 }
 if(a==='edit'){editEvent(i);return}
-if(a==='like')d.posts[i].likes++;if(a==='theme')d.theme=i;if(a==='sticker')d.sticker=x;save();render();if(page!==previousPage){$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);}};document.onchange=e=>{let x=e.target;if(x.dataset.check!==undefined){d.tasks[Number(x.dataset.check)].done=x.checked;save();render()}if(x.id==='repertoire')applyRepertoireChoice(x,$('#instrument'),$('#name'));if(x.id==='pick'){selectedPiece=x.value.startsWith('piece:')?Number(x.value.slice(6)):-1;selected=selectedPiece<0?Number(x.value):-1;setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();}if(x.id==='pdf'&&x.files[0]){if(pdf)URL.revokeObjectURL(pdf);pdf=URL.createObjectURL(x.files[0]);pdfname=x.files[0].name;render()}};document.oninput=e=>{let x=e.target;if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);};removeDefaultListeningExample();render();resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js"></script><script src="buddy-config.js"></script><script src="practice-buddies.js"></script></html>
+if(a==='like')d.posts[i].likes++;if(a==='theme')d.theme=i;if(a==='sticker')d.sticker=x;save();render();if(page!==previousPage){$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);}};document.onchange=e=>{let x=e.target;if(x.dataset.check!==undefined){d.tasks[Number(x.dataset.check)].done=x.checked;save();render()}if(x.id==='repertoire')applyRepertoireChoice(x,$('#instrument'),$('#name'));if(x.id==='pick'){selectedPiece=x.value.startsWith('piece:')?Number(x.value.slice(6)):-1;selected=selectedPiece<0?Number(x.value):-1;setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();}if(x.id==='pdf'&&x.files[0])setScoreFile(x.files[0])};document.oninput=e=>{let x=e.target;if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);};removeDefaultListeningExample();render();resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js"></script><script src="buddy-config.js"></script><script src="practice-buddies.js"></script></html>

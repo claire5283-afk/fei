@@ -307,3 +307,14 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .chat-member-list{list-style:none;padding:0}
 .chat-member-list li{display:flex;align-items:center;gap:.75rem;padding:.45rem 0}
 .chat-member-list button{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left}
+
+#score-editor .sheet{max-width:720px}
+#score-demo-fallback{position:absolute;inset:0;width:100%;height:100%}
+#score-editor .sheet #canvas{cursor:crosshair}
+#score-editor .sheet #canvas.score-browsing{touch-action:pan-y;cursor:auto}
+.score-toolbar{display:grid;grid-template-columns:minmax(100px,1fr) auto minmax(80px,1fr);align-items:end;gap:.6rem}
+.score-toolbar input[type=color]{min-width:3rem;min-height:42px;padding:.2rem}
+.score-actions{flex-wrap:wrap;gap:.45rem}
+.score-pagination{justify-content:center;gap:.75rem;margin:.5rem 0}
+.score-pagination[hidden]{display:none}
+#score-browse[aria-pressed=true]{background:var(--accent);color:white}
