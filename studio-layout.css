@@ -213,7 +213,6 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .weekly-rank{text-align:center;font-weight:700}
 .weekly-person{display:flex;align-items:baseline;gap:8px;min-width:0}
 .weekly-person strong{flex:none;white-space:nowrap}
-.weekly-person .weekly-self-name{color:var(--accent);color:color-mix(in srgb,var(--accent) 70%,var(--ink));background:var(--soft);border-radius:6px;padding:1px 5px}
 .weekly-duration{white-space:nowrap;font-variant-numeric:tabular-nums}
 .lesson-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 .75rem}
 .lesson-picker-grid>div,.lesson-piece-edit>div{min-width:0}
