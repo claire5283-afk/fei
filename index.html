@@ -1,0 +1,1401 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice Studio 2.0</title><style>*{box-sizing:border-box}body{--bg:#f5f4ee;--paper:#fffefa;--ink:#294439;--accent:#54765e;--soft:#e3eadd;margin:0;background:var(--bg);color:var(--ink);font:15px system-ui}header{padding:24px;background:var(--paper);border-bottom:1px solid #8883}header b{font:30px Georgia}small{opacity:.7}nav{display:flex;gap:5px;overflow:auto;padding:12px;position:sticky;top:0;background:var(--paper);z-index:4}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--soft);color:var(--ink);font:inherit;white-space:nowrap}button.primary,nav button.active{background:var(--accent);color:white}main{max-width:900px;margin:auto;padding:24px 16px}h1{font:36px Georgia;margin:8px 0}h2{font-size:19px}section{background:var(--paper);border:1px solid #8883;border-radius:16px;padding:20px;margin:14px 0}.hero{background:var(--soft)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.num{font:36px Georgia}label{display:block;margin:12px 0 5px}input:not([type=checkbox]),textarea,select{width:100%;padding:11px;border:1px solid #8885;border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}textarea{min-height:75px}p{line-height:1.6}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.task{padding:12px 0;border-bottom:1px solid #8882}.clock{text-align:center;font:60px Georgia;margin:20px}.sheet{position:relative;aspect-ratio:3/4;background:white;max-width:500px;margin:auto}.sheet svg,.sheet canvas,.sheet iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.sheet canvas{touch-action:none}.bar{background:var(--accent);height:8px;border-radius:5px}footer{text-align:center;padding:25px;opacity:.65}a{color:var(--accent)}@media(min-width:1000px){nav{justify-content:center}}
+.cal{padding:clamp(12px,3vw,22px)}.cal h2,.cal-editor h2{margin:0;font-size:clamp(16px,4.7vw,22px)}
+.cal-controls{display:flex;gap:4px}.cal-controls button{min-height:44px;min-width:40px;padding:6px 10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;touch-action:pan-y pinch-zoom}
+.cal-grid>small{text-align:center;padding:5px}.cal-day{min-height:48px;padding:4px;display:grid;grid-template-rows:auto 5px;place-content:center;justify-items:center;gap:3px;background:transparent}
+.cal-day.outside{opacity:.58}.cal-day[aria-current=date]{box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.cal-day[aria-pressed=true]{background:var(--accent);color:white;opacity:1}.cal-day i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.cal-event{border-top:1px solid #8884;margin-top:10px;padding-top:8px}.cal-detail{flex:1;min-width:0;white-space:normal;text-align:left;background:transparent;padding:10px 0;overflow-wrap:anywhere}.cal-detail small{display:block;margin-top:3px}
+.cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
+.cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
+@media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
+</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><b>Practice Studio.</b><small>音樂練習工作室</small><button id="studio-account" type="button" data-a="go:10">登入</button></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · Local prototype</footer><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}let page=0,selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf='',pdfname='Harp Assignment',pen='#b45b51',review=false;const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];let homeInstrument=null, journalOpen=false;
+const instrumentOf=task=>(task.instrument||'').trim();
+const activeTasks=()=>d.tasks.filter(task=>!task.deleted);
+const allInstrumentNames=()=>[...new Set([...(d.instruments||[]),...activeTasks().map(instrumentOf)])];
+const removedInstruments=()=>d.removedInstruments||[];
+const instrumentNames=()=>allInstrumentNames().filter(name=>!removedInstruments().includes(name));
+function setInstrumentRemoved(name,removed){
+  if(!name)return false;
+  const list=removedInstruments().filter(instrument=>instrument!==name);
+  return storePracticeChanges({removedInstruments:removed?[...list,name]:list});
+}
+const homeTasks=()=>activeTasks().filter(task=>homeInstrument===null||instrumentOf(task)===homeInstrument);
+
+function addInstrument(){
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor instrument-editor';
+  dialog.setAttribute('aria-labelledby','instrument-title');
+  dialog.innerHTML='<form><div class="row"><h2 id="instrument-title">新增樂器</h2><button type="button">取消</button></div><label for="instrument-name">樂器名稱</label><input id="instrument-name" placeholder="例如：大提琴" maxlength="60" required autofocus><button type="submit" class="primary">加入樂器</button></form>';
+  const input=dialog.querySelector('input');
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('form').onsubmit=event=>{
+    event.preventDefault();
+    const name=input.value.trim();
+    if(!name){input.value='';input.reportValidity();return;}
+    const restored=removedInstruments().includes(name);
+    const saved=restored?setInstrumentRemoved(name,false):
+      allInstrumentNames().includes(name)||storePracticeChanges({instruments:[...(d.instruments||[]),name]});
+    if(!saved){
+      input.setCustomValidity('無法儲存樂器，請確認瀏覽器允許本機儲存。');
+      input.reportValidity();
+      return;
+    }
+    homeInstrument=name;
+    dialog.close();
+    render();
+    document.querySelector('.instrument-tabs [aria-pressed="true"]')?.focus();
+  };
+  input.oninput=()=>input.setCustomValidity('');
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+
+function manageInstruments(){
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor instrument-editor';
+  dialog.setAttribute('aria-labelledby','instrument-manager-title');
+  dialog.innerHTML='<div class="row"><h2 id="instrument-manager-title">管理樂器</h2><button type="button" id="instrument-manager-close">完成</button></div>'+
+    '<p>移除分類後，原有練習仍可在「全部樂器」查看。</p><div id="instrument-manager-list"></div><div role="status" id="instrument-manager-status"></div>';
+  const list=dialog.querySelector('#instrument-manager-list');
+  const status=dialog.querySelector('#instrument-manager-status');
+  function refresh(){
+    const available=instrumentNames().filter(Boolean), removed=removedInstruments();
+    const rows=(names,action,label)=>names.map(name=>'<div class="row instrument-manager-row"><span>'+esc(name)+'</span>'+
+      '<button type="button" data-instrument="'+esc(name)+'" data-instrument-action="'+action+'" aria-label="'+label+' '+esc(name)+'">'+label+'</button></div>').join('');
+    list.innerHTML='<h3>目前的樂器</h3>'+(rows(available,'remove','移除')||'<p>目前沒有樂器分類。</p>')+
+      (removed.length?'<h3>已移除</h3>'+rows(removed,'restore','復原'):'');
+  }
+  dialog.querySelector('#instrument-manager-close').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    dialog.remove();
+    document.querySelector('[data-a="manage-instruments"]')?.focus();
+  },{once:true});
+  list.onclick=event=>{
+    const button=event.target.closest('[data-instrument-action]');
+    if(!button)return;
+    const name=button.dataset.instrument, remove=button.dataset.instrumentAction==='remove';
+    if(!setInstrumentRemoved(name,remove)){
+      status.textContent='無法更新樂器分類，請確認瀏覽器允許本機儲存。';
+      return;
+    }
+    if(remove&&homeInstrument===name)homeInstrument=null;
+    render();
+    refresh();
+    status.textContent=(remove?'已移除 ':'已復原 ')+name;
+    [...list.querySelectorAll('[data-instrument]')].find(element=>element.dataset.instrument===name)?.focus();
+  };
+  refresh();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+const savedPieces=()=>d.repertoire||[];
+const repertoireKey=(name,instrument)=>JSON.stringify([name.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase(),instrument]);
+const plannedInstrumentNames=()=>[...new Set([...instrumentNames(),...savedPieces().map(instrumentOf)])].filter(Boolean);
+let selectedPiece=-1;
+
+function repertoireOptions(instrument){
+  const names=new Set();
+  const options=[];
+  function add(piece,value){
+    const name=piece.name?.trim(), category=instrumentOf(piece);
+    if(piece.deleted||!name||(instrument&&category&&instrument!==category))return;
+    const key=repertoireKey(name,category);
+    if(names.has(key))return;
+    names.add(key);
+    options.push({value,name,category});
+  }
+  savedPieces().forEach((piece,index)=>add(piece,'piece:'+index));
+  d.tasks.forEach((task,index)=>add(task,String(index)));
+  options.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')||a.category.localeCompare(b.category,'zh-Hant'));
+  const placeholder=options.length?'選取已有曲目或技巧':'此樂器還沒有已儲存的曲目';
+  return '<option value="">'+placeholder+'</option>'+options.map(({value,name,category})=>
+    '<option value="'+value+'">'+esc(name+(!instrument&&category?' · '+category:''))+'</option>'
+  ).join('');
+}
+
+function openQuickRepertoire(){
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor';
+  dialog.setAttribute('aria-labelledby','quick-repertoire-title');
+  dialog.innerHTML=`<form><div class="row"><h2 id="quick-repertoire-title">新增曲目</h2><button type="button" data-close>取消</button></div>
+    <label for="quick-piece">曲名</label><input id="quick-piece" required maxlength="200" placeholder="例如 Schumann · Romance Op. 11" autofocus>
+    <label for="quick-piece-instrument">樂器（選填）</label>
+    <select id="quick-piece-instrument"><option value="">未分類</option>${plannedInstrumentNames().map(name=>
+      `<option value="${esc(name)}" ${name===homeInstrument?'selected':''}>${esc(name)}</option>`).join('')}</select>
+    <p data-error role="status"></p><button type="submit" class="primary">儲存曲目</button></form>`;
+  const form=dialog.querySelector('form');
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const title=dialog.querySelector('#quick-piece'), name=title.value.trim();
+    const instrument=dialog.querySelector('#quick-piece-instrument').value;
+    const status=dialog.querySelector('[data-error]');
+    if(!name){title.value='';title.reportValidity();return;}
+    if(savedPieces().some(piece=>repertoireKey(piece.name,instrumentOf(piece))===repertoireKey(name,instrument))){
+      status.textContent='這首曲目已經儲存。';
+      return;
+    }
+    if(!storePracticeChanges({repertoire:[...savedPieces(),{name,instrument}]})){
+      status.textContent='無法儲存曲目。請確認瀏覽器允許本機儲存。';
+      return;
+    }
+    dialog.close();
+    render();
+    if($('#saved-pieces'))$('#saved-pieces').open=true;
+    $('#repertoire-status').textContent='已儲存「'+name+'」。';
+    document.querySelector('[data-a="add-repertoire"]')?.focus({preventScroll:true});
+  };
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function savedPiecesPanel(){
+  if(!savedPieces().length)return '';
+  return `<section><details id="saved-pieces"><summary>已儲存曲目 · ${savedPieces().length} 首</summary>
+    ${savedPieces().map((piece,index)=>`<div class="row saved-piece-row"><span>${esc(piece.name)}
+      ${piece.instrument?`<small> · ${esc(piece.instrument)}</small>`:''}</span>${B('練習','start-piece:'+index)}</div>`).join('')}
+    </details></section>`;
+}
+
+function practiceItemOptions(){
+  const free='<option value="-1">自由練習</option>';
+  const goals=d.tasks.map((task,index)=>task.deleted&&index!==selected?'':`<option value="${index}"
+    ${selectedPiece<0&&index===selected?'selected':''}>${esc(task.name)}</option>`).join('');
+  const pieces=savedPieces().map((piece,index)=>`<option value="piece:${index}"
+    ${index===selectedPiece?'selected':''}>${esc(piece.name)}${piece.instrument?' · '+esc(piece.instrument):''}</option>`).join('');
+  return free+goals+(pieces?'<optgroup label="已儲存曲目">'+pieces+'</optgroup>':'');
+}
+function goalRepertoireFields(goal){
+  const instrument=instrumentOf(goal);
+  return '<label for="instrument">樂器（自由填寫）</label><input id="instrument" list="goal-instruments" value="'+esc(instrument)+'">'+
+    '<datalist id="goal-instruments">'+instrumentNames().filter(Boolean).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist>'+
+    '<label for="repertoire">已儲存曲目</label><select id="repertoire">'+repertoireOptions(instrument)+'</select>'+
+    '<label for="name">曲目或技巧</label><input id="name" value="'+esc(goal.name)+'" placeholder="選取已有曲目，或輸入新名稱" required>';
+}
+function syncRepertoire(){
+  const picker=$('#repertoire');
+  picker.innerHTML=repertoireOptions(V('instrument').trim());
+}
+function applyRepertoireChoice(picker,instrument,title){
+  if(!picker.value)return false;
+  const task=picker.value.startsWith('piece:')?savedPieces()[Number(picker.value.slice(6))]:d.tasks[Number(picker.value)];
+  if(!task)return false;
+  title.value=task.name.trim();
+  if(!instrument.value.trim()&&instrumentOf(task)){
+    instrument.value=instrumentOf(task);
+    picker.innerHTML=repertoireOptions(instrument.value);
+  }
+  picker.value='';
+  return true;
+}
+function instrumentFilters(){
+  const names=instrumentNames();
+  return '<div class="instrument-tabs" role="group" aria-label="依樂器顯示練習">'+[null,...names].map((name,index)=>'<button data-a="instrument:'+index+'" aria-pressed="'+(name===homeInstrument)+'">'+esc(name===null?'全部樂器':name||'未分類')+'</button>').join('')+'<button type="button" class="instrument-add" data-a="add-instrument">＋ 新增樂器</button><button type="button" class="instrument-manage" data-a="manage-instruments">管理樂器</button></div>';
+}
+const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc(t.instrument)} · ${esc(t.bars)} · ${esc(t.goal)} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){window.listeningPlayer?.stop();let t=themes[d.theme];['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`,ev=d.events.filter(x=>days(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];if(page===0)h=`<h1>首頁 <span class="home-sticker">${esc(d.sticker)}</span></h1>
+<div class="home-layout">
+  <section class="home-week"><div class="row"><h2>本週練習</h2><div class="repertoire-actions"><button data-a="add-repertoire">＋ 新增曲目</button><button class="primary" data-a="home-goal">＋ 新增目標</button></div></div>
+  <div id="repertoire-status" role="status"></div>
+  ${instrumentFilters()}${tasks(homeTasks())||'<p>這個分類還沒有練習目標。</p>'}</section>
+  <div class="home-sidebar">
+    <section class="hero home-event"><h2>下一場活動</h2><p>${esc(ev?.name||'尚未安排活動')}</p>
+    <div class="row"><strong>${ev?Math.max(0,days(ev.date))+' 天後':''}</strong>${B('前往行事曆','go:5')}</div></section>
+    <section class="home-stats" aria-label="練習摘要"><div><strong>${total()}</strong><small>累計分鐘</small></div>
+    <div><strong>${activeTasks().filter(t=>t.done).length}/${activeTasks().length}</strong><small>完成目標</small></div>
+    <div><strong>${d.tracks.filter(t=>!t.deleted&&t.status!=='熟悉').length}</strong><small>待複習</small></div></section>
+    ${d.logs[0]?.next?`<section><h2>接續上次練習</h2><p>${esc(d.logs[0].next)}</p>${B('加入計畫','next:0')}</section>`:''}
+  </div>
+</div>`;if(page===1)h=practicePlanPage();if(page===2)h+=`<div id="practice-audio">${singleMetronome()}</div><section><details class="practice-journal" ${journalOpen?'open':''}><summary>計時與練習心得</summary><section><label>練習項目</label><select id="pick">${practiceItemOptions()}</select><div class="clock" id="clock"></div>${B(running?'暫停':'開始計時','timer')} ${B('歸零','reset')}</section><section><h2>練習心得</h2>${F('手動補登分鐘（留空使用計時）','minutes','','number')}${A('今天的進步','improve')}${A('練習心得與卡關','reflection')}${resumeLocationFields()}</section>${bodyFeelingFields()}<p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'這次已記錄節拍器使用':'播放站內節拍器時會自動記錄'}</p><div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週好友排行</label><small id="practice-weekly-status" role="status"></small></div>${B('儲存練習','log')}</details></section>`;if(page===3)h+=`<section><h2>${esc(pdfname)}</h2><input id="pdf" type="file" accept="application/pdf"><p>${B('紅筆','pen:red')} ${B('藍筆','pen:blue')} ${B('清除標記','clear')} ${B('切換瀏覽','browse')}</p><div class="sheet ${pdf?'':'demo-score'}">${pdf?`<iframe src="${pdf}" title="${esc(pdfname)}"></iframe>`:'<img src="harp-assignment.png" alt="Harp Assignment 豎琴示範樂譜">'}<canvas id="canvas" width="600" height="800"></canvas></div><div class="score-links">${pdf?B('回到示範樂譜','demo-score'):'<a href="harp-assignment.pdf" target="_blank" rel="noopener">開啟 Harp Assignment PDF</a>'}</div><small>標記保存在目前的瀏覽器。自行上傳的 PDF 預覽依瀏覽器支援。</small></section><section><h2>小節求助草稿</h2>${F('曲目','qn',pdfname)}${F('頁碼與小節','qb')}${A('問題','qq')}${B('儲存私人草稿','question')}</section>${d.questions.map((q,i)=>`<section><b>${esc(q.name)} · ${esc(q.bars)}</b><p>${esc(q.text)}</p>${A('建議或解法','answer'+i,q.answer)}${B('採納為練習目標','adopt:'+i)}</section>`).join('')}`;if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();$('main').innerHTML=h;if(page===3)canvas();if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){document.querySelector('.practice-journal').ontoggle=e=>{journalOpen=e.currentTarget.open;};bindBodyOther();}tick();window.practiceAudio?.mount()}
+
+const bodyParts=['頭部','頸部','肩膀','背部','手臂','手肘','手腕','手掌','手指','腿部','其他'];
+const bodyFeelings=['疲勞','緊繃','痠痛','刺痛','麻木','其他'];
+const bodyLevels=['輕微','明顯','影響練習'];
+const metronomeModeLabels={single:'單節奏',poly:'複節奏',gradual:'漸進速度'};
+let metronomeUse={modes:new Set(),min:Infinity,max:0};
+
+function markMetronomeUsed(mode,tempo){
+  metronomeUse.modes.add(mode);
+  metronomeUse.min=Math.min(metronomeUse.min,tempo);
+  metronomeUse.max=Math.max(metronomeUse.max,tempo);
+  const status=$('#practice-metronome-status');
+  if(status&&status.dataset.used!=='true'){
+    status.dataset.used='true';
+    status.textContent='這次已記錄節拍器使用';
+  }
+}
+
+function readMetronomeUse(){
+  const metronome=[...metronomeUse.modes];
+  return metronome.length
+    ? {metronome,metronomeMin:metronomeUse.min,metronomeMax:metronomeUse.max}
+    : {metronome};
+}
+
+function clearMetronomeUse(){
+  metronomeUse={modes:new Set(),min:Infinity,max:0};
+}
+
+function metronomeLogText(log){
+  if(!Array.isArray(log.metronome))return '';
+  if(!log.metronome.length)return '未播放站內節拍器';
+  const tempo=log.metronomeMin===log.metronomeMax
+    ? log.metronomeMin : log.metronomeMin+'–'+log.metronomeMax;
+  return log.metronome.map(mode=>metronomeModeLabels[mode]).filter(Boolean).join('、')+' · '+tempo+' BPM';
+}
+
+function resumeLocationFields(){
+  return `<fieldset class="journal-fields"><legend>下次從哪裡開始</legend>
+    <div class="journal-location">
+      <label>樂譜頁碼<input id="resume-page" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 3"></label>
+      <label>起始小節<input id="resume-measure" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 24"></label>
+      <label>結束小節（選填）<input id="resume-end" type="number" min="1" step="1" inputmode="numeric"></label>
+    </div>
+    <label>補充（選填）<input id="resume-note" placeholder="例如第二樂章、弱起前一拍"></label>
+  </fieldset>`;
+}
+
+function journalChoices(group,legend,choices,type='checkbox'){
+  return `<fieldset class="journal-fields"><legend>${legend}</legend><div class="journal-choices">${choices.map(choice=>
+    `<label><input type="${type}" name="${group}" value="${esc(choice)}"><span>${esc(choice)}</span></label>`
+  ).join('')}</div></fieldset>`;
+}
+
+function bodyFeelingFields(){
+  return `<details class="journal-body">
+    <summary>身體感受（選填・私人）</summary>
+    ${journalChoices('body-part','哪裡有感覺？',bodyParts)}
+    <label class="journal-other" id="body-part-other-row" hidden>其他部位<input id="body-part-other" maxlength="80"></label>
+    ${journalChoices('body-feeling','是什麼感覺？',bodyFeelings)}
+    <label class="journal-other" id="body-feeling-other-row" hidden>其他感受<input id="body-feeling-other" maxlength="80"></label>
+    ${journalChoices('body-level','程度（選填）',bodyLevels,'radio')}
+    <label>何時出現，休息後有什麼變化？<textarea id="body-note" rows="2" placeholder="例如反覆練八度後手腕緊，休息後有緩解"></textarea></label>
+  </details>`;
+}
+
+function bindBodyOther(){
+  for(const group of ['body-part','body-feeling']){
+    const option=document.querySelector(`[name="${group}"][value="其他"]`);
+    const row=$('#'+group+'-other-row');
+    option.onchange=()=>{row.hidden=!option.checked;};
+  }
+}
+
+function readPracticeJournal(){
+  const pageInput=$('#resume-page'), measure=$('#resume-measure'), end=$('#resume-end');
+  end.setCustomValidity(end.value&&(!measure.value||Number(end.value)<Number(measure.value))
+    ?'請先填起始小節，結束小節須大於或等於起始小節。':'');
+  for(const input of [pageInput,measure,end]){
+    if(!input.reportValidity())return null;
+  }
+  const location=[];
+  if(pageInput.value)location.push('第 '+pageInput.value+' 頁');
+  if(measure.value){
+    location.push(end.value&&end.value!==measure.value
+      ? 'mm. '+measure.value+'–'+end.value : 'm. '+measure.value);
+  }
+  if(V('resume-note').trim())location.push(V('resume-note').trim());
+  const checked=name=>[...document.querySelectorAll(`[name="${name}"]:checked`)].map(input=>
+    input.value==='其他' ? (V(name+'-other').trim()||input.value) : input.value
+  ).join('、');
+  return {
+    improve:V('improve'), reflection:V('reflection'), next:location.join(' · '),
+    body:checked('body-part'), severity:checked('body-level'),
+    symptom:checked('body-feeling'), observe:V('body-note')
+  };
+}
+
+function bodyLogText(log){
+  return [log.body,log.symptom,log.severity,log.observe,log.cause].filter(Boolean).join(' · ');
+}
+
+function editPracticeEntry(entry,mode){
+  const whole=mode==='record';
+  const fields=whole
+    ? [['name','曲目'],['date','日期','date'],['minutes','分鐘','number'],['improve','今天的進步','textarea'],
+      ['reflection','練習心得與卡關','textarea'],['next','下次從哪裡開始','textarea']]
+    : [['body','部位'],['symptom','感受'],['severity','程度'],['observe','情況與休息後變化','textarea'],['cause','其他備註','textarea']];
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor practice-record-editor';
+  dialog.setAttribute('aria-labelledby','practice-record-title');
+  const fieldHtml=fields.map(([key,label,type='text'])=>{
+    const value=esc(entry[key]??'');
+    const attrs=key==='minutes'?' min="0" step="any" required':(key==='name'||key==='date')?' required':'';
+    const input=type==='textarea'? `<textarea name="${key}" rows="2">${value}</textarea>`
+      : `<input name="${key}" type="${type}" value="${value}"${attrs}>`;
+    return `<label>${label}${input}</label>`;
+  }).join('');
+  dialog.innerHTML=`<form><h2 id="practice-record-title">${whole?'編輯練習紀錄':'編輯身體感受'}</h2>
+    ${fieldHtml}<p class="practice-edit-error" role="status"></p>
+    <div class="row"><button type="button" data-close>取消</button><button class="primary" type="submit">儲存修改</button></div></form>`;
+  const form=dialog.querySelector('form');
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const changes=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
+    if(whole){
+      if(!changes.name){dialog.querySelector('.practice-edit-error').textContent='請輸入曲目。';return;}
+      changes.minutes=Number(changes.minutes);
+    }
+    if(window.practiceBuddies?.changePractice(entry,changes))dialog.close();
+    else dialog.querySelector('.practice-edit-error').textContent='這筆紀錄已變更，請關閉後重開。';
+  };
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function practiceAnalysisPage(){
+  const groups=new Map();
+  const openGroups=new Set([...document.querySelectorAll('.analysis-piece[open]')].map(node=>node.dataset.group));
+  const bodyOpen=document.querySelector('.analysis-body>details')?.open;
+  const trashOpen=document.querySelector('.analysis-trash>details')?.open;
+  d.logs.forEach((log,index)=>{
+    const name=String(log.name||'自由練習').trim()||'自由練習';
+    const key=name.normalize('NFKC').replace(/\s+/g,' ').toLowerCase();
+    if(!groups.has(key))groups.set(key,{key,name,entries:[]});
+    groups.get(key).entries.push({log,index});
+  });
+  const cards=[...groups.values()].map(({key,name,entries})=>{
+    const minutes=entries.reduce((sum,{log})=>sum+Number(log.minutes||0),0);
+    const tracked=entries.filter(({log})=>Array.isArray(log.metronome));
+    const used=tracked.filter(({log})=>log.metronome.length).length;
+    return `<details class="analysis-piece" data-group="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><strong>${esc(name)}</strong>
+      <small>${entries.length} 次 · ${esc(minutes)} 分鐘${tracked.length?' · 節拍器 '+used+'/'+tracked.length+' 次':''}</small></summary>
+      ${entries.map(({log,index})=>{
+        const rows=[
+          ['今天的進步',log.improve],['練習心得與卡關',log.reflection],
+          ['下次從這裡開始',log.next],['身體感受',bodyLogText(log)],['節拍器',metronomeLogText(log)]
+        ];
+        return `<article class="analysis-session"><h3>${esc(log.date)} <small>${esc(log.minutes)} 分鐘${log.bpm?' · ♩ '+esc(log.bpm):''}</small></h3>
+          ${rows.filter(([,value])=>value).map(([label,value])=>`<p><strong>${label}</strong> ${esc(value)}</p>`).join('')}
+          <div class="analysis-actions">${B('編輯','edit-record:'+index)}${B('刪除','delete-record:'+index)}
+          ${log.next?B('加入計畫','next:'+index):''}</div></article>`;
+      }).join('')}
+    </details>`;
+  }).join('');
+  const bodyEntries=d.logs.map((log,index)=>({log,index})).filter(({log})=>bodyLogText(log));
+  const deleted=window.practiceBuddies?.deletedPractice()||[];
+  return `<section class="analysis-history"><h2>曲目紀錄</h2><p>累計 ${esc(total())} 分鐘 · ${d.logs.length} 次</p>
+    ${cards||'<p>儲存第一次練習後，紀錄會顯示在這裡。</p>'}</section>
+    ${bodyEntries.length?`<section class="analysis-body"><details ${bodyOpen?'open':''}><summary><strong>身體感受紀錄</strong> · ${bodyEntries.length} 筆</summary>
+      <label>搜尋部位、感受或曲目<input id="body-filter" type="search" placeholder="例如手腕"></label>
+      <p id="body-empty" hidden>找不到符合的紀錄。</p>
+      <div id="bodyresults">${bodyEntries.map(({log,index})=>`<article><strong>${esc(log.name)}</strong>
+        <small>${esc(log.date)}</small><p>${esc(bodyLogText(log))}</p>
+        <div class="analysis-actions">${B('編輯感受','edit-body:'+index)}${B('清除感受','clear-body:'+index)}</div>
+      </article>`).join('')}</div>
+    </details></section>`:''}
+    ${deleted.length?`<section class="analysis-trash"><details ${trashOpen?'open':''}><summary>已刪除的紀錄 · ${deleted.length} 筆</summary>
+      ${deleted.map((log,index)=>`<div class="row"><span>${esc(log.name)} · ${esc(log.date)}</span>
+        ${B('還原','restore-record:'+index)}</div>`).join('')}
+    </details></section>`:''}`;
+}
+
+function bindBodyHistory(){
+  const filter=$('#body-filter');
+  if(!filter)return;
+  filter.oninput=()=>{
+    const term=filter.value.trim().toLowerCase();
+    const entries=[...document.querySelectorAll('#bodyresults article')];
+    entries.forEach(entry=>{entry.hidden=!entry.textContent.toLowerCase().includes(term);});
+    $('#body-empty').hidden=entries.some(entry=>!entry.hidden);
+  };
+}
+
+let day=date();
+const dayDate=()=>new Date(day+'T12:00:00');
+const localDate=value=>value.toLocaleDateString('sv-SE');
+function calendar(){
+  const current=dayDate(), year=current.getFullYear(), month=current.getMonth();
+  const offset=new Date(year,month,1).getDay(), last=new Date(year,month+1,0).getDate();
+  const occupied=new Set(d.events.map(event=>event.date));
+  const cells=Array.from({length:Math.ceil((offset+last)/7)*7},(_,i)=>{
+    const value=new Date(year,month,i-offset+1,12), key=localDate(value), marked=occupied.has(key);
+    return '<button class="cal-day '+(value.getMonth()===month?'':'outside')+'" data-a="day:'+key+'" aria-pressed="'+(key===day)+'" '+(key===date()?'aria-current="date"':'')+' aria-label="'+value.toLocaleDateString('zh-TW',{dateStyle:'full'})+(marked?'，有活動':'')+'">'+value.getDate()+'<i '+(marked?'':'hidden')+'></i></button>';
+  }).join('');
+  const agenda=d.events.map((event,index)=>({event,index})).filter(row=>row.event.date===day)
+    .sort((a,b)=>(a.event.time||'').localeCompare(b.event.time||''));
+  return '<section class="cal"><div class="row"><h2>'+year+' 年 '+(month+1)+' 月</h2><div class="cal-controls"><button data-a="month:-1" aria-label="上個月">‹</button>'+B('今天','today')+'<button data-a="month:1" aria-label="下個月">›</button></div></div><div class="cal-grid">'+
+    [...'日一二三四五六'].map(label=>'<small>'+label+'</small>').join('')+cells+'</div></section>'+
+    '<section class="cal"><div class="row"><h2>'+current.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})+'</h2><button class="primary" data-a="edit:-1">＋ 新增活動</button></div>'+
+    (agenda.map(({event,index})=>'<div class="row cal-event"><button class="cal-detail" data-a="edit:'+index+'"><strong>'+esc(event.time||'全天')+' · '+esc(event.name)+'</strong><small>'+[event.type,event.place,event.piece,event.deadline?'截止 '+event.deadline:''].filter(Boolean).map(esc).join(' · ')+'</small></button>'+B('準備項目',event.type==='聽辨考試'?'go:4':'go:1')+'</div>').join('')||'<p>這天沒有安排活動。</p>')+'</section>';
+}
+function editEvent(index){
+  const event=d.events[index]||{date:day}, dialog=document.createElement('dialog');
+  dialog.className='cal-editor';
+  dialog.setAttribute('aria-labelledby','calendar-editor-title');
+  dialog.innerHTML='<form><div class="row"><h2 id="calendar-editor-title">'+(index<0?'新增活動':'編輯活動')+'</h2><button type="button" class="cancel-event">取消</button></div>'+`${F('活動名稱','en',event.name)}${S('類型','et',['術科考試','聽辨考試','演出','比賽','試奏','練習','其他'],event.type||'練習')}${F('日期','ed',event.date,'date')}${F('時間（留空為全天）','etime',event.time,'time')}${F('地點','ep',event.place)}${F('截止日','deadline',event.deadline,'date')}${F('相關曲目或清單','ec',event.piece)}`+'<button class="primary" type="submit">儲存活動</button></form>';
+  dialog.querySelectorAll('label').forEach(label=>{label.htmlFor=label.nextElementSibling.id});
+  dialog.querySelector('#en').required=true;
+  dialog.querySelector('#ed').required=true;
+  dialog.querySelector('.cancel-event').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const name=V('en').trim();
+    if(!name){$('#en').value='';$('#en').reportValidity();return}
+    const updated={...event,name,type:V('et'),date:V('ed'),time:V('etime'),place:V('ep'),deadline:V('deadline'),piece:V('ec')};
+    if(index<0)d.events.push(updated);
+    else d.events[index]=updated;
+    day=updated.date;
+    save();
+    dialog.close();
+    render();
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+let swipe;
+document.addEventListener('touchstart',e=>{
+  swipe=e.target.closest('.cal-grid')&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!swipe)return;
+  const [x,y]=swipe;
+  swipe=null;
+  const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){
+    e.preventDefault();
+    document.querySelector('[data-a="month:'+(dx<0?1:-1)+'"]')?.click();
+  }
+},{passive:false});
+document.addEventListener('touchcancel',()=>{swipe=null},{passive:true});
+
+
+
+function removeDefaultListeningExample(){
+  const sample={name:'Richard Strauss · Burleske',movement:'',cue:'定音鼓開場，鋼琴回應',notes:'',status:'要再聽',url:''};
+  const keys=Object.keys(sample);
+  const index=d.tracks.findIndex(track=>track&&Object.keys(track).length===keys.length&&keys.every(key=>track[key]===sample[key]));
+  if(index<0)return;
+  d.tracks=d.tracks.filter((_,position)=>position!==index);
+  save();
+}
+
+function listeningIdentity(track){
+  const name=track.name?.trim()||'未命名曲目';
+  // Preserve the full track title, but recognize common classical movement suffixes.
+  const parts=name.match(/^(.+?)(?:\s*:\s*|\s+[-–—]\s+)((?:(?:[IVX]{1,7}|[1-9]\d?)\.\s*|第[一二三四五六七八九十\d]+樂章).+)$/);
+  return {work:track.work?.trim()||parts?.[1].trim()||name,movement:track.movement?.trim()||parts?.[2].trim()||''};
+}
+
+
+function listeningTrackCard(track,index){
+  const {movement}=listeningIdentity(track);
+  const recording=spotifyItem(track.url||'');
+  const spotify=recording?.type==='track'?'<div class="listening-player" data-spotify-track="'+esc(recording.id)+'"></div>':'';
+  return '<details class="listening-movement" id="listening-track-'+index+'"><summary>'+
+    esc(movement||'筆記')+'</summary><div class="listening-editor">'+spotify+
+    '<div class="listening-actions listening-track-actions">'+B('編輯曲目','listening-edit:'+index)+B('刪除曲目','listening-delete:'+index)+'</div>'+
+    A('辨識線索','cue'+index,track.cue)+A('配器、曲式、時間點與混淆作品','note'+index,track.notes)+
+    S('熟悉程度','status'+index,['還不熟','要再聽','熟悉'],track.status)+
+    '<div class="listening-actions">'+B('儲存筆記','track:'+index)+(spotify?'':link(track.url))+'</div><div id="track-saved-'+index+'" role="status"></div></div></details>';
+}
+
+function saveListeningNote(index){
+  const current=d.tracks[index];
+  if(!current||current.deleted)return;
+  const note={...current,cue:V('cue'+index),notes:V('note'+index),status:V('status'+index)};
+  const next=d.tracks.slice();
+  next[index]=note;
+  if(!storePracticeChanges({tracks:next})){
+    $('#track-saved-'+index).textContent='無法儲存筆記。';
+    return;
+  }
+  if(review&&note.status==='熟悉')render();
+  const status=$('#track-saved-'+index);
+  if(status)status.textContent='已儲存。';
+}
+
+
+function workComposers(work){
+  const composers=new Map();
+  d.tracks.forEach(track=>{
+    if(track.deleted||listeningIdentity(track).work!==work)return;
+    const guess=window.listeningComposer.identify(track);
+    if(guess&&(!composers.has(guess.name)||!guess.automatic))composers.set(guess.name,guess);
+  });
+  const all=[...composers.values()];
+  const confirmed=all.filter(composer=>!composer.automatic);
+  return confirmed.length?confirmed:all;
+}
+
+function composerLine(work){
+  const composers=workComposers(work);
+  if(!composers.length)return '作曲家未填';
+  return '作曲家：'+composers.map(composer=>composer.name).join('、');
+}
+
+function listeningWork(work,cards){
+  return '<section class="listening-work" data-work="'+esc(work)+'"><h2>'+esc(work)+'</h2>'+
+    '<p class="listening-composer">'+esc(composerLine(work))+'</p>'+
+    '<div class="listening-movements">'+cards+'</div></section>';
+}
+function listeningGroups(){
+  const works=new Map();
+  d.tracks.forEach((track,index)=>{
+    if(track.deleted||(review&&track.status==='熟悉'))return;
+    const {work}=listeningIdentity(track);
+    if(!works.has(work))works.set(work,[]);
+    works.get(work).push(listeningTrackCard(track,index));
+  });
+  return [...works].map(([work,cards])=>listeningWork(work,cards.join(''))).join('');
+}
+
+function listeningRemoved(){
+  const deleted=d.tracks.map((track,index)=>{
+    if(!track.deleted)return '';
+    const {work,movement}=listeningIdentity(track);
+    return '<div class="row listening-removed-row"><span>'+esc([work,movement].filter(Boolean).join(' · '))+'</span>'+
+      B('復原','listening-restore:'+index)+'</div>';
+  }).join('');
+  return deleted?'<details id="listening-removed" class="listen-options"><summary>已刪除的曲目</summary>'+deleted+'</details>':'';
+}
+
+function setListeningDeleted(index,deleted){
+  const track=d.tracks[index];
+  if(!track||Boolean(track.deleted)===deleted)return;
+  const next=d.tracks.slice();
+  next[index]={...track,deleted};
+  if(!storePracticeChanges({tracks:next})){
+    $('#listening-management-status').textContent='無法更新曲目，請確認瀏覽器允許儲存。';
+    return;
+  }
+  render();
+  const status=$('#listening-management-status');
+  status.textContent=deleted?'已刪除曲目。':'已復原曲目。';
+  if(deleted){
+    const undo=document.createElement('button');
+    undo.type='button';
+    undo.dataset.a='listening-restore:'+index;
+    undo.textContent='復原';
+    status.append(' ',undo);
+    undo.focus({preventScroll:true});
+  }else openListeningNote(index);
+}
+
+function openListeningEditor(index){
+  const isNew=index<0, original=isNew?{name:'',cue:'',notes:'',status:'還不熟'}:d.tracks[index];
+  if(!original||original.deleted)return;
+  const {work,movement}=listeningIdentity(original);
+  const existingComposers=isNew?[]:workComposers(work);
+  const inherited=existingComposers.length===1?existingComposers[0]:null;
+  const credited=window.listeningComposer.identify(original);
+  const composer=original.composerOverride?'':original.composer||(!inherited?.automatic?inherited?.name:'')||credited?.name||inherited?.name||'';
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor listening-track-dialog';
+  dialog.setAttribute('aria-labelledby','listening-editor-title');
+  const metadata=[
+    ...(original.spotifyId&&original.name?[['Spotify 原始曲名',original.name]]:[]),
+    ...(original.artists?.length?[['Spotify 藝人',original.artists.join('、')]]:[]),
+    ...(original.album?[['專輯',original.album]]:[])
+  ];
+  dialog.innerHTML='<form><div class="row"><h2 id="listening-editor-title">'+(isNew?'新增曲目':'編輯曲目')+'</h2>'+
+    '<button id="cancel-listening-edit" type="button">取消</button></div>'+
+    F('作曲家','listen-composer',composer)+F('整首作品名稱','listen-work',isNew?'':work)+
+    F('樂章名稱','listen-movement',movement)+F('錄音連結','listen-url',original.url)+
+    metadata.map(([key,value])=>'<p class="listening-meta"><strong>'+key+'</strong> '+esc(value)+'</p>').join('')+
+    '<div class="row goal-save-row"><span id="listening-edit-status" role="status"></span>'+
+    '<button class="primary" type="submit">儲存曲目</button></div></form>';
+  const form=dialog.querySelector('form');
+  form.querySelectorAll('label').forEach(label=>{label.htmlFor=label.nextElementSibling.id;});
+  form.querySelector('#listen-work').required=true;
+  dialog.querySelector('#cancel-listening-edit').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const title=V('listen-work').trim(), recording=V('listen-url').trim();
+    if(!title){$('#listen-work').value='';$('#listen-work').reportValidity();return;}
+    const chosen=V('listen-composer').trim();
+    const note={...original,name:original.name||title,work:title,movement:V('listen-movement').trim(),url:recording};
+    if(chosen!==composer||(isNew&&chosen)){
+      note.composer=chosen;
+      note.composerOverride=!chosen;
+    }
+    const next=d.tracks.slice(), position=isNew?next.length:index;
+    next[position]=note;
+    const draft=isNew?null:{cue:V('cue'+index),notes:V('note'+index),status:V('status'+index)};
+    if(!storePracticeChanges({tracks:next})){
+      dialog.querySelector('#listening-edit-status').textContent='無法儲存曲目。';
+      return;
+    }
+    dialog.close();
+    render();
+    if(draft&&$('#cue'+index)){
+      $('#cue'+index).value=draft.cue;
+      $('#note'+index).value=draft.notes;
+      $('#status'+index).value=draft.status;
+    }
+    $('#listening-management-status').textContent=isNew?'已新增曲目。':'已更新曲目。';
+    openListeningNote(position);
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function listeningPage(){
+  const list=listeningGroups();
+  return '<section class="listening-source"><form id="spotify-import" novalidate><label for="pl">Spotify 或播放清單連結</label>'+
+    '<div class="listening-input-row"><input id="pl" value="'+esc(d.playlist)+'" placeholder="貼上連結"><button class="primary" type="submit">載入連結</button></div>'+
+    '<div role="status" id="spotify-status"></div></form>'+
+    '<details id="playlist-preview" class="listening-preview" '+(d.playlist?'':'hidden')+'><summary>查看播放清單</summary><div id="spotify-playlist">'+spotifyPlaylistView()+'</div></details></section>'+
+    '<div class="row listening-heading"><h2>作品與樂章</h2><div class="listening-heading-actions">'+B(review?'顯示全部':'只看待複習','review')+'<button class="primary" data-a="listening-edit:-1">＋ 新增曲目</button></div></div><div id="listening-management-status" role="status"></div>'+
+    '<div id="listening-tracks">'+list+'</div>'+
+    (list?'':'<p id="listening-empty">'+(review?'目前沒有待複習的樂章。':'貼上連結後，這裡會顯示可寫筆記的作品與樂章。')+'</p>')+
+    '<details id="listening-options" class="listen-options"><summary>其他匯入選項</summary>'+
+    F('清單名稱','ln',d.listname).replace('<label>','<label for="ln">')+spotifySetupFields()+
+    '<details class="listening-bulk"><summary>批次加入樂章</summary><form id="spotify-batch"><label for="spotify-links">Spotify 單曲連結</label>'+
+    '<textarea id="spotify-links" placeholder="一次貼上多個樂章的連結" required></textarea>'+
+    F('整首作品名稱（選填）','spotify-work')+
+    '<div class="listening-actions"><button class="primary" type="submit">建立樂章筆記</button></div>'+
+    '<div role="status" id="spotify-batch-status"></div></form></details></details>'+listeningRemoved();
+}
+
+function spotifyItem(text){
+  const uri=text.trim().match(/^spotify:(track|playlist):([a-zA-Z0-9]{22})$/);
+  if(uri)return {type:uri[1],id:uri[2]};
+  try{
+    const url=new URL(text.trim());
+    if(url.origin!=='https://open.spotify.com')return null;
+    const item=url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|playlist)\/([a-zA-Z0-9]{22})\/?$/i);
+    return item?{type:item[1].toLowerCase(),id:item[2]}:null;
+  }catch{
+    return null;
+  }
+}
+
+function spotifyPlaylistView(){
+  const item=spotifyItem(d.playlist||'');
+  if(item?.type!=='playlist')return link(d.playlist||'');
+  return '<iframe class="spotify-playlist" title="Spotify 播放清單" src="https://open.spotify.com/embed/playlist/'+item.id+
+    '" height="352" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>'+
+    '<a href="https://open.spotify.com/playlist/'+item.id+'" target="_blank" rel="noopener">在 Spotify 開啟播放清單 ↗</a>';
+}
+
+function spotifyTrackIds(text){
+  return [...new Set(text.split(/[\s,]+/).map(spotifyItem).filter(item=>item?.type==='track').map(item=>item.id))];
+}
+
+const existingSpotifyTrack=id=>d.tracks.findIndex(track=>track.spotifyId===id||spotifyItem(track.url||'')?.id===id);
+
+async function loadSpotifyTrack(id){
+  const metadata=await window.spotifyPlaylist?.readTrack(id);
+  if(metadata)return metadata;
+  const url='https://open.spotify.com/track/'+id;
+  const response=await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(url),
+    {credentials:'omit',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error('Spotify metadata unavailable');
+  const data=await response.json(), name=typeof data.title==='string'?data.title.trim():'';
+  if(!name)throw new Error('Missing Spotify title');
+  return {spotifyId:id,name,movement:'',cue:'',notes:'',url,status:'還不熟'};
+}
+
+function openListeningNote(index){
+  const note=$('#listening-track-'+index);
+  if(!note)return false;
+  note.open=true;
+  note.querySelector('summary').focus();
+  return true;
+}
+
+function insertListeningNotes(tracks){
+  const fresh=[], next=d.tracks.slice(), updatedWorks=new Set();
+  for(const track of tracks){
+    const index=existingSpotifyTrack(track.spotifyId);
+    if(index<0){fresh.push(track);continue;}
+    const previous=next[index];
+    if(previous.deleted||(!track.artists?.length&&!track.album))continue;
+    const updated={...previous,artists:track.artists?.length?track.artists:previous.artists,album:track.album||previous.album};
+    if(JSON.stringify(updated.artists)===JSON.stringify(previous.artists)&&updated.album===previous.album)continue;
+    next[index]=updated;
+    updatedWorks.add(listeningIdentity(updated).work);
+  }
+  if(!fresh.length&&!updatedWorks.size)return [];
+  const start=next.length;
+  if(!storePracticeChanges({tracks:[...next,...fresh]}))return null;
+  if(fresh.length)$('#listening-empty')?.remove();
+  const host=$('#listening-tracks'), groups=new Map([...host.querySelectorAll('[data-work]')].map(group=>[group.dataset.work,group]));
+  updatedWorks.forEach(work=>{
+    const composer=groups.get(work)?.querySelector('.listening-composer');
+    if(composer)composer.textContent=composerLine(work);
+  });
+  fresh.forEach((track,i)=>{
+    const {work}=listeningIdentity(track), card=listeningTrackCard(track,start+i);
+    const group=groups.get(work);
+    if(group)group.querySelector('.listening-movements').insertAdjacentHTML('beforeend',card);
+    else{
+      host.insertAdjacentHTML('beforeend',listeningWork(work,card));
+      groups.set(work,host.lastElementChild);
+    }
+  });
+  return fresh.map((_,i)=>start+i);
+}
+
+
+function spotifySetupFields(){
+  const spotify=window.spotifyPlaylist;
+  return '<details class="listening-bulk" id="spotify-setup"><summary>Spotify 清單匯入設定</summary><p>只需設定一次。使用已有 Spotify Premium 的開發者帳號建立或使用一個 Spotify 應用程式，將下方網址加入 Redirect URIs。只填 Client ID。</p>'+
+    '<p>Redirect URI <code>'+esc(spotify.callback())+'</code></p>'+
+    '<form id="spotify-setup-form"><label for="spotify-client">Spotify Client ID</label><input id="spotify-client" value="'+esc(spotify.clientId())+'" placeholder="32 位 Client ID" required pattern="[a-fA-F0-9]{32}" autocomplete="off">'+
+    '<div class="listening-actions"><button type="submit">儲存連線設定</button></div><div role="status" id="spotify-setup-status"></div></form></details>';
+}
+
+function spotifyPlaylistError(error){
+  if(error.status===403)return 'Spotify 拒絕讀取。請確認這是你擁有或共同編輯的清單，且帳號已獲准使用此 Spotify 應用程式。';
+  if(error.status===404)return 'Spotify 找不到這份清單，請確認連結和清單存取權。';
+  if(error.status===429)return 'Spotify 暫時限制讀取次數，請稍後再試。';
+  if(error.status===401)return 'Spotify 登入已失效。再按一次「載入連結」即可重新連線。';
+  return '無法讀取 Spotify 清單，請稍後再試。';
+}
+
+async function importSpotifyPlaylist(id,form,status){
+  status.textContent='正在讀取播放清單的全部曲目…';
+  try{
+    const {tracks,skipped}=await window.spotifyPlaylist.readTracks(id);
+    if(!form.isConnected)return;
+    const indices=insertListeningNotes(tracks);
+    if(indices===null){status.textContent='讀到曲目，但瀏覽器無法儲存筆記。';return;}
+    const existing=tracks.length-indices.length;
+    status.textContent='已新增 '+indices.length+' 個曲目或樂章。'+(existing?' 已保留 '+existing+' 則既有筆記。':'')+
+      (skipped?' 有 '+skipped+' 項不是可匯入的音樂，已略過。':'');
+  }catch(error){
+    if(form.isConnected)status.textContent=spotifyPlaylistError(error);
+  }
+}
+
+async function resumeSpotifyImport(){
+  if(!window.spotifyPlaylist)return;
+  const result=await window.spotifyPlaylist.finishAuthorization();
+  if(!result)return;
+  page=4;
+  render();
+  const form=$('#spotify-import'), status=$('#spotify-status'), button=form.querySelector('button');
+  if(result.error){status.textContent=result.error;return;}
+  button.disabled=true;
+  try{await importSpotifyPlaylist(result.playlistId,form,status);}
+  finally{button.disabled=false;}
+}
+
+function bindSpotifyImport(){
+  const form=$('#spotify-import'), field=$('#pl'), status=$('#spotify-status');
+  const button=form.querySelector('button');
+  const spotify=window.spotifyPlaylist, settings=$('#spotify-setup-form');
+  settings.onsubmit=event=>{
+    event.preventDefault();
+    const saved=spotify.saveClient(V('spotify-client').trim());
+    $('#spotify-setup-status').textContent=saved?'已儲存。下次載入清單會進入 Spotify 授權。':'無法儲存設定，請檢查 Client ID 和瀏覽器儲存權限。';
+    if(saved&&spotifyItem(field.value)?.type==='playlist')form.requestSubmit();
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(button.disabled)return;
+    const value=field.value.trim(), item=spotifyItem(value);
+    if(!item||item.type==='playlist'){
+      if(value&&!/^https?:\/\//i.test(value)){
+        status.textContent='請貼上完整的播放清單或單曲連結。';
+        return;
+      }
+      const playlist=item?'https://open.spotify.com/playlist/'+item.id:value;
+      if(!storePracticeChanges({listname:V('ln'),playlist})){
+        status.textContent='無法儲存清單。';
+        return;
+      }
+      field.value=playlist;
+      $('#spotify-playlist').innerHTML=spotifyPlaylistView();
+      $('#playlist-preview').hidden=!playlist;
+      if(!item){status.textContent='已儲存清單連結。';return;}
+      if(!spotify.clientId()){
+        $('#listening-options').open=true;
+        $('#spotify-setup').open=true;
+        status.textContent='要從這個連結自動建立筆記，請先完成下方的 Spotify 連線設定。';
+        return;
+      }
+      button.disabled=true;
+      try{
+        if(spotify.connected())await importSpotifyPlaylist(item.id,form,status);
+        else{
+          status.textContent='正在開啟 Spotify 授權…';
+          await spotify.authorize(item.id);
+        }
+      }catch{
+        status.textContent='無法開啟 Spotify 授權。請檢查瀏覽器是否允許儲存資料。';
+      }finally{
+        button.disabled=false;
+      }
+      return;
+    }
+    const existing=existingSpotifyTrack(item.id);
+    if(existing>=0){
+      if(d.tracks[existing].deleted){status.textContent='這首曲目已刪除，可在頁面下方復原。';return;}
+      status.textContent=openListeningNote(existing)?'這首曲目已有筆記，已幫你找到。':'這首曲目已有筆記。切換到「全部」即可查看。';
+      return;
+    }
+    button.disabled=true;
+    status.textContent='正在讀取 Spotify 曲名…';
+    try{
+      const track=await loadSpotifyTrack(item.id);
+      if(!form.isConnected)return;
+      const indices=insertListeningNotes([track]);
+      if(indices===null){status.textContent='無法儲存曲目。';return;}
+      status.textContent='已加入，可開始寫這個樂章的筆記。';
+      if(spotifyItem(field.value)?.id===item.id)field.value=d.playlist;
+      openListeningNote(indices[0]??existingSpotifyTrack(item.id));
+    }catch{
+      if(form.isConnected)status.textContent='暫時無法讀取 Spotify 曲名，請稍後再試。';
+    }finally{
+      button.disabled=false;
+    }
+  };
+
+  const batch=$('#spotify-batch'), batchButton=batch.querySelector('button'), batchStatus=$('#spotify-batch-status');
+  batch.onsubmit=async event=>{
+    event.preventDefault();
+    if(batchButton.disabled)return;
+    const all=spotifyTrackIds(V('spotify-links')), ids=all.filter(id=>existingSpotifyTrack(id)<0);
+    const work=V('spotify-work').trim();
+    if(!all.length){batchStatus.textContent='請貼上至少一個 Spotify 單曲連結。';return;}
+    if(!ids.length){batchStatus.textContent='這些曲目已有筆記。';return;}
+    if(ids.length>50){batchStatus.textContent='每次最多加入 50 個樂章。請分批貼上。';return;}
+    batchButton.disabled=true;
+    batchStatus.textContent='正在讀取樂章名稱…';
+    try{
+      const tracks=[];
+      let failures=0;
+      for(let i=0;i<ids.length;i+=4){
+        const results=await Promise.allSettled(ids.slice(i,i+4).map(loadSpotifyTrack));
+        if(!batch.isConnected)return;
+        results.forEach((result,j)=>{
+          if(result.status==='rejected'){failures++;return;}
+          const track=result.value;
+          const identified=listeningIdentity(track);
+          tracks.push(work?{...track,work,movement:identified.movement||('第 '+(i+j+1)+' 項 · '+track.name)}:track);
+        });
+      }
+      const indices=insertListeningNotes(tracks);
+      if(indices===null){batchStatus.textContent='無法儲存曲目。';return;}
+      batchStatus.textContent='已加入 '+indices.length+' 個樂章。'+(failures?' 有 '+failures+' 個連結讀取失敗，可再試一次。':'');
+      if(indices.length)openListeningNote(indices[0]);
+    }finally{
+      batchButton.disabled=false;
+    }
+  };
+}
+
+
+const primaryPages=[0,1,2,9];
+const menuGroups=[{label:'樂譜與聽辨',pages:[3,4]},{label:'安排與回顧',pages:[5,6]},{label:'其他',pages:[7,8]}];
+function renderStudioNavigation(){
+  const primary=primaryPages.map(n=>studioPageButton(n)).join('');
+  const other=menuGroups.map(group=>'<div class="studio-menu-group"><p>'+group.label+'</p>'+
+    group.pages.map(n=>studioPageButton(n)).join('')+'</div>').join('');
+  const insideMore=!primaryPages.includes(page);
+  const label=insideMore?'更多，目前頁面：'+names[page]:'更多';
+  $('nav').innerHTML='<div class="studio-nav-inner">'+primary+
+    '<button id="studio-menu-toggle" type="button" aria-controls="studio-menu" aria-expanded="false" aria-label="'+esc(label)+'"'+
+    (insideMore?' class="active"':'')+'>更多 <span aria-hidden="true">⌄</span></button>'+
+    '<div id="studio-menu" class="studio-menu" hidden>'+other+'</div></div>';
+  const toggle=$('#studio-menu-toggle');
+  toggle.onclick=()=>setStudioMenu(toggle.getAttribute('aria-expanded')==='false');
+}
+function studioPageButton(n){
+  return '<button type="button" data-a="go:'+n+'"'+(page===n?' class="active" aria-current="page"':'')+'>'+names[n]+'</button>';
+}
+function setStudioMenu(open){
+  const toggle=$('#studio-menu-toggle'), menu=$('#studio-menu');
+  if(!toggle||!menu)return;
+  toggle.setAttribute('aria-expanded',String(open));
+  menu.hidden=!open;
+}
+document.addEventListener('click',event=>{
+  if(!event.target.closest('.studio-nav'))setStudioMenu(false);
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('#studio-menu-toggle')?.getAttribute('aria-expanded')==='true'){
+    setStudioMenu(false);
+    $('#studio-menu-toggle').focus();
+  }
+});
+
+
+function practicePlanPage(){
+  const deleted=d.tasks.map((task,index)=>task.deleted?'<div class="row goal-deleted-row"><span>'+esc(task.name)+'</span>'+
+    '<button type="button" data-a="goal-restore:'+index+'" aria-label="復原 '+esc(task.name)+'">復原</button></div>':'').join('');
+  return '<div class="row goal-heading"><h1>練習計畫</h1><div class="repertoire-actions"><button type="button" data-a="add-repertoire">＋ 新增曲目</button><button type="button" class="primary" data-a="goal-edit:-1">＋ 新增目標</button></div></div>'+
+    '<div id="repertoire-status" role="status"></div>'+savedPiecesPanel()+
+    '<div id="goal-status" role="status"></div><section class="goal-list"><h2>練習目標</h2>'+
+    (tasks(activeTasks(),true)||'<p>還沒有練習目標。</p>')+'</section>'+
+    (deleted?'<details id="deleted-goals"><summary>已刪除的目標</summary>'+deleted+'</details>':'');
+}
+
+function goalActions(index){
+  const name=esc(d.tasks[index].name);
+  return '<div class="goal-actions">'+B('練習','start:'+index)+
+    '<button type="button" data-a="goal-edit:'+index+'" aria-label="編輯 '+name+'">編輯</button>'+
+    '<button type="button" data-a="goal-delete:'+index+'" aria-label="刪除 '+name+'">刪除</button></div>';
+}
+
+function setGoalDeleted(index,deleted){
+  const goal=d.tasks[index];
+  if(!goal||Boolean(goal.deleted)===deleted)return;
+  const next=d.tasks.slice();
+  next[index]={...goal,deleted};
+  if(!storePracticeChanges({tasks:next})){
+    $('#goal-status').textContent='無法更新目標，請確認瀏覽器允許儲存。';
+    return;
+  }
+  render();
+  const status=$('#goal-status');
+  status.textContent=deleted?'已刪除「'+goal.name+'」。':'已復原「'+goal.name+'」。';
+  if(deleted){
+    const undo=document.createElement('button');
+    undo.type='button';
+    undo.dataset.a='goal-restore:'+index;
+    undo.textContent='復原';
+    status.append(' ',undo);
+    undo.focus({preventScroll:true});
+  }else{
+    if($('#deleted-goals'))$('#deleted-goals').open=true;
+    document.querySelector('[data-a="goal-edit:'+index+'"]')?.focus({preventScroll:true});
+  }
+}
+
+function openPracticeGoal(index,presetInstrument=''){
+  const original=index<0?{instrument:presetInstrument}:d.tasks[index];
+  if(!original||original.deleted)return;
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor goal-editor';
+  dialog.setAttribute('aria-labelledby','goal-editor-title');
+  dialog.innerHTML='<form><div class="row"><h2 id="goal-editor-title">'+(index<0?'新增目標':'編輯目標')+
+    '</h2><button type="button" id="close-goal-editor">取消</button></div>'+goalRepertoireFields(original)+
+    F('小節','bars',original.bars)+F('目標','goal',original.goal)+A('練法與完成標準','method',original.method)+
+    F('BPM','bpm',original.bpm??60,'number')+'<div class="row goal-save-row"><span role="status" id="goal-editor-status"></span>'+
+    '<button type="submit" class="primary">儲存目標</button></div></form>';
+  const form=dialog.querySelector('form');
+  form.querySelectorAll('label').forEach(label=>{label.htmlFor=label.nextElementSibling.id;});
+  const tempo=form.querySelector('#bpm');
+  tempo.min='30';tempo.max='220';tempo.step='1';
+  dialog.querySelector('#close-goal-editor').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const name=V('name').trim();
+    if(!name){$('#name').value='';$('#name').reportValidity();return;}
+    const updated={...original,name,instrument:V('instrument').trim(),bars:V('bars'),goal:V('goal'),method:V('method'),
+      bpm:Number(tempo.value)||60,done:original.done??false};
+    const next=d.tasks.slice();
+    if(index<0)next.push(updated);
+    else next[index]=updated;
+    if(!storePracticeChanges({tasks:next})){
+      $('#goal-editor-status').textContent='無法儲存目標。';
+      return;
+    }
+    dialog.close();
+    render();
+    $('#goal-status').textContent=index<0?'已新增練習目標。':'已更新練習目標。';
+    document.querySelector('[data-a="goal-edit:'+(index<0?next.length-1:index)+'"]')?.focus({preventScroll:true});
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function lessonNotesPage(){
+  const notes=(d.lessonNotes||[]).map((note,index)=>({note,index}))
+    .filter(({note})=>canSeeLocalLesson(note))
+    .sort((a,b)=>b.note.date.localeCompare(a.note.date)||b.index-a.index);
+  const entries=notes.map(({note,index})=>{
+    const fields=lessonContent(note);
+    const assigned=d.tasks.some(task=>task.lessonNoteId===note.id);
+    const action=assigned?B('查看練習計畫','go:1'):note.homework?B('作業加入練習計畫','lesson-homework:'+index):'';
+    return '<article class="lesson-note"><div class="row"><div><small>'+
+      [note.date,note.studentName,note.instrument,note.teacher,note.course].filter(Boolean).map(esc).join(' · ')+
+      '</small><h2>'+esc(note.piece||'上課筆記')+'</h2></div></div>'+
+      fields.filter(([,value])=>value).map(([label,value])=>'<h3>'+label+'</h3><p>'+esc(value)+'</p>') .join('')+'<div class="lesson-note-actions">'+B('分享給學生','lesson-student-share:'+index)+B('複製或分享文字','lesson-share:'+index)+B('編輯','lesson-edit:'+index)+action+'</div></article>';
+  }).join('');
+  return '<div class="row lesson-page-heading"><h1>音樂聯絡簿</h1><button type="button" data-a="lesson-edit:-1">＋ 補寫以前的課</button></div>'+
+    '<section id="classroom" aria-label="師生聯絡簿"></section>'+
+    '<section class="lesson-quick"><form id="lesson-quick-form" aria-label="新增上課筆記">'+
+    '<div class="row"><h2>寫上課筆記</h2></div>'+
+    lessonFormFields('quick-lesson',quickLessonValues(),true)+
+    '<div class="row lesson-save-row"><span id="lesson-quick-status" role="status"></span><button type="submit" value="choose-student">儲存後選學生</button><button class="primary" type="submit">儲存筆記</button></div></form></section>'+
+    '<div id="lesson-notice" role="status"></div><h2>已儲存筆記</h2>'+
+    (entries||'<p>已儲存的筆記會出現在這裡。</p>');
+}
+
+const lessonKeys=['date','instrument','piece','course','teacher','lesson','feedback','homework','next'];
+let lessonDraft=null, lessonExtrasOpen=false;
+const classroomService=()=>window.practiceClassroom;
+const canSeeLocalLesson=note=>!note.ownerUid||note.ownerUid===classroomService()?.ownerId();
+function quickLessonValues(){
+  return {date:date(),instrument:homeInstrument||'',...lessonDraft};
+}
+
+function lessonFormFields(prefix,note,quick=false,showTeacher=true){
+  const id=key=>prefix+'-'+key;
+  const list=(key,values)=>'<datalist id="'+id(key)+'">'+values.map(value=>'<option value="'+esc(value)+'"></option>').join('')+'</datalist>';
+  const linked=(label,key,values)=>F(label,id(key),note[key]).replace('id="'+id(key)+'"','id="'+id(key)+'" list="'+id(key)+'-list"')+
+    list(key+'-list',values);
+  const studentPicker=showTeacher?'<label for="'+id('student')+'">學生（選填）</label><select id="'+id('student')+
+    '" data-lesson-student="'+esc(note.studentUid||'')+'"><option value="">先不指定學生</option></select>':'';
+  const teacherDefault=classroomService()?.teacherName();
+  const main='<div class="lesson-picker-grid"><div>'+F('上課日期',id('date'),note.date,'date')+'</div><div>'+
+    '<label for="'+id('dates')+'">最近的上課日期</label><select id="'+id('dates')+'"></select></div>'+
+    (studentPicker?'<div>'+studentPicker+'</div>':'')+
+    '<div><label for="'+id('repertoire')+'">從已儲存曲目選取</label><select id="'+id('repertoire')+'"></select></div></div>'+
+    '<div class="lesson-piece-edit"><div>'+F('曲目',id('piece'),note.piece)+'</div>'+
+    '<button type="button" data-save-lesson-piece>儲存這首曲目</button><small data-piece-status role="status"></small>'+
+    '</div>'+A('課堂重點',id('lesson'),note.lesson)+A('回家作業',id('homework'),note.homework);
+  const details=
+    linked('樂器','instrument',instrumentNames().filter(Boolean))+
+    F('課程名稱（選填）',id('course'),note.course)+
+    (showTeacher?F('老師',id('teacher'),note.teacher||teacherDefault||''):'')+
+    A('老師提醒',id('feedback'),note.feedback)+A('下次上課要確認的事',id('next'),note.next);
+  return main+'<details '+(quick&&lessonExtrasOpen?'open':'')+'><summary>課程名稱、老師與其他欄位</summary>'+details+'</details>';
+}
+
+function lessonFields(form,prefix){
+  const field=key=>form.querySelector('#'+prefix+'-'+key);
+  form.querySelectorAll('label').forEach(label=>{label.htmlFor=label.nextElementSibling.id;});
+  const dateField=field('date');
+  if(dateField)dateField.required=true;
+  const instrument=field('instrument'), picker=field('repertoire'), piece=field('piece');
+  const student=field('student'), dates=field('dates'), classroom=classroomService();
+  const studentId=()=>student?.value||(!student?classroom?.currentStudent():'')||'';
+  function refresh(){
+    if(student){
+      const selected=student.value||student.dataset.lessonStudent;
+      const roster=classroom?.students()||[];
+      student.innerHTML='<option value="">先不指定學生</option>'+roster.map(item=>
+        '<option value="'+esc(item.studentUid)+'">'+esc(item.studentName)+' · '+esc(item.studentCode)+'</option>').join('');
+      if(roster.some(item=>item.studentUid===selected))student.value=selected;
+    }
+    const uid=studentId();
+    const local=(d.lessonNotes||[]).filter(note=>canSeeLocalLesson(note)&&(!uid||note.studentUid===uid));
+    const recent=[...new Set([...local.map(note=>note.date),...(classroom?.lessonDates(uid)||[])])]
+      .filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)).sort().reverse().slice(0,12);
+    dates.innerHTML='<option value="">選擇最近使用的日期</option>'+recent.map(day=>'<option>'+esc(day)+'</option>').join('');
+    const pieces=uid?[...new Set([...(classroom?.pieces(uid)||[]),...local.map(note=>note.piece).filter(Boolean)])]:[];
+    picker.innerHTML=uid?'<option value="">選擇這位學生的曲目</option>'+pieces.map(name=>
+      '<option value="student:'+esc(name)+'">'+esc(name)+'</option>').join(''):
+      repertoireOptions(instrument.value.trim());
+    if(field('teacher')&&!field('teacher').value)field('teacher').value=classroom?.teacherName()||'';
+  }
+  form.refreshLessonChoices=refresh;
+  refresh();
+  dates.onchange=()=>{if(dates.value){dateField.value=dates.value;dateField.dispatchEvent(new Event('input',{bubbles:true}));}};
+  student?.addEventListener('change',()=>{student.dataset.lessonStudent=student.value;refresh();piece.dispatchEvent(new Event('input',{bubbles:true}));});
+  instrument.addEventListener('input',refresh);
+  picker.addEventListener('change',()=>{
+    if(picker.value.startsWith('student:')){
+      piece.value=picker.value.slice(8);picker.value='';
+      piece.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
+    if(applyRepertoireChoice(picker,instrument,piece))piece.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  const savePiece=form.querySelector('[data-save-lesson-piece]');
+  if(savePiece)savePiece.onclick=async()=>{
+    const name=piece.value.trim(),uid=studentId(),status=form.querySelector('[data-piece-status]');
+    if(!name){status.textContent='請先輸入曲名。';piece.focus();return;}
+    savePiece.disabled=true;
+    try{
+      if(uid)await classroom.savePiece(uid,name);
+      else if(!savedPieces().some(item=>repertoireKey(item.name,instrumentOf(item))===repertoireKey(name,instrument.value.trim()))&&
+        !storePracticeChanges({repertoire:[...savedPieces(),{name,instrument:instrument.value.trim()}]}))throw Error();
+      refresh();
+      status.textContent=uid?'已加入這位學生的曲目。':'已加入已儲存曲目。';
+    }catch{status.textContent='曲目未能儲存，請稍後再試。';}
+    finally{savePiece.disabled=false;}
+  };
+  return {
+    read:()=>{
+      const values=Object.fromEntries(lessonKeys.map(key=>[key,field(key)?.value.trim()||'']));
+      if(student){
+        const link=classroom?.students().find(item=>item.studentUid===student.value);
+        values.studentUid=link?.studentUid||'';
+        values.studentName=link?.studentName||'';
+        if(link)values.ownerUid=classroom.ownerId();
+      }
+      return values;
+    },
+    check(){
+      if(!dateField||dateField.checkValidity())return true;
+      const details=dateField.closest('details');
+      if(details)details.open=true;
+      dateField.reportValidity();
+      return false;
+    }
+  };
+}
+
+function storePracticeChanges(changes){
+  try {
+    localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs,...changes}));
+    Object.assign(d,changes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function saveLessonNote(index,values,status){
+  if(!['piece','course','lesson','feedback','homework','next'].some(key=>values[key])){
+    status.textContent='請先填曲目、課程名稱或一項筆記內容。';
+    return -1;
+  }
+  const notes=[...(d.lessonNotes||[])];
+  if(index<0)notes.push({...values,id:crypto.randomUUID()});
+  else notes[index]={...notes[index],...values};
+  if(storePracticeChanges({lessonNotes:notes}))return index<0?notes.length-1:index;
+  status.textContent='筆記未能儲存。請確認瀏覽器允許儲存資料，再試一次。';
+  return -1;
+}
+
+function bindQuickLesson(){
+  const form=$('#lesson-quick-form');
+  const fields=lessonFields(form,'quick-lesson');
+  const status=$('#lesson-quick-status');
+  form.noValidate=true;
+  form.oninput=()=>{lessonDraft=fields.read();status.textContent='';};
+  form.querySelector('details').ontoggle=event=>{lessonExtrasOpen=event.currentTarget.open;};
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!fields.check())return;
+    const savedIndex=saveLessonNote(-1,fields.read(),status);
+    if(savedIndex<0)return;
+    lessonDraft=null;
+    lessonExtrasOpen=false;
+    render();
+    $('#lesson-quick-status').textContent='已儲存。';
+    if(event.submitter?.value==='choose-student')shareLessonWithStudent(savedIndex);
+    else $('#lesson-quick-form button.primary').focus({preventScroll:true});
+  };
+}
+
+function openLessonNote(index){
+  const past=index<0;
+  const note=past?{instrument:homeInstrument||''}:d.lessonNotes?.[index];
+  if(!note||!canSeeLocalLesson(note))return;
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor lesson-editor';
+  dialog.setAttribute('aria-labelledby','lesson-title');
+  dialog.innerHTML='<form><div class="row"><h2 id="lesson-title">'+(past?'補寫以前的課':'編輯上課筆記')+'</h2><button type="button" class="lesson-cancel">取消</button></div>'+
+    lessonFormFields('edit-lesson',note)+'<p class="lesson-error" role="status"></p><button class="primary" type="submit">儲存筆記</button></form>';
+  const form=dialog.querySelector('form');
+  const fields=lessonFields(form,'edit-lesson');
+  if(past){
+    const yesterday=new Date();
+    yesterday.setDate(yesterday.getDate()-1);
+    const field=form.querySelector('#edit-lesson-date');
+    field.max=localDate(yesterday);
+    field.autofocus=true;
+  }
+  dialog.querySelector('.lesson-cancel').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!fields.check()||saveLessonNote(index,fields.read(),dialog.querySelector('.lesson-error'))<0)return;
+    dialog.close();
+    render();
+    $('#lesson-notice').textContent=past?'已補寫上課筆記。':'已更新上課筆記。';
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+
+function lessonContent(note){
+  return [['課堂重點',note.lesson],['老師提醒',note.feedback],['回家作業',note.homework],['下次上課',note.next]];
+}
+
+function shareLessonWithStudent(index){
+  const note=d.lessonNotes?.[index];
+  if(!note||!canSeeLocalLesson(note))return;
+  const classroom=classroomService(),students=classroom?.students()||[];
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor lesson-share';
+  dialog.setAttribute('aria-labelledby','student-share-title');
+  dialog.innerHTML='<form><div class="row"><h2 id="student-share-title">分享給學生</h2><button type="button" data-close>關閉</button></div>'+
+    '<p>'+esc([note.date,note.piece||note.course||'上課筆記'].join(' · '))+'</p>'+
+    (students.length?'<label for="share-student">選擇學生</label><select id="share-student" required><option value="">選擇收件學生</option>'+
+      students.map(item=>'<option value="'+esc(item.studentUid)+'" '+(item.studentUid===note.studentUid?'selected':'')+'>'+esc(item.studentName)+' · '+esc(item.studentCode)+'</option>').join('')+
+      '</select><p data-send-status role="status"></p><button type="submit" class="primary">分享這份筆記</button>':
+      '<p>學生接受你的師生邀請後，會出現在這裡。</p><button type="button" data-classroom-open>前往師生聯絡簿</button>');
+  const form=dialog.querySelector('form');
+  form.querySelector('[data-close]').onclick=()=>dialog.close();
+  const classroomButton=form.querySelector('[data-classroom-open]');
+  if(classroomButton)classroomButton.onclick=()=>{
+    dialog.close();
+    const details=$('#classroom details');
+    if(details){details.open=true;details.querySelector('summary').focus();}
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const picker=form.querySelector('#share-student'),button=form.querySelector('[type=submit]');
+    if(!picker?.value)return;
+    const student=classroom.students().find(item=>item.studentUid===picker.value);
+    if(!student)return;
+    if(note.studentUid&&note.studentUid!==student.studentUid&&
+      !window.confirm('這份筆記原本標記給「'+note.studentName+'」。確定也要分享給「'+student.studentName+'」？'))return;
+    button.disabled=true;
+    try{
+      await classroom.shareSaved(note,student.studentUid);
+      dialog.close();
+      const status=$('#lesson-notice');
+      if(status)status.textContent='已分享給 '+student.studentName+'。';
+    }catch{form.querySelector('[data-send-status]').textContent='無法分享，請確認師生關係仍有效。';}
+    finally{button.disabled=false;}
+  };
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);dialog.showModal();
+}
+
+function shareLessonNote(index){
+  const note=d.lessonNotes?.[index];
+  if(!note||!canSeeLocalLesson(note))return;
+  const lines=['音樂聯絡簿｜'+note.date,
+    ...[['樂器',note.instrument],['曲目',note.piece],['課程名稱',note.course],['老師',note.teacher]].filter(([,value])=>value).map(([label,value])=>label+'：'+value),
+    ...lessonContent(note).filter(([,value])=>value).map(([label,value])=>'\n'+label+'\n'+value)];
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor lesson-share';
+  dialog.setAttribute('aria-labelledby','lesson-share-title');
+  dialog.innerHTML='<div class="row"><h2 id="lesson-share-title">分享給同學</h2><button type="button" id="close-lesson-share">關閉</button></div>'+
+    '<label for="lesson-share-text">分享內容（可先編輯）</label><textarea id="lesson-share-text" rows="9"></textarea>'+
+    '<div class="lesson-note-actions"><button class="primary" id="copy-lesson-share" type="button">複製文字</button>'+
+    (typeof navigator.share==='function'?'<button id="send-lesson-share" type="button">開啟分享選單</button>':'')+
+    '</div><div role="status" id="lesson-share-status"></div>';
+  const select=id=>dialog.querySelector('#'+id);
+  const text=select('lesson-share-text'), status=select('lesson-share-status');
+  text.value=lines.join('\n');
+  select('close-lesson-share').onclick=()=>dialog.close();
+  select('copy-lesson-share').onclick=async()=>{
+    if(!text.value.trim()){status.textContent='請先輸入要分享的內容。';return;}
+    try{
+      await navigator.clipboard.writeText(text.value);
+      status.textContent='已複製，可以貼到班級群組或訊息。';
+    }catch{
+      text.focus();
+      text.select();
+      status.textContent='請複製已選取的文字，再貼到訊息中。';
+    }
+  };
+  const send=select('send-lesson-share');
+  if(send)send.onclick=async()=>{
+    if(!text.value.trim()){status.textContent='請先輸入要分享的內容。';return;}
+    try{await navigator.share({text:text.value});}
+    catch(error){if(error.name!=='AbortError')status.textContent='無法開啟分享選單，仍可複製文字。';}
+  };
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function addLessonHomework(index){
+  const note=d.lessonNotes?.[index];
+  if(!note?.homework||!canSeeLocalLesson(note)||d.tasks.some(task=>task.lessonNoteId===note.id))return;
+  const related=d.tasks.find(task=>task.name===note.piece&&instrumentOf(task)===note.instrument);
+  const task={name:note.piece||'課後作業',instrument:note.instrument,bars:'',goal:note.homework,method:'',
+    bpm:related?.bpm||60,done:false,lessonNoteId:note.id};
+  const saved=storePracticeChanges({tasks:[...d.tasks,task]});
+  if(saved)render();
+  $('#lesson-notice').textContent=saved?'已將作業加入練習計畫。':'作業未能加入，請確認瀏覽器的儲存設定。';
+}
+
+
+function singleMetronome(){
+  return '<div class="single-metronome"><div class="single-tempo-row">'+
+    '<button type="button" data-a="single-tempo:-1" aria-label="降低 1 BPM">−</button>'+
+    '<div class="single-tempo-value"><output id="tempoText" for="tempo">'+bpm+'</output><small>BPM</small></div>'+
+    '<button type="button" data-a="single-tempo:1" aria-label="提高 1 BPM">＋</button></div>'+
+    '<label for="tempo" class="single-tempo-label">速度</label><input id="tempo" type="range" min="30" max="220" value="'+bpm+'">'+
+    '<div class="single-actions"><button type="button" class="primary single-play" data-a="metro">'+(metro?'停止':'播放')+'</button>'+
+    '<button type="button" data-a="single-reset">恢復預設</button></div><p id="single-reset-status" role="status"></p></div>';
+}
+function setSingleTempo(value){
+  const next=Math.min(220,Math.max(30,Number(value)||60));
+  const changed=next!==bpm;
+  bpm=next;
+  if($('#tempo'))$('#tempo').value=bpm;
+  if($('#tempoText'))$('#tempoText').textContent=bpm;
+  if(changed&&metro){stop();metro=setInterval(sound,60000/bpm);}
+}
+function stopSingleMetronome(){
+  if(!metro)return;
+  stop();
+  const button=$('.single-play');
+  if(button)button.textContent='播放';
+}
+
+function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)}function tick(){if($('#clock'))$('#clock').textContent=String(Math.floor(secs()/60)).padStart(2,'0')+':'+String(secs()%60).padStart(2,'0')}setInterval(tick,250);async function sound(){
+  try{
+    audio=audio||new AudioContext();
+    const activeInterval=metro;
+    if(audio.state!=='running')await audio.resume();
+    if(metro!==activeInterval||!metro||audio.state!=='running')return;
+    const oscillator=audio.createOscillator(), gain=audio.createGain();
+    oscillator.frequency.value=beat++%4?750:1050;
+    gain.gain.setValueAtTime(.15,audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.07);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime+.08);
+    markMetronomeUsed('single',bpm);
+  }catch{}
+}function stop(){clearInterval(metro);metro=null}function canvas(){let c=$('#canvas'),ctx=c.getContext('2d'),s=null,marks=d.marks[pdfname]||(d.marks[pdfname]=[]);function paint(){ctx.clearRect(0,0,600,800);marks.forEach(x=>{ctx.strokeStyle=x.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();x.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke()})}function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*600/b.width,(e.clientY-b.top)*800/b.height]}paint();c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);s={color:pen,points:[point(e)]};marks.push(s)};c.onpointermove=e=>{if(s){s.points.push(point(e));paint()}};c.onpointerup=c.onpointercancel=()=>{s=null;save()}}
+document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b)return;let [a,x]=b.dataset.a.split(':'),i=Number(x);const previousPage=page;
+if(a==='edit-record'||a==='edit-body'){
+  const entry=d.logs[i];
+  if(entry)editPracticeEntry(entry,a==='edit-record'?'record':'body');
+  return;
+}
+if(a==='delete-record'||a==='clear-body'){
+  const entry=d.logs[i];
+  if(!entry)return;
+  const whole=a==='delete-record';
+  const question=whole?'把這次練習移到已刪除的紀錄？':'清除這次練習的身體感受？練習紀錄會保留。';
+  if(window.confirm(question))window.practiceBuddies?.changePractice(entry,whole?{deleted:true}:
+    {body:'',symptom:'',severity:'',observe:'',cause:''});
+  return;
+}
+if(a==='restore-record'){
+  const entry=window.practiceBuddies?.deletedPractice()[i];
+  if(entry)window.practiceBuddies.changePractice(entry,{deleted:false});
+  return;
+}
+if(a==='single-reset'){
+  stopSingleMetronome();
+  beat=0;
+  setSingleTempo(60);
+  $('#single-reset-status').textContent='已恢復 60 BPM。';
+  return;
+}
+if(a==='go')page=i;if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
+if(a==='lesson-edit'){openLessonNote(i);return;}
+if(a==='lesson-share'){shareLessonNote(i);return;}
+if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
+if(a==='lesson-homework'){addLessonHomework(i);return;}if(a==='home-goal'){page=1;render();window.scrollTo(0,0);openPracticeGoal(-1,homeInstrument||'');return;}
+if(a==='goal-edit'){openPracticeGoal(i);return;}
+if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){window.practiceAudio?.stopRhythm();if(metro){stop();b.textContent='播放'}else{metro=setInterval(sound,60000/bpm);sound();b.textContent='停止'}return}if(a==='log'){let m=V('minutes')===''?Math.round(secs()/60):Number(V('minutes'));if(!Number.isFinite(m)||m<0)return;let l={name:savedPieces()[selectedPiece]?.name||d.tasks[selected]?.name||'自由練習',date:date(),minutes:m,bpm};const journal=readPracticeJournal();if(!journal)return;if($('#practice-weekly').checked){
+  const contribution=window.practiceBuddies?.weeklyContribution(secs(),l.date);
+  if(!contribution?.weeklySeconds){
+    $('#practice-weekly-status').textContent='排行需要先使用練習計時器。也可以取消勾選後儲存紀錄。';
+    return;
+  }
+  Object.assign(l,contribution);
+}
+Object.assign(l,journal,readMetronomeUse());clearMetronomeUse();if(window.practiceBuddies)window.practiceBuddies.recordPractice(l);else d.logs.unshift(l);running=false;window.practiceBuddies?.timerChanged(false);elapsed=0;stop();page=6}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){if(pdf)URL.revokeObjectURL(pdf);pdf='';pdfname='Harp Assignment';}
+if(a==='pen'){pen=x;return}if(a==='browse'){let c=$('#canvas');c.style.pointerEvents=c.style.pointerEvents==='none'?'auto':'none';return}if(a==='clear')d.marks[pdfname]=[];if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
+if(a==='today')day=date();
+if(a==='day')day=x;
+if(a==='month'){
+  const current=dayDate();
+  day=localDate(new Date(current.getFullYear(),current.getMonth()+i,1,12));
+}
+if(a==='edit'){editEvent(i);return}
+if(a==='like')d.posts[i].likes++;if(a==='theme')d.theme=i;if(a==='sticker')d.sticker=x;save();render();if(page!==previousPage){$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);}};document.onchange=e=>{let x=e.target;if(x.dataset.check!==undefined){d.tasks[Number(x.dataset.check)].done=x.checked;save();render()}if(x.id==='repertoire')applyRepertoireChoice(x,$('#instrument'),$('#name'));if(x.id==='pick'){selectedPiece=x.value.startsWith('piece:')?Number(x.value.slice(6)):-1;selected=selectedPiece<0?Number(x.value):-1;setSingleTempo(d.tasks[selected]?.bpm||60)}if(x.id==='pdf'&&x.files[0]){if(pdf)URL.revokeObjectURL(pdf);pdf=URL.createObjectURL(x.files[0]);pdfname=x.files[0].name;render()}};document.oninput=e=>{let x=e.target;if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);};removeDefaultListeningExample();render();resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js"></script><script src="buddy-config.js"></script><script src="practice-buddies.js"></script></html>

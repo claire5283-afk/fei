@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /lessonConnections/{id} {
+      function party() {
+        return verified() && (resource.data.teacherUid == request.auth.uid || resource.data.studentUid == request.auth.uid);
+      }
+      function matchesCode(code,uid,name) {
+        return validCode(code)
+          && get(codePath(code)).data.uid == uid
+          && get(codePath(code)).data.name == name;
+      }
+      allow get, list: if party();
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['teacherUid','teacherCode','teacherName','studentUid','studentCode','studentName','state'])
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.studentUid is string
+        && request.resource.data.studentUid != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.studentUid
+        && request.resource.data.state == 'pending'
+        && matchesCode(request.resource.data.teacherCode,request.auth.uid,request.resource.data.teacherName)
+        && matchesCode(request.resource.data.studentCode,request.resource.data.studentUid,request.resource.data.studentName);
+      allow update: if party() && resource.data.studentUid == request.auth.uid
+        && resource.data.state == 'pending' && request.resource.data.state == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']);
+      allow update: if verified() && resource.data.teacherUid == request.auth.uid
+        && resource.data.state == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['repertoire'])
+        && request.resource.data.repertoire is list && request.resource.data.repertoire.size() <= 80;
+    }
+    match /classroomNotes/{id} {
+      function canShare(data) {
+        let link = get(/databases/$(database)/documents/lessonConnections/$(data.teacherUid + '_' + data.studentUid));
+        return link.data.state == 'accepted' && (link.data.teacherName == data.teacherName ||
+          get(/databases/$(database)/documents/buddySocialProfiles/$(data.teacherUid)).data.name == data.teacherName);
+      }
+      function text(value,limit) {
+        return value is string && value.size() <= limit;
+      }
+      function validNote(note) {
+        return note is map && note.keys().hasOnly(['date','instrument','piece','course','teacher','lesson','feedback','homework','next'])
+          && note.date is string && note.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && text(note.instrument,120) && text(note.piece,240) && text(note.teacher,48)
+          && (!('course' in note) || text(note.course,240))
+          && text(note.lesson,5000) && text(note.feedback,5000) && text(note.homework,5000) && text(note.next,5000);
+      }
+      allow get, list: if verified() && (resource.data.teacherUid == request.auth.uid || resource.data.studentUid == request.auth.uid);
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['teacherUid','teacherName','studentUid','note','sentAt'])
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.studentUid is string
+        && request.resource.data.sentAt == request.time
+        && request.resource.data.note.teacher == request.resource.data.teacherName
+        && validNote(request.resource.data.note)
+        && canShare(request.resource.data)
+        && (resource == null ||
+          (resource.data.teacherUid == request.auth.uid && resource.data.studentUid == request.resource.data.studentUid));
+    }
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function self(uid) {
+      return verified() && request.auth.uid == uid;
+    }
+    function codePath(code) {
+      return /databases/$(database)/documents/buddyCodes/$(code);
+    }
+    function profilePath(uid) {
+      return /databases/$(database)/documents/buddyProfiles/$(uid);
+    }
+    function accepted(from, to) {
+      let edge = /databases/$(database)/documents/buddyInvites/$(from + '_' + to);
+      return exists(edge) && get(edge).data.state == 'accepted';
+    }
+    function friend(uid) {
+      return verified() && (accepted(request.auth.uid, uid) || accepted(uid, request.auth.uid));
+    }
+    function validName(name) {
+      return name is string && name.size() > 0 && name.size() <= 48;
+    }
+    function validCode(code) {
+      return code is string && code.matches('^[A-F0-9]{12}$');
+    }
+    match /buddySocialProfiles/{uid} {
+      allow get: if self(uid) || friend(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.keys().hasOnly(['name','bio','avatar'])
+        && validName(request.resource.data.name)
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 180
+        && request.resource.data.avatar is string && request.resource.data.avatar.size() <= 45000
+        && (request.resource.data.avatar == '' ||
+          request.resource.data.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'));
+    }
+    match /buddyInvites/{edgeId}/messages/{messageId} {
+      function participants() {
+        let edge = get(/databases/$(database)/documents/buddyInvites/$(edgeId));
+        return edge.data.state == 'accepted'
+          && (edge.data.from == request.auth.uid || edge.data.to == request.auth.uid);
+      }
+      allow get, list: if verified() && participants();
+      allow create: if verified() && participants()
+        && request.resource.data.keys().hasOnly(['from','text','sentAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.sentAt == request.time;
+    }
+    match /practiceHistory/{uid}/entries/{entryId} {
+      function validWeekly(data) {
+        let path = /databases/$(database)/documents/buddyWeekly/$(uid)/entries/$(entryId);
+        return !('weeklySeconds' in data) || (
+          data.weeklySeconds is int && data.weeklySeconds > 0 && data.weeklySeconds <= 86400
+          && data.weeklyWeek is string && data.weeklyWeek.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (('deleted' in data && data.deleted) ? !existsAfter(path)
+            : (getAfter(path).data.seconds == data.weeklySeconds && getAfter(path).data.week == data.weeklyWeek))
+        );
+      }
+      function validMetronome(data) {
+        return !('metronome' in data) || (
+          data.metronome is list && data.metronome.size() <= 3
+          && data.metronome.hasOnly(['single','poly','gradual'])
+          && (data.metronome.size() == 0 || (
+            data.metronomeMin is number && data.metronomeMax is number
+            && data.metronomeMin > 0 && data.metronomeMin <= data.metronomeMax
+            && data.metronomeMax <= 400
+          ))
+        );
+      }
+      allow get, list: if self(uid);
+      allow create, update: if self(uid)
+        && entryId.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.keys().hasOnly([
+          'name', 'date', 'minutes', 'bpm', 'createdAt', 'improve', 'reflection',
+          'next', 'body', 'severity', 'symptom', 'observe', 'cause',
+          'metronome', 'metronomeMin', 'metronomeMax', 'deleted', 'weeklySeconds', 'weeklyWeek'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.date is string
+        && request.resource.data.minutes is number
+        && request.resource.data.minutes >= 0
+        && request.resource.data.bpm is number
+        && request.resource.data.createdAt is number
+        && validMetronome(request.resource.data) && validWeekly(request.resource.data)
+        && (resource == null || !('weeklySeconds' in resource.data) || 'weeklySeconds' in request.resource.data)
+        && (!('deleted' in request.resource.data) || request.resource.data.deleted is bool);
+    }
+    match /buddyWeekly/{uid}/entries/{entryId} {
+      function linkedPractice() {
+        return getAfter(/databases/$(database)/documents/practiceHistory/$(uid)/entries/$(entryId)).data;
+      }
+      allow get, list: if self(uid) || friend(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.keys().hasOnly(['week','seconds'])
+        && request.resource.data.week == linkedPractice().weeklyWeek
+        && request.resource.data.seconds == linkedPractice().weeklySeconds
+        && (!('deleted' in linkedPractice()) || linkedPractice().deleted == false);
+      allow delete: if self(uid) && linkedPractice().deleted == true;
+    }
+    match /buddyProfiles/{uid} {
+      allow get: if self(uid);
+      allow create: if self(uid)
+        && request.resource.data.keys().hasOnly(['name','code','showPresence'])
+        && validName(request.resource.data.name)
+        && validCode(request.resource.data.code)
+        && request.resource.data.showPresence == false
+        && getAfter(codePath(request.resource.data.code)).data.uid == uid;
+      allow update: if self(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['showPresence'])
+        && request.resource.data.showPresence is bool;
+    }
+    match /buddyCodes/{code} {
+      allow get: if verified();
+      allow create: if verified() && validCode(code)
+        && request.resource.data.keys().hasOnly(['uid','name'])
+        && request.resource.data.uid == request.auth.uid
+        && validName(request.resource.data.name)
+        && getAfter(profilePath(request.auth.uid)).data.code == code
+        && getAfter(profilePath(request.auth.uid)).data.name == request.resource.data.name;
+    }
+    match /buddyInvites/{id} {
+      function party() {
+        return verified() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      }
+      allow get, list: if party();
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['from','to','fromCode','toCode','state'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && validCode(request.resource.data.fromCode) && validCode(request.resource.data.toCode)
+        && get(codePath(request.resource.data.fromCode)).data.uid == request.auth.uid
+        && get(codePath(request.resource.data.toCode)).data.uid == request.resource.data.to
+        && request.resource.data.state == 'pending'
+        && !exists(/databases/$(database)/documents/buddyInvites/$(request.resource.data.to + '_' + request.auth.uid));
+      allow update: if party() && resource.data.to == request.auth.uid
+        && resource.data.state == 'pending' && request.resource.data.state == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']);
+      allow delete: if party();
+    }
+    match /buddyUpdates/{uid} {
+      function validProgress(data) {
+        return !('progress' in data) || (
+          data.progress is map && data.progress.keys().hasOnly(['title','minutes','sharedAt'])
+          && data.progress.title is string && data.progress.title.size() > 0 && data.progress.title.size() <= 120
+          && data.progress.minutes is int && data.progress.minutes >= 0 && data.progress.minutes <= 1440
+          && data.progress.sharedAt is timestamp);
+      }
+      function validPresence(data) {
+        return !('presence' in data) || (
+          data.presence is map && data.presence.keys().hasOnly(['session','active','updatedAt'])
+          && data.presence.session is string && data.presence.session.size() <= 48
+          && data.presence.active is bool && data.presence.updatedAt is timestamp
+          && (!data.presence.active || get(profilePath(uid)).data.showPresence == true));
+      }
+      function changed(field) {
+        return resource == null ? field in request.resource.data
+          : request.resource.data.diff(resource.data).affectedKeys().hasAny([field]);
+      }
+      allow get: if self(uid) || friend(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.keys().hasOnly(['progress','presence'])
+        && validProgress(request.resource.data) && validPresence(request.resource.data)
+        && (!changed('progress') || !('progress' in request.resource.data) || request.resource.data.progress.sharedAt == request.time)
+        && (!changed('presence') || !('presence' in request.resource.data) || request.resource.data.presence.updatedAt == request.time);
+    }
+  }
+}
