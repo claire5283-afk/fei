@@ -662,23 +662,24 @@ window.practiceBuddies = (() => {
     const rows=[...weeklyTotals].map(([uid,seconds])=>{
       const mine=uid===user.uid, entry=friends.get(uid);
       const name=mine?(socialProfile?.name||profile.name):(entry?.social?.name||entry?.name||'好友');
+      const avatar=mine?(socialProfile?.avatar||''):(entry?.social?.avatar||'');
+      const bio=mine?(socialProfile?.bio||''):(entry?.social?.bio||'');
       const presence=entry?.updates?.presence;
-      const time=presence?.updatedAt?.toMillis?.();
-      let state='', active=false;
-      if(mine)state='你';
-      else if(isPresenceActive(presence)){active=true;state='練習中';}
-      else if(time)state='上次顯示練習：'+new Date(time).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-      return {name,seconds,state,active};
+      const active=mine?Boolean(profile?.showPresence&&isPracticing()):isPresenceActive(presence);
+      const note=mine?'你':bio;
+      return {name,avatar,note,seconds,active};
     }).sort((a,b)=>b.seconds-a.seconds||a.name.localeCompare(b.name,'zh-TW'));
     let rank=0, previous=-1;
     host.innerHTML='<h2>本週好友排行</h2><small>'+safe(weeklyStart)+' 起 · 週一重計</small>'+
       (!weeklyReady?'<p>'+(weeklyFailed?'排行目前無法載入。':'正在載入…')+'</p>':
-        '<ol class="weekly-ranking">'+rows.map(({name,seconds,state,active},index)=>{
+        '<ol class="weekly-ranking">'+rows.map(({name,avatar,note,seconds,active},index)=>{
           if(seconds!==previous){rank=index+1;previous=seconds;}
           const minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);
           const duration=hours?hours+' 小時 '+minutes%60+' 分鐘':seconds&&minutes===0?seconds+' 秒':minutes+' 分鐘';
-          return '<li><span aria-label="第 '+rank+' 名">'+rank+'</span><div><strong>'+safe(name)+'</strong>'+
-            (active?presenceHtml('練習中'):state?'<small>'+safe(state)+'</small>':'')+'</div><span>'+duration+'</span></li>';
+          const avatarBadge='<span class="chat-avatar-wrap">'+avatarHtml(avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
+          return '<li><span class="weekly-rank" aria-label="第 '+rank+' 名">'+rank+'</span>'+avatarBadge+
+            '<div class="weekly-person"><strong>'+safe(name)+'</strong>'+(note?'<small class="buddy-inline-bio">'+safe(note)+'</small>':'')+'</div>'+
+            '<span class="weekly-duration">'+duration+'</span></li>';
         }).join('')+'</ol><p>只計入儲存時勾選排行的計時時間。</p>');
   }
 
@@ -689,25 +690,45 @@ window.practiceBuddies = (() => {
       const incoming=edge.to===user.uid, friend=friends.get(incoming?edge.from:edge.to);
       const data=friend?.updates, accepted=edge.state==='accepted';
       const active=accepted&&isPresenceActive(data?.presence);
-      const stateHtml=accepted?(active?presenceHtml('練習中'):'<small>未顯示練習狀態</small>'):'<small>'+(incoming?'收到邀請':'等待對方接受')+'</small>';
       const progressTime=data?.progress?(data.progress.minutes>0?data.progress.minutes+' 分鐘':(active?'剛開始':'0 分鐘')):'';
-      const progress=accepted&&data?.progress?'<p>'+safe(data.progress.title)+' · '+safe(progressTime)+'</p>':'';
-      const controls=accepted?'<button type="button" data-buddy-op="message">'+(friend?.unread?'新訊息':'聊天')+'</button><button type="button" data-buddy-op="delete">移除好友</button>':
-        incoming?'<button class="primary" type="button" data-buddy-op="accept">接受</button><button type="button" data-buddy-op="delete">略過</button>':
-        '<button type="button" data-buddy-op="delete">取消邀請</button>';
+      const progress=accepted&&data?.progress?data.progress.title+' · '+progressTime:'';
       const name=friend?.social?.name||friend?.name||'好友';
-      const identity=accepted?'<span class="chat-avatar-wrap">'+avatarHtml(friend?.social?.avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>':'';
-      const bio=accepted&&friend?.social?.bio?'<p>'+safe(friend.social.bio)+'</p>':'';
-      return '<article class="buddy-person" data-edge="'+safe(edge.id)+'"><div class="row"><div class="social-identity">'+identity+'<strong>'+safe(name)+
-        '</strong></div>'+stateHtml+'</div>'+bio+progress+'<div class="buddy-buttons">'+controls+'</div></article>';
+      if(accepted){
+        const avatarBadge='<span class="chat-avatar-wrap">'+avatarHtml(friend?.social?.avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
+        const bio=friend?.social?.bio||'';
+        return '<article class="buddy-person clickable" data-edge="'+safe(edge.id)+'" tabindex="0" role="button" aria-label="開啟與 '+safe(name)+' 的聊天室">'+
+          '<div class="buddy-person-main">'+avatarBadge+'<div class="buddy-person-info">'+
+            '<div class="buddy-person-head"><strong>'+safe(name)+'</strong>'+
+              (friend?.unread?'<i class="chat-unread-dot" title="有新訊息" aria-label="有新訊息"></i>':'')+
+              (bio?'<span class="buddy-inline-bio">'+safe(bio)+'</span>':'')+'</div>'+
+            (progress?'<small class="buddy-inline-progress">'+safe(progress)+'</small>':'')+
+          '</div></div>'+
+          '<div class="buddy-row-actions"><button type="button" data-buddy-op="delete">移除好友</button></div></article>';
+      }
+      const controls=incoming
+        ?'<button class="primary" type="button" data-buddy-op="accept">接受</button><button type="button" data-buddy-op="delete">略過</button>'
+        :'<button type="button" data-buddy-op="delete">取消邀請</button>';
+      return '<article class="buddy-person" data-edge="'+safe(edge.id)+'">'+
+        '<div class="buddy-person-main"><div class="buddy-person-info"><div class="buddy-person-head"><strong>'+safe(name)+'</strong><small>'+
+        (incoming?'收到邀請':'等待對方接受')+'</small></div></div></div>'+
+        '<div class="buddy-row-actions">'+controls+'</div></article>';
     }).join('')||'<p>輸入朋友的 ID，即可送出邀請。</p>';
     target.onclick=event=>{
       const button=event.target.closest('[data-buddy-op]');
-      if(!button)return;
-      const edge=button.closest('[data-edge]').dataset.edge;
-      if(button.dataset.buddyOp==='message'){openFriendThread(invites.get(edge));return;}
-      const doc=ref('buddyInvites',edge);
-      tryAction(()=>button.dataset.buddyOp==='accept'?api.updateDoc(doc,{state:'accepted'}):api.deleteDoc(doc));
+      if(button){
+        const edge=button.closest('[data-edge]').dataset.edge;
+        const doc=ref('buddyInvites',edge);
+        tryAction(()=>button.dataset.buddyOp==='accept'?api.updateDoc(doc,{state:'accepted'}):api.deleteDoc(doc));
+        return;
+      }
+      const row=event.target.closest('.buddy-person.clickable[data-edge]');
+      if(row)openFriendThread(invites.get(row.dataset.edge));
+    };
+    target.onkeydown=event=>{
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      if(event.target.closest('button'))return;
+      const row=event.target.closest('.buddy-person.clickable[data-edge]');
+      if(row){event.preventDefault();openFriendThread(invites.get(row.dataset.edge));}
     };
   }
 
@@ -849,23 +870,33 @@ window.practiceBuddies = (() => {
     if(!host)return;
     host.innerHTML='<div class="row"><h2>群組管理</h2>'+
       (groupState==='ready'?'<button type="button" data-create>＋ 建立群組</button>':'')+'</div>'+
-      (groupState==='ready'?([...groups.values()].map(group=>'<div class="row chat-group"><div><strong>'+safe(group.name)+
-        '</strong><small> · '+group.members.length+' 人</small></div><div class="buddy-buttons"><button type="button" data-open="'+safe(group.id)+'">'+
-        (group.unread?'新訊息':'打開聊天室')+'</button>'+
-        (group.owner===user.uid?'<button type="button" data-rename="'+safe(group.id)+'">改名</button>':'')+
+      (groupState==='ready'?([...groups.values()].map(group=>'<div class="chat-group clickable" data-open-group="'+safe(group.id)+'" tabindex="0" role="button" aria-label="開啟群組 '+safe(group.name)+' 聊天室">'+
+        '<div class="buddy-person-main">'+groupAvatarHtml(group.name)+'<div class="buddy-person-info"><div class="buddy-person-head"><strong>'+safe(group.name)+
+        '</strong>'+(group.unread?'<i class="chat-unread-dot" title="有新訊息" aria-label="有新訊息"></i>':'')+
+        '<small>'+group.members.length+' 人</small></div></div></div>'+
+        '<div class="buddy-row-actions">'+(group.owner===user.uid?'<button type="button" data-rename="'+safe(group.id)+'">改名</button>':'')+
         '<button type="button" data-leave="'+safe(group.id)+'">退出</button></div></div>').join('')||
         '<p>還沒有群組。可選擇已接受的好友一起聊天。</p>'):
         '<p>'+(groupState==='loading'?'正在載入群組…':'群組資料目前無法連線。')+'</p>');
     host.onclick=event=>{
       const button=event.target.closest('button');
-      if(!button)return;
-      if(button.hasAttribute('data-create')){openGroupEditor();return;}
-      if(button.dataset.open){const group=groups.get(button.dataset.open);if(group)openGroup(group);return;}
-      if(button.dataset.rename){const group=groups.get(button.dataset.rename);if(group)openGroupEditor(group);return;}
-      const group=groups.get(button.dataset.leave);
-      if(group&&window.confirm('確定退出「'+group.name+'」？'))tryAction(()=>api.updateDoc(ref('buddyGroups',group.id),{
-        members:api.arrayRemove(user.uid)
-      }));
+      if(button){
+        if(button.hasAttribute('data-create')){openGroupEditor();return;}
+        if(button.dataset.rename){const group=groups.get(button.dataset.rename);if(group)openGroupEditor(group);return;}
+        const group=groups.get(button.dataset.leave);
+        if(group&&window.confirm('確定退出「'+group.name+'」？'))tryAction(()=>api.updateDoc(ref('buddyGroups',group.id),{
+          members:api.arrayRemove(user.uid)
+        }));
+        return;
+      }
+      const row=event.target.closest('.chat-group.clickable[data-open-group]');
+      if(row){const group=groups.get(row.dataset.openGroup);if(group)openGroup(group);}
+    };
+    host.onkeydown=event=>{
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      if(event.target.closest('button'))return;
+      const row=event.target.closest('.chat-group.clickable[data-open-group]');
+      if(row){event.preventDefault();const group=groups.get(row.dataset.openGroup);if(group)openGroup(group);}
     };
   }
 

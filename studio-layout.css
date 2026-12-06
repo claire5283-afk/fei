@@ -96,13 +96,26 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 }
 .buddy-area{max-width:680px}
 .buddy-area h2{margin-top:0}
+.buddy-area section>.row h2{margin:0}
+.buddy-area section>.row+.row{margin-top:8px}
 .buddy-header,.buddy-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .buddy-header{justify-content:space-between}
 .buddy-area form>button,.buddy-buttons{margin-top:12px}
-.buddy-area button{min-height:42px}
+.buddy-area button:not(.chat-hub-item){min-height:38px;padding:7px 13px;font-size:.92rem;line-height:1.2}
 .buddy-id{font-size:1.14rem;letter-spacing:.06em;overflow-wrap:anywhere}
-.buddy-person{border-top:1px solid #8884;padding:12px 0}
-.buddy-person p{margin:6px 0}
+.buddy-person{border-top:1px solid #8884;padding:8px 10px;margin:0 -10px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.buddy-person:first-child{margin-top:6px}
+.buddy-person.clickable,.chat-group.clickable{cursor:pointer;transition:background-color .15s ease}
+.buddy-person.clickable:hover,.chat-group.clickable:hover{background:var(--bg)}
+.buddy-person.clickable:focus-visible,.chat-group.clickable:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.buddy-person-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.buddy-person .social-avatar,.chat-group .social-avatar{width:40px;height:40px;font-size:.95rem}
+.buddy-person-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.buddy-person-head{display:flex;align-items:center;gap:8px;min-width:0}
+.buddy-person-head strong{white-space:nowrap}
+.buddy-inline-bio{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;opacity:.72}
+.buddy-inline-progress{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem}
+.buddy-row-actions{display:flex;align-items:center;gap:6px;flex:none}
 .buddy-toggle{display:flex;align-items:center;gap:7px}
 #buddy-notice:not(:empty){padding:7px 0}
 
@@ -171,7 +184,8 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .cal-editor .row{margin-top:12px}
 .cal-editor .row:first-child{margin-top:0}
 .cal-editor .row button[type=submit]{margin:0}
-.chat-group{border-top:1px solid var(--soft);padding:.55rem 0}
+#buddy-groups>.row{margin-bottom:10px}
+.chat-group{border-top:1px solid var(--soft);padding:8px 10px;margin:0 -10px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .chat-dock[open]{position:fixed;inset:auto .75rem max(.75rem,env(safe-area-inset-bottom)) auto;margin:0;z-index:1050;
   width:min(370px,calc(100vw - 1.5rem));max-height:min(550px,calc(100dvh - 1.5rem));box-sizing:border-box;
   display:flex;flex-direction:column;box-shadow:0 8px 30px #0004}
@@ -193,8 +207,13 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .password-toggle{flex:none;white-space:nowrap}
 .weekly-opt-in small{display:block;margin-top:.3rem}
 .weekly-ranking{list-style:none;padding:0;margin:.65rem 0}
-.weekly-ranking li{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--soft)}
-.weekly-ranking small{display:block}
+.weekly-ranking li{display:grid;grid-template-columns:1.6rem auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--soft)}
+.weekly-ranking .social-avatar{width:36px;height:36px;font-size:.9rem}
+.weekly-ranking .chat-online-dot{width:10px;height:10px}
+.weekly-rank{text-align:center;font-weight:700}
+.weekly-person{display:flex;align-items:baseline;gap:8px;min-width:0}
+.weekly-person strong{flex:none;white-space:nowrap}
+.weekly-duration{white-space:nowrap;font-variant-numeric:tabular-nums}
 .lesson-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 .75rem}
 .lesson-picker-grid>div,.lesson-piece-edit>div{min-width:0}
 .lesson-piece-edit{display:flex;align-items:end;flex-wrap:wrap;gap:0 .55rem}
