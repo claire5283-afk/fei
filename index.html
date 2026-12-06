@@ -1421,7 +1421,7 @@ function singleRhythmFields(){
     '<button type="button" data-a="single-accent-at">切換指定拍的重音</button><p id="single-accent-status" role="status"></p></div></div>';
 }
 
-document.addEventListener('change',event=>{
+function updateSingleRhythm(event){
   const field=event.target;
   if(field.id==='single-meter'){
     singleRhythm.meter=field.value;
@@ -1435,6 +1435,7 @@ document.addEventListener('change',event=>{
     const value=Number(field.value);
     const key=field.id==='single-beats'?'beats':'unit';
     if(!Number.isSafeInteger(value)||value<1){
+      if(event.type==='input')return;
       field.value=singleRhythm[key];
       $('#single-reset-status').textContent='請輸入有效的正整數。';
       return;
@@ -1448,18 +1449,24 @@ document.addEventListener('change',event=>{
   }else if(field.id==='single-accent-enabled'){
     singleRhythm.accent=field.checked;
   }else return;
-  singleRhythm.accents=new Set([...singleRhythm.accents].filter(count=>count<=singleRhythm.beats));
   $('#single-custom-meter').hidden=singleRhythm.meter!=='custom';
-  $('#single-beats').value=singleRhythm.beats;
-  $('#single-unit').value=singleRhythm.unit;
+  if(event.type!=='input'){
+    $('#single-beats').value=singleRhythm.beats;
+    $('#single-unit').value=singleRhythm.unit;
+  }
   $('#single-meter-help').textContent=singleMeterHelp();
   $('#single-distant-accent').hidden=!singleRhythm.accent||singleRhythm.beats<=singlePulseWindow;
   $('#single-accent-at').max=singleRhythm.beats;
   $('#single-accent-status').textContent='';
   drawSinglePulses();
-});
+}
+document.addEventListener('change',updateSingleRhythm);
 
 document.addEventListener('input',event=>{
+  if(event.target.id==='single-beats'||event.target.id==='single-unit'){
+    updateSingleRhythm(event);
+    return;
+  }
   if(event.target.id!=='single-volume')return;
   singleRhythm.volume=Number(event.target.value);
   $('#single-volume-value').textContent=singleRhythm.volume+'%';
