@@ -27,6 +27,12 @@ service cloud.firestore {
         && resource.data.state == 'accepted'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['repertoire'])
         && request.resource.data.repertoire is list && request.resource.data.repertoire.size() <= 80;
+      allow update: if verified() && resource.data.teacherUid == request.auth.uid
+        && resource.data.state == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentAlias'])
+        && (!('studentAlias' in request.resource.data)
+          || (request.resource.data.studentAlias is string
+            && request.resource.data.studentAlias.size() <= 48));
     }
     match /classroomNotes/{id} {
       function canShare(data) {
@@ -213,12 +219,23 @@ service cloud.firestore {
       allow update: if self(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['showPresence'])
         && request.resource.data.showPresence is bool;
+      allow update: if self(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && validName(request.resource.data.name)
+        && getAfter(codePath(resource.data.code)).data.uid == uid
+        && getAfter(codePath(resource.data.code)).data.name == request.resource.data.name;
     }
     match /buddyCodes/{code} {
       allow get: if verified();
       allow create: if verified() && validCode(code)
         && request.resource.data.keys().hasOnly(['uid','name'])
         && request.resource.data.uid == request.auth.uid
+        && validName(request.resource.data.name)
+        && getAfter(profilePath(request.auth.uid)).data.code == code
+        && getAfter(profilePath(request.auth.uid)).data.name == request.resource.data.name;
+      allow update: if verified() && validCode(code)
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
         && validName(request.resource.data.name)
         && getAfter(profilePath(request.auth.uid)).data.code == code
         && getAfter(profilePath(request.auth.uid)).data.name == request.resource.data.name;

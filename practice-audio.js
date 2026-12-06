@@ -199,6 +199,7 @@
     }
   });
   function stopRhythm(){
+    const wasPlaying=Boolean(rhythm);
     rhythmRequest++;
     clearTimeout(rhythmEdit);
     clearInterval(ticker);
@@ -210,6 +211,7 @@
     drawPulses();
     status('poly-status','');
     status('tempo-status','');
+    if(wasPlaying)window.practiceBuddies?.practiceActivityChanged('rhythm',false);
   }
   function playClick(time,track,index,step){
     const osc=audio.createOscillator(), envelope=audio.createGain();
@@ -282,6 +284,7 @@
     try {
       await audioReady();
       if(request!==rhythmRequest)return;
+      window.practiceBuddies?.practiceActivityChanged('rhythm',true);
       stopSingleMetronome();
       rhythmBus=audio.createGain();
       rhythmBus.gain.value=.65;
@@ -324,6 +327,7 @@
 
   let tone, toneRequest=0;
   function stopTone(){
+    const hadTone=Boolean(tone);
     toneRequest++;
     if(tone){
       const now=audio.currentTime;
@@ -333,6 +337,7 @@
       tone=null;
     }
     status('tone-status','');
+    if(hadTone)window.practiceBuddies?.practiceActivityChanged('tone',false);
   }
   function toneFrequency(){
     return get('tone-mode').value==='frequency'?count('tone-hz'):
@@ -381,6 +386,7 @@
       tone={osc,gain};
       updateTone();
       osc.start();
+      window.practiceBuddies?.practiceActivityChanged('tone',true);
     } catch {if(request===toneRequest)status('tone-status','無法播放參考音。');}
   };
   get('tone-stop').onclick=stopTone;
@@ -429,6 +435,7 @@
     get('tuner-meter').setAttribute('aria-valuetext',cents+' cents');
   }
   function stopMic(){
+    const hadMic=Boolean(microphone);
     microphoneRequest++;
     clearInterval(poll);
     if(microphone){
@@ -440,6 +447,7 @@
     get('tuner-stop').disabled=true;
     showPitch(null);
     status('tuner-status','');
+    if(hadMic)window.practiceBuddies?.practiceActivityChanged('tuner',false);
   }
   get('tuner-start').onclick=async()=>{
     const request=++microphoneRequest;
@@ -458,6 +466,7 @@
       analyser.fftSize=4096;
       source.connect(analyser);
       microphone={stream,source};
+      window.practiceBuddies?.practiceActivityChanged('tuner',true);
       stream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{
         if(microphone?.stream===stream){stopMic();status('tuner-status','麥克風連線已中斷。');}
       }));

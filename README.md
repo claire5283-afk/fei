@@ -2,7 +2,7 @@
 
 Practice Studio 是給樂器學習者與老師使用的音樂練習工作室。學生可以安排練習、使用節拍器和調音器、回顧每次練習，也可以接收老師分享的課堂筆記。
 
-[開啟公開測試版](https://practice-studio-beta.pages.dev/) · [開發日誌](./DEVLOG.md)
+[開啟公開測試版](https://practice-studio-beta.pages.dev/) · [開發日誌](./DEVLOG/)
 
 ## 快速試用
 
