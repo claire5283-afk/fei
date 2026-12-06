@@ -16,14 +16,17 @@ window.practiceBuddies = (() => {
   };
   let authEntry='login', focusAuthEntry=false;
   let stops=[], friendStops=new Map(), codeStops=new Map(), invites=new Map(), friends=new Map();
-  let socialProfile, socialEditor, activeThread, shareDialog;
+  let socialProfile, socialEditor, activeThread, shareDialog, chatDetails;
   let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor;
+  const sentMemberCards=new Map();
+  let friendPreferences={};
   let chatFilter='all', chatSearch='', chatSelectedKey='', chatMobileThread=false;
   let chatThreadStop=null, chatThreadKey='', chatThreadEpoch=0;
   const chatDrafts=new Map();
   let chatNotifications;
   const chatToasts=new Map();
   let socialLoadState='loading', stopSocialLoad, socialLoadTimer, socialLoadVersion=0;
+  let weeklyOptIn=false;
   let weeklyStart='', weeklyReady=false, weeklyFailed=false, weeklyTotals=new Map(), weeklyStops=new Map();
   let localGuest, pendingRecords={}, savedRecords={}, historyStatus='', syncProblem=false;
   const accountButton=()=>document.querySelector('#studio-account');
@@ -68,6 +71,7 @@ window.practiceBuddies = (() => {
 
   function setHistoryStatus(text){
     historyStatus=text;
+    drawWeekly();
     const node=select('account-history-status');
     if(node)node.textContent=text;
   }
@@ -113,6 +117,7 @@ window.practiceBuddies = (() => {
       return;
     }
     pendingRecords[crypto.randomUUID()]={...entry,createdAt:Date.now()};
+    weeklyOptIn=false;
     savePending(user.uid);
     showHistory();
     syncHistory(user.uid,authEpoch);
@@ -224,6 +229,10 @@ window.practiceBuddies = (() => {
     chatSearch='';
     chatFilter='all';
     chatDrafts.clear();
+    sentMemberCards.clear();
+    friendPreferences={};
+    chatDetails?.close();
+    weeklyOptIn=false;
     socialEditor?.close();
     activeThread?.close();
     groupEditor?.close();
@@ -284,6 +293,7 @@ window.practiceBuddies = (() => {
       if(epoch!==authEpoch)return;
       profile=snap.data()||null;
       profileState='ready';
+      try{friendPreferences=JSON.parse(localStorage.getItem('buddy-preferences:'+user.uid))||{};}catch{friendPreferences={};}
       refreshWeekly();
       window.practiceClassroom?.setProfile(profile);
       draw();
@@ -328,6 +338,7 @@ window.practiceBuddies = (() => {
       clearTimeout(socialLoadTimer);
       socialProfile=snapshot.data()||{};
       socialLoadState='ready';
+      publishMemberCards();
       window.practiceClassroom?.setDisplayName(socialProfile.name);
       drawSocialCard();
       const nameNode=select('buddy-current-name');
@@ -524,16 +535,24 @@ window.practiceBuddies = (() => {
 
   async function sendInvite(){
     const code=clean(value('buddy-code')).replace(/[-\s]/g,'').toUpperCase();
-    if(!/^[A-F0-9]{12}$/.test(code))throw fail('請輸入 12 碼好友 ID。');
-    if(code===profile.code)throw fail('這是你自己的好友 ID。');
-    const target=(await api.getDoc(ref('buddyCodes',code))).data();
-    if(!target)throw fail('找不到這個好友 ID。');
-    if([...invites.values()].some(edge=>edge.from===target.uid||edge.to===target.uid))throw fail('這位朋友已有邀請或好友關係。');
-    await api.setDoc(ref('buddyInvites',user.uid+'_'+target.uid),{
-      from:user.uid,to:target.uid,fromCode:profile.code,toCode:code,state:'pending'
-    });
-    select('buddy-code').value='';
+    await requestFriend(code);
+    const input=select('buddy-code');
+    if(input)input.value='';
     notify('已送出好友邀請。');
+  }
+
+  async function requestFriend(code,expectedUid){
+    const uid=user?.uid, ownCode=profile?.code;
+    if(!uid||!ownCode)throw fail('請先建立自己的好友 ID。');
+    if(!/^[A-F0-9]{12}$/.test(code))throw fail('請輸入 12 碼好友 ID。');
+    if(code===ownCode)throw fail('這是你自己的好友 ID。');
+    const target=(await api.getDoc(ref('buddyCodes',code))).data();
+    if(!target||(expectedUid&&target.uid!==expectedUid))throw fail('找不到這個好友 ID。');
+    if(user?.uid!==uid)throw fail('登入帳號已變更。');
+    if([...invites.values()].some(edge=>edge.from===target.uid||edge.to===target.uid))throw fail('這位朋友已有邀請或好友關係。');
+    await api.setDoc(ref('buddyInvites',uid+'_'+target.uid),{
+      from:uid,to:target.uid,fromCode:ownCode,toCode:code,state:'pending'
+    });
   }
 
   function subscribe(epoch){
@@ -614,7 +633,8 @@ window.practiceBuddies = (() => {
     if(!option)return;
     const status=document.querySelector('#practice-weekly-status');
     option.disabled=!weeklyReady;
-    if(!weeklyReady)option.checked=false;
+    option.checked=weeklyReady&&weeklyOptIn;
+    option.onchange=()=>{weeklyOptIn=option.checked;};
     status.textContent=weeklyReady?'好友只會看到排行時數。':
       !user?.emailVerified?'登入並驗證帳號後可使用排行。':
       !profile?'先建立好友 ID 即可參加排行。':
@@ -659,9 +679,10 @@ window.practiceBuddies = (() => {
   function drawWeekly(){
     const host=select('buddy-weekly');
     if(!host)return;
+    const pending=Object.values(pendingRecords).some(record=>record.weeklyWeek===weeklyStart);
     const rows=[...weeklyTotals].map(([uid,seconds])=>{
       const mine=uid===user.uid, entry=friends.get(uid);
-      const name=mine?(socialProfile?.name||profile.name):(entry?.social?.name||entry?.name||'好友');
+      const name=mine?(socialProfile?.name||profile.name):friendLabel(uid);
       const avatar=mine?(socialProfile?.avatar||''):(entry?.social?.avatar||'');
       const bio=mine?(socialProfile?.bio||''):(entry?.social?.bio||'');
       const presence=entry?.updates?.presence;
@@ -680,30 +701,33 @@ window.practiceBuddies = (() => {
           return '<li><span class="weekly-rank" aria-label="第 '+rank+' 名">'+rank+'</span>'+avatarBadge+
             '<div class="weekly-person"><strong>'+safe(name)+'</strong>'+(note?'<small class="buddy-inline-bio">'+safe(note)+'</small>':'')+'</div>'+
             '<span class="weekly-duration">'+duration+'</span></li>';
-        }).join('')+'</ol><p>只計入儲存時勾選排行的計時時間。</p>');
+        }).join('')+'</ol><p>只計入儲存時勾選排行的練習。</p>'+
+        (pending?'<p role="status">'+(syncProblem?'排行時數尚未同步，請到「我的帳號」重試。':'正在同步排行時數…')+'</p>':''));
   }
 
   function drawFriends(){
     const target=select('buddy-friends');
     if(!target)return;
-    target.innerHTML=[...invites.values()].map(edge=>{
-      const incoming=edge.to===user.uid, friend=friends.get(incoming?edge.from:edge.to);
+    const other=edge=>edge.from===user.uid?edge.to:edge.from;
+    const starred=edge=>Number(edge.state==='accepted'&&Boolean(friendPreferences[other(edge)]?.starred));
+    target.innerHTML=[...invites.values()].sort((a,b)=>starred(b)-starred(a)).map(edge=>{
+      const incoming=edge.to===user.uid, friend=friends.get(other(edge));
       const data=friend?.updates, accepted=edge.state==='accepted';
       const active=accepted&&isPresenceActive(data?.presence);
       const progressTime=data?.progress?(data.progress.minutes>0?data.progress.minutes+' 分鐘':(active?'剛開始':'0 分鐘')):'';
       const progress=accepted&&data?.progress?data.progress.title+' · '+progressTime:'';
-      const name=friend?.social?.name||friend?.name||'好友';
+      const name=accepted?friendLabel(other(edge)):friend?.name||'好友';
       if(accepted){
         const avatarBadge='<span class="chat-avatar-wrap">'+avatarHtml(friend?.social?.avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
         const bio=friend?.social?.bio||'';
         return '<article class="buddy-person clickable" data-edge="'+safe(edge.id)+'" tabindex="0" role="button" aria-label="開啟與 '+safe(name)+' 的聊天室">'+
           '<div class="buddy-person-main">'+avatarBadge+'<div class="buddy-person-info">'+
-            '<div class="buddy-person-head"><strong>'+safe(name)+'</strong>'+
+            '<div class="buddy-person-head"><strong>'+(starred(edge)?'★ ':'')+safe(name)+'</strong>'+
               (friend?.unread?'<i class="chat-unread-dot" title="有新訊息" aria-label="有新訊息"></i>':'')+
               (bio?'<span class="buddy-inline-bio">'+safe(bio)+'</span>':'')+'</div>'+
             (progress?'<small class="buddy-inline-progress">'+safe(progress)+'</small>':'')+
           '</div></div>'+
-          '<div class="buddy-row-actions"><button type="button" data-buddy-op="delete">移除好友</button></div></article>';
+          '<div class="buddy-row-actions"><button type="button" data-buddy-op="profile">個人資料</button><button type="button" data-buddy-op="delete">移除好友</button></div></article>';
       }
       const controls=incoming
         ?'<button class="primary" type="button" data-buddy-op="accept">接受</button><button type="button" data-buddy-op="delete">略過</button>'
@@ -717,6 +741,7 @@ window.practiceBuddies = (() => {
       const button=event.target.closest('[data-buddy-op]');
       if(button){
         const edge=button.closest('[data-edge]').dataset.edge;
+        if(button.dataset.buddyOp==='profile'){openFriendProfile(invites.get(edge));return;}
         const doc=ref('buddyInvites',edge);
         tryAction(()=>button.dataset.buddyOp==='accept'?api.updateDoc(doc,{state:'accepted'}):api.deleteDoc(doc));
         return;
@@ -861,6 +886,8 @@ window.practiceBuddies = (() => {
           drawGroups();updateMessageBadge();
         },()=>{}));
       }
+      if(chatDetails?.dataset.groupId)chatDetails.dispatchEvent(new Event('group-change'));
+      publishMemberCards();
       drawGroups();drawChatHubList();syncChatHubThread();updateMessageBadge();
     },()=>{if(epoch===authEpoch){groupState='offline';drawGroups();drawChatHubList();}}));
   }
@@ -968,7 +995,7 @@ window.practiceBuddies = (() => {
     dialog.setAttribute('aria-labelledby','social-editor-title');
     const inviteNameMismatch=profile?.name&&profile.name!==name;
     dialog.innerHTML='<form><h2 id="social-editor-title">編輯個人資料</h2>'+
-      '<p>別人收到你的好友／師生邀請、聊天室與排行榜都會看到這個暱稱；已接受的好友也能看到大頭貼和簡介。</p><div data-avatar>'+avatarHtml(avatar,name)+'</div>'+
+      '<p>同一群組的成員可以看到你的暱稱、好友 ID 和簡介。已接受的好友也能看到大頭貼。</p><div data-avatar>'+avatarHtml(avatar,name)+'</div>'+
       '<label for="social-file">更換大頭貼</label><input id="social-file" type="file" accept="image/*">'+
       '<button type="button" data-remove>移除照片</button>'+
       '<label for="social-name">暱稱（寄出邀請與好友看到的名稱）</label><input id="social-name" maxlength="48" value="'+safe(name)+'" required>'+
@@ -1014,6 +1041,7 @@ window.practiceBuddies = (() => {
               :'個人資料已儲存，但 ID 對應暱稱同步未完成，請稍後再試一次。';
           }
         }
+        publishMemberCards();
         drawSocialCard();drawWeekly();dialog.close();notify(idNotice);
       }catch{status.textContent='目前無法儲存個人資料，請稍後再試。';}
       finally{button.disabled=false;}
@@ -1021,6 +1049,147 @@ window.practiceBuddies = (() => {
     find('[data-close]').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{if(socialEditor===dialog)socialEditor=null;dialog.remove();},{once:true});
     document.body.append(dialog);dialog.showModal();
+  }
+
+  function openChatDetails(title,body){
+    chatDetails?.close();
+    const dialog=document.createElement('dialog');
+    chatDetails=dialog;
+    dialog.className='chat-dialog';
+    dialog.setAttribute('aria-labelledby','chat-details-title');
+    dialog.innerHTML='<div class="row"><h2 id="chat-details-title">'+safe(title)+'</h2>'+
+      '<button type="button" data-close>關閉</button></div>'+body;
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{
+      if(chatDetails===dialog)chatDetails=null;
+      dialog.remove();
+    },{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+    return dialog;
+  }
+
+  const memberCards=id=>api.collection(api.db,'buddyGroups',id,'memberCards');
+
+  function publishMemberCards(){
+    if(!profile||!user?.emailVerified||socialLoadState!=='ready')return;
+    const uid=user.uid;
+    const card={name:socialProfile?.name||profile.name,code:profile.code,bio:socialProfile?.bio||''};
+    const signature=JSON.stringify(card);
+    for(const [id,group] of groups){
+      if(!group.members.includes(uid)||sentMemberCards.get(id)===signature)continue;
+      sentMemberCards.set(id,signature);
+      api.setDoc(api.doc(memberCards(id),uid),card).catch(error=>{
+        if(error.code!=='permission-denied'&&sentMemberCards.get(id)===signature)sentMemberCards.delete(id);
+      });
+    }
+  }
+
+  function friendLabel(uid){
+    const friend=friends.get(uid);
+    return friendPreferences[uid]?.nickname||friend?.social?.name||friend?.name||'好友';
+  }
+
+  function openFriendProfile(edge){
+    if(edge?.state!=='accepted'||!user)return;
+    openMemberProfile(edge.from===user.uid?edge.to:edge.from);
+  }
+
+  function openMemberProfile(uid,groupId,card,fallback){
+    const mine=uid===user.uid, accepted=friendStops.has(uid);
+    const friend=friends.get(uid);
+    const social=mine?socialProfile:friend?.social||card;
+    const name=social?.name||(mine?profile?.name:friend?.name)||fallback||'群組成員';
+    const code=mine?profile?.code:friend?.code||card?.code;
+    const pending=[...invites.values()].some(edge=>edge.state==='pending'&&(edge.from===uid||edge.to===uid));
+    const prefs=friendPreferences[uid]||{};
+    const actions=accepted?'<form data-preferences><label for="friend-nickname">私人暱稱</label>'+
+      '<input id="friend-nickname" name="nickname" maxlength="48" value="'+safe(prefs.nickname)+'">'+
+      '<label class="buddy-toggle"><input type="checkbox" name="starred" '+(prefs.starred?'checked':'')+'> 星標好友</label>'+
+      '<p><small>設定只儲存在目前瀏覽器。</small></p><button type="submit">儲存</button></form>':
+      mine?'':pending?'<p>好友邀請處理中。</p>':code?'<button type="button" data-invite>新增好友</button>':
+      '<p>這位成員的好友 ID 尚未同步。</p>';
+    const dialog=openChatDetails('個人資料','<div class="social-person">'+avatarHtml(social?.avatar,name)+
+      '<strong>'+safe(name)+'</strong></div><p>好友 ID '+safe(code||'尚未同步')+'</p><p>'+
+      safe(social?.bio||'尚無可顯示的簡介')+'</p>'+actions+'<p role="status"></p>'+
+      (groupId?'<button type="button" data-members>← 返回成員</button>':''));
+    const status=dialog.querySelector('[role=status]');
+    if(groupId){
+      dialog.dataset.groupId=groupId;
+      dialog.querySelector('[data-members]').onclick=()=>openGroupMembers(groupId);
+      dialog.addEventListener('group-change',()=>{
+        const members=groups.get(groupId)?.members;
+        if(!members?.includes(uid)||!members.includes(user?.uid))dialog.close();
+      });
+    }
+    const invite=dialog.querySelector('[data-invite]');
+    if(invite)invite.onclick=async()=>{
+      const members=groups.get(groupId)?.members;
+      if(!members?.includes(uid)||!members.includes(user?.uid))return;
+      invite.disabled=true;
+      try{await requestFriend(code,uid);status.textContent='已送出好友邀請。';}
+      catch(error){status.textContent=errorMessage(error);invite.disabled=false;}
+    };
+    const form=dialog.querySelector('[data-preferences]');
+    if(form)form.onsubmit=event=>{
+      event.preventDefault();
+      const data=new FormData(form);
+      const next={...friendPreferences,[uid]:{nickname:String(data.get('nickname')||'').trim(),starred:data.has('starred')}};
+      try{
+        localStorage.setItem('buddy-preferences:'+user.uid,JSON.stringify(next));
+        friendPreferences=next;
+        drawFriends();drawChatHubList();drawWeekly();
+        status.textContent='已儲存。';
+      }catch{status.textContent='這個瀏覽器目前無法儲存設定。';}
+    };
+  }
+
+  function openGroupMembers(id){
+    const group=groups.get(id), uid=user?.uid;
+    if(!group?.members.includes(uid))return;
+    const dialog=openChatDetails(group.name+' · 群組成員','<ul class="chat-member-list"></ul>');
+    const list=dialog.querySelector('ul');
+    const names=new Map(), cards=new Map();
+    const knownName=member=>{
+      if(member===uid)return socialProfile?.name||profile?.name;
+      const friend=friends.get(member);
+      return friendPreferences[member]?.nickname||friend?.social?.name||cards.get(member)?.name||
+        (friend?.name!==friend?.code?friend?.name:'')||names.get(member);
+    };
+    const draw=()=>{
+      const current=groups.get(id);
+      if(!dialog.open)return;
+      if(!current?.members.includes(uid)){dialog.close();return;}
+      list.innerHTML=current.members.map((member,index)=>{
+        const name=knownName(member);
+        const label=(name||'成員 '+(index+1))+
+          (member===uid?'（你）':'')+(member===current.owner?' · 群主':'');
+        return '<li><button type="button" data-member="'+safe(member)+'">'+avatarHtml(friends.get(member)?.social?.avatar,name)+
+          '<strong>'+safe(label)+'</strong></button></li>';
+      }).join('');
+    };
+    draw();
+    list.onclick=event=>{
+      const member=event.target.closest('[data-member]')?.dataset.member;
+      if(groups.get(id)?.members.includes(member))openMemberProfile(member,id,cards.get(member),knownName(member));
+    };
+    dialog.dataset.groupId=id;
+    dialog.addEventListener('group-change',draw);
+    for(const member of group.members){
+      if(knownName(member))continue;
+      const messages=api.query(groupMessages(id),api.where('from','==',member),api.limit(1));
+      api.getDocs(messages).then(snapshot=>{
+        const name=snapshot.docs[0]?.data().name;
+        if(name){names.set(member,name);draw();}
+      }).catch(()=>{});
+    }
+    const stops=group.members.filter(member=>member!==uid&&!friendStops.has(member)).map(member=>
+      api.onSnapshot(api.doc(memberCards(id),member),snapshot=>{
+        if(snapshot.exists())cards.set(member,snapshot.data());
+        else cards.delete(member);
+        draw();
+      },()=>{}));
+    dialog.addEventListener('close',()=>stops.forEach(stop=>stop()),{once:true});
   }
 
   function openFriendThread(edge){
@@ -1086,13 +1255,13 @@ window.practiceBuddies = (() => {
       if(edge.state!=='accepted')return;
       const other=edge.from===user.uid?edge.to:edge.from;
       const friend=friends.get(other);
-      const name=friend?.social?.name||friend?.name||'好友';
+      const name=friendLabel(other);
       const presence=friend?.updates?.presence;
       const active=isPresenceActive(presence);
       const practiceTitle=friend?.updates?.progress?.title||'';
       const preview=friend?.lastText?(friend.lastFrom===user.uid?'你：':'')+friend.lastText:'開始和 '+name+' 聊天';
       list.push({
-        key:edge.id,type:'direct',title:name,
+        key:edge.id,type:'direct',title:name,starred:Boolean(friendPreferences[other]?.starred),
         subtitle:active?(practiceTitle?'練習中 · '+practiceTitle:'練習中'):(friend?.social?.bio||'好友'),
         active,avatar:friend?.social?.avatar||'',
         preview,time:friend?.lastTime||0,unread:Boolean(friend?.unread),
@@ -1115,7 +1284,8 @@ window.practiceBuddies = (() => {
         canRename:group.owner===user.uid
       });
     });
-    return list.sort((a,b)=>(b.time-a.time)||(Number(b.unread)-Number(a.unread))||a.title.localeCompare(b.title,'zh-TW'));
+    return list.sort((a,b)=>Number(Boolean(b.starred))-Number(Boolean(a.starred))||
+      (b.time-a.time)||Number(b.unread)-Number(a.unread)||a.title.localeCompare(b.title,'zh-TW'));
   }
 
   function mountChatHub(){
@@ -1204,7 +1374,7 @@ window.practiceBuddies = (() => {
             '<span class="chat-avatar-wrap">'+avatarHtml(t.avatar,t.title)+(t.active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
           return '<button type="button" role="option" class="chat-hub-item'+(selected?' active':'')+(t.unread?' unread':'')+
             '" data-chat-key="'+safe(t.key)+'" aria-selected="'+selected+'">'+avatar+
-            '<span class="chat-hub-item-body"><span class="chat-hub-item-row"><strong class="chat-hub-name">'+safe(t.title)+'</strong>'+
+            '<span class="chat-hub-item-body"><span class="chat-hub-item-row"><strong class="chat-hub-name">'+(t.starred?'★ ':'')+safe(t.title)+'</strong>'+
             (t.type==='group'?'<span class="chat-type-pill">群組</span>':'')+
             '<small class="chat-hub-time">'+safe(formatChatTime(t.time))+'</small></span>'+
             '<span class="chat-hub-item-row"><span class="chat-hub-preview">'+safe(t.preview)+'</span>'+
@@ -1238,13 +1408,10 @@ window.practiceBuddies = (() => {
       chatSelectedKey='';
       chatMobileThread=false;
     }
-    if(!chatSelectedKey&&all.length&&!isMobileChat()){
-      chatSelectedKey=all[0].key;
-      drawChatHubList();
-    }
     const thread=all.find(t=>t.key===chatSelectedKey);
     if(!thread){
       stopChatHubThread();
+      drawChatHubList();
       host.innerHTML='<div class="chat-thread-placeholder"><h2>開始聊天</h2><p>從左側選擇好友或群組對話，就能直接查看與傳送訊息。</p>'+
         (all.length?'':'<button type="button" class="primary" data-a="go:7">前往加入好友</button>')+'</div>';
       return;
@@ -1257,11 +1424,11 @@ window.practiceBuddies = (() => {
     const avatar=thread.type==='group'?groupAvatarHtml(thread.title):
       '<span class="chat-avatar-wrap">'+avatarHtml(thread.avatar,thread.title)+(thread.active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
     const actions=thread.type==='group'
-      ?(thread.canRename?'<button type="button" id="chat-hub-rename">改名</button>':'')+
+      ?'<button type="button" id="chat-hub-members">成員</button>'+(thread.canRename?'<button type="button" id="chat-hub-rename">改名</button>':'')+
         '<button type="button" id="chat-hub-leave">退出</button>'
-      :'';
+      :'<button type="button" id="chat-hub-profile">個人資料</button>';
     host.innerHTML='<header class="chat-thread-header">'+
-      '<button type="button" class="chat-back-btn" id="chat-hub-back" aria-label="返回對話列表">←</button>'+
+      '<button type="button" class="chat-back-btn" id="chat-hub-back" aria-label="返回對話列表">← 返回</button>'+
       '<div class="chat-thread-identity"><span id="chat-thread-avatar">'+avatar+'</span><div class="chat-thread-meta"><h2 id="chat-thread-title">'+safe(thread.title)+'</h2><small id="chat-thread-sub">'+(thread.active?presenceHtml(thread.subtitle):safe(thread.subtitle))+'</small></div></div>'+
       (actions?'<div class="chat-thread-actions">'+actions+'</div>':'')+'</header>'+
       '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
@@ -1280,9 +1447,14 @@ window.practiceBuddies = (() => {
     };
     select('chat-hub-back').onclick=()=>{
       chatMobileThread=false;
-      const hub=select('chat-hub');
-      if(hub)hub.dataset.mobileView='list';
+      chatSelectedKey='';
+      syncChatHubThread();
+      select('chat-hub-search')?.focus();
     };
+    const profileButton=select('chat-hub-profile');
+    if(profileButton)profileButton.onclick=()=>openFriendProfile(invites.get(thread.key));
+    const membersButton=select('chat-hub-members');
+    if(membersButton)membersButton.onclick=()=>openGroupMembers(thread.group.id);
     const renameBtn=select('chat-hub-rename');
     if(renameBtn)renameBtn.onclick=()=>{const g=groups.get(thread.group.id);if(g)openGroupEditor(g);};
     const leaveBtn=select('chat-hub-leave');
@@ -1631,8 +1803,8 @@ window.practiceBuddies = (() => {
     changePractice,
     deletedPractice,
     weeklyContribution(seconds,day){
-      if(!weeklyReady||seconds<1)return {};
-      return {weeklyWeek:weekStart(day),weeklySeconds:Math.min(seconds,86400)};
+      if(!weeklyReady||!Number.isFinite(seconds)||seconds<1)return {};
+      return {weeklyWeek:weekStart(day),weeklySeconds:Math.min(Math.round(seconds),86400)};
     },
     timerChanged(running){
       timerRunning=running;

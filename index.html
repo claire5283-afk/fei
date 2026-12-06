@@ -1380,9 +1380,9 @@ function saveCurrentPractice(){
   const journal=readPracticeJournal();
   if(!journal)return null;
   if($('#practice-weekly').checked){
-    const contribution=window.practiceBuddies?.weeklyContribution(durationSeconds,l.date);
+    const contribution=window.practiceBuddies?.weeklyContribution(durationSeconds||Math.round(m*60),l.date);
     if(!contribution?.weeklySeconds){
-      $('#practice-weekly-status').textContent='排行需要先使用練習計時器。也可以取消勾選後儲存紀錄。';
+      $('#practice-weekly-status').textContent='請先計時或填寫補登分鐘，再計入排行。';
       return null;
     }
     Object.assign(l,contribution);

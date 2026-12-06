@@ -112,6 +112,26 @@ service cloud.firestore {
         && request.resource.data.sentAt == request.time;
     }
     match /buddyGroups/{groupId} {
+      function roster() {
+        return get(/databases/$(database)/documents/buddyGroups/$(groupId)).data.members;
+      }
+
+      // Group cards expose only the member's display name, friend ID, and bio.
+      match /memberCards/{uid} {
+        function validCard(data) {
+          let social = /databases/$(database)/documents/buddySocialProfiles/$(uid);
+          let account = get(profilePath(uid)).data;
+          return data.keys().hasAll(['name','code','bio'])
+            && data.keys().hasOnly(['name','code','bio'])
+            && validName(data.name) && validCode(data.code) && data.code == account.code
+            && data.bio is string && data.bio.size() <= 180
+            && (exists(social) ? (data.name == get(social).data.name && data.bio == get(social).data.bio)
+              : (data.name == account.name && data.bio == ''));
+        }
+        allow get: if verified() && request.auth.uid in roster() && uid in roster();
+        allow create, update: if self(uid) && uid in roster() && validCard(request.resource.data);
+      }
+
       function validMembers(members) {
         return members is list && members.size() >= 3 && members.size() <= 5
           && members.toSet().size() == members.size() && members[0] == request.auth.uid
