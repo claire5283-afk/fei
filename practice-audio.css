@@ -46,6 +46,9 @@
 .beat-pendulum i{border-radius:100%;width:.68rem;height:.68rem;background:var(--soft);border:1px solid var(--accent)}
 .beat-pendulum b{position:absolute;left:calc(var(--beat-position) * 100%);transform:translateX(-50%);width:.33rem;height:1.28rem;border-radius:5px;background:var(--accent)}
 .beat-pendulum[data-endpoint=left] i:first-child,.beat-pendulum[data-endpoint=right] i:last-child{background:var(--accent)}
+.beat-pendulum[hidden]{display:none}
+.beat-visual .beat-visual-toggle{display:flex;align-items:center;justify-content:center;gap:.4rem}
+.beat-visual-toggle input{width:auto}
 .audio-pendulum{max-width:480px;margin:.35rem auto}
 .rhythm-off .rhythm-pulses{opacity:.48}
 .rhythm-off .rhythm-pulses button.active{outline:none}

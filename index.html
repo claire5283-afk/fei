@@ -1373,8 +1373,12 @@ function storeLessonGoal(note){
 const metronomeSounds={sine:'柔和',triangle:'木質',square:'電子',sawtooth:'明亮'};
 metronomeSounds.voice='人聲數拍（國語）';
 
+let showMetronomePendulum=true;
+try{showMetronomePendulum=localStorage.getItem('practice-metronome-pendulum')!=='hidden';}catch{}
 function metronomePendulum(){
-  return '<div class="beat-pendulum" aria-hidden="true"><i></i><b></b><i></i></div>';
+  return '<div class="beat-visual"><label class="beat-visual-toggle"><input type="checkbox" data-metronome-visual'+
+    (showMetronomePendulum?' checked':'')+'> 顯示鐘擺</label><div class="beat-pendulum" aria-hidden="true"'+
+    (showMetronomePendulum?'':' hidden')+'><i></i><b></b><i></i></div></div>';
 }
 
 function drawMetronomePendulum(node,beatPosition){
@@ -1383,6 +1387,14 @@ function drawMetronomePendulum(node,beatPosition){
   node.style.setProperty('--beat-position',String(position));
   node.dataset.endpoint=position<.025?'left':position>.975?'right':'';
 }
+
+document.addEventListener('change',event=>{
+  if(!event.target.matches('[data-metronome-visual]'))return;
+  showMetronomePendulum=event.target.checked;
+  try{localStorage.setItem('practice-metronome-pendulum',showMetronomePendulum?'shown':'hidden');}catch{}
+  for(const input of document.querySelectorAll('[data-metronome-visual]'))input.checked=showMetronomePendulum;
+  for(const pendulum of document.querySelectorAll('.beat-pendulum'))pendulum.hidden=!showMetronomePendulum;
+});
 
 let singleFrame=0,singleVisualStart=0,singleVisualBeat=0;
 function animateSinglePendulum(){

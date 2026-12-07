@@ -4,7 +4,7 @@
   const sounds = metronomeSounds;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
   // Start frame and frame count for each spoken number in the 16 kHz audio file.
-  const countSegments=[[0,2937],[2937,2670],[5607,4258],[9865,3155]];
+  const countSegments=[[0,9040],[9040,7081],[16121,10455],[26576,13425]];
   const countBuffers=new WeakMap();
   let countBytes;
   async function prepareCount(context){
@@ -58,7 +58,6 @@
         </div>
         <div role="status" id="poly-status"></div>
         <div class="audio-pendulum" id="poly-pendulum">${metronomePendulum()}</div>
-        <button type="button" id="poly-three-two">3 對 2・三拍軌首拍空拍</button>
         <p class="audio-rhythm-help">鐘擺到端點時是主拍。點軌道上的數字，可切換那一擊的空拍。</p>
         <div class="rhythm-heading"><h2>節奏軌道</h2><output class="audio-rhythm-summary" id="rhythm-summary"></output></div>
         <div id="rhythm-tracks"></div>
@@ -235,19 +234,6 @@
     button.setAttribute('aria-pressed',String(set.has(step)));
     if(rhythm)rhythm.config.tracks[track].rests=[...set];
   };
-  get('poly-three-two').onclick=()=>{
-    const plan=rhythm?.plan, wasPlaying=Boolean(rhythm);
-    for(let i=0;i<5;i++){
-      get('enable-'+i).checked=i<2;
-      rests[i].clear();
-    }
-    get('beats-0').value=3;
-    get('beats-1').value=2;
-    get('poly-beats').value=1;
-    rests[0].add(0);
-    if(wasPlaying)startRhythm(plan);
-    else{drawPulses();status('poly-status','已設定 3 對 2。三拍軌第 1 擊是空拍。');}
-  };
   get('poly-settings').addEventListener('input',event=>{
     if(!rhythm)drawPulses();
     if(rhythm&&event.target.id.startsWith('accent-')){
@@ -283,7 +269,7 @@
     limiter=null;
     rhythm=null;
     visuals=[];
-    for(const id of ['poly-pendulum','tempo-pendulum'])drawMetronomePendulum(get(id).firstElementChild,0);
+    for(const id of ['poly-pendulum','tempo-pendulum'])drawMetronomePendulum(get(id).querySelector('.beat-pendulum'),0);
     drawPulses();
     status('poly-status','');
     status('tempo-status','');
@@ -349,7 +335,7 @@
       }
     }
     const {time,bpm,offset}=rhythm.visual;
-    drawMetronomePendulum(get(rhythm.plan?'tempo-pendulum':'poly-pendulum').firstElementChild,offset+Math.max(0,audio.currentTime-time)*bpm/60);
+    drawMetronomePendulum(get(rhythm.plan?'tempo-pendulum':'poly-pendulum').querySelector('.beat-pendulum'),offset+Math.max(0,audio.currentTime-time)*bpm/60);
     frame=requestAnimationFrame(animate);
   }
   async function startRhythm(plan){
