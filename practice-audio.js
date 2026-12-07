@@ -2,13 +2,13 @@
   const panel = document.createElement('section');
   panel.className = 'audio-tools';
   const sounds = metronomeSounds;
-  const defaultMasterVolume=100;
-  const maxRhythmGain=1.5;
+  const defaultMasterVolume=70;
+  const maxRhythmGain=1.65;
   const masterVolumeIds=['poly-master-volume','gradual-master-volume'];
   let masterVolume=defaultMasterVolume;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
   // Start frame and frame count for each spoken number in the 16 kHz audio file.
-  const countSegments=[[0,4800],[4800,4800],[9600,4800],[14400,4800]];
+  const countSegments=[[0,3520],[3520,3520],[7040,3520],[10560,3520]];
   const countBuffers=new WeakMap();
   let countBytes;
   async function prepareCount(context){
@@ -31,11 +31,12 @@
     const buffer=countBuffers.get(context);
     if(!buffer?.duration)return false;
     const [start,frames]=countSegments[(beat-1)%4];
-    const length=frames/16000;
+    const length=Math.min(frames/16000,interval*.94);
     const source=context.createBufferSource(), gain=context.createGain();
     source.buffer=buffer;
-    source.playbackRate.value=Math.max(1,length/(interval*.94));
-    gain.gain.value=volume;
+    gain.gain.setValueAtTime(volume,time);
+    gain.gain.setValueAtTime(volume,time+Math.max(0,length-.012));
+    gain.gain.linearRampToValueAtTime(0,time+length);
     source.connect(gain).connect(destination);
     source.onended=()=>{source.disconnect();gain.disconnect();};
     source.start(time,start/16000,length);
@@ -197,8 +198,7 @@
   function setMasterVolume(value){
     masterVolume=value;
     for(const id of masterVolumeIds){
-      get(id).value=value;
-      status(id+'-value',value+'%');
+      syncMetronomeVolume(get(id),value);
     }
     if(rhythmBus)rhythmBus.gain.setTargetAtTime(masterVolume/100*maxRhythmGain,audio.currentTime,.012);
   }
@@ -333,7 +333,8 @@
     visuals.sort((a,b)=>a.time-b.time);
   }
   function animate(){
-    while(visuals.length && visuals[0].time<=audio.currentTime){
+    const now=metronomeOutputTime(audio);
+    while(visuals.length && visuals[0].time<=now){
       const beat=visuals.shift();
       if(beat.track===undefined){
         rhythm.visual={time:beat.time,bpm:beat.bpm,offset:(beat.cycle*rhythm.config.beats)%2};
@@ -349,7 +350,7 @@
       }
     }
     const {time,bpm,offset}=rhythm.visual;
-    drawMetronomePendulum(get(rhythm.plan?'tempo-pendulum':'poly-pendulum').querySelector('.beat-pendulum'),offset+Math.max(0,audio.currentTime-time)*bpm/60);
+    drawMetronomePendulum(get(rhythm.plan?'tempo-pendulum':'poly-pendulum').querySelector('.beat-pendulum'),offset+Math.max(0,now-time)*bpm/60);
     frame=requestAnimationFrame(animate);
   }
   async function startRhythm(plan){

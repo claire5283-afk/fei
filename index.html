@@ -1385,7 +1385,17 @@ function metronomePendulum(volumeControl){
 
 function metronomeVolumeControl(id,value){
   return '<div class="beat-volume"><label for="'+id+'">總音量 <output id="'+id+'-value" for="'+id+'">'+value+'%</output></label>'+
-    '<input type="range" id="'+id+'" min="0" max="100" value="'+value+'"></div>';
+    '<input type="range" id="'+id+'" min="0" max="100" value="'+value+'" style="--volume-fill:'+value+'%"></div>';
+}
+
+function syncMetronomeVolume(input,value){
+  input.value=value;
+  input.style.setProperty('--volume-fill',value+'%');
+  document.getElementById(input.id+'-value').textContent=value+'%';
+}
+
+function metronomeOutputTime(context){
+  return context.getOutputTimestamp?.().contextTime||context.currentTime;
 }
 
 function drawMetronomePendulum(node,beatPosition){
@@ -1408,7 +1418,8 @@ let singleNextTime=0,singleScheduledCount=0,singleNextSide=0,singleLastBeat;
 const singleBeatQueue=[];
 function animateSinglePendulum(){
   if(!metro)return;
-  while(singleBeatQueue.length&&singleBeatQueue[0].time<=audio.currentTime){
+  const now=metronomeOutputTime(audio);
+  while(singleBeatQueue.length&&singleBeatQueue[0].time<=now){
     singleLastBeat=singleBeatQueue.shift();
     beat=singleLastBeat.count;
     const pulses=$('#single-pulses');
@@ -1423,13 +1434,13 @@ function animateSinglePendulum(){
     markMetronomeUsed('single',singleLastBeat.bpm);
   }
   if(singleLastBeat){
-    const fraction=Math.min(1,Math.max(0,(audio.currentTime-singleLastBeat.time)*bpm/60));
+    const fraction=Math.min(1,Math.max(0,(now-singleLastBeat.time)*bpm/60));
     drawMetronomePendulum($('.single-metronome .beat-pendulum'),singleLastBeat.side+fraction);
   }
   singleFrame=requestAnimationFrame(animateSinglePendulum);
 }
 const singleMeters=['2/2','2/4','3/4','4/4','5/4','6/4','7/4','3/8','5/8','6/8','7/8','9/8','12/8'];
-const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:100,accent:false,accents:new Set([1])});
+const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:70,accent:false,accents:new Set([1])});
 let singleRhythm=defaultSingleRhythm();
 const singlePulseWindow=24;
 const singlePulseOffset=()=>beat>0?Math.floor((beat-1)/singlePulseWindow)*singlePulseWindow:0;
@@ -1525,7 +1536,7 @@ document.addEventListener('input',event=>{
   }
   if(event.target.id!=='single-volume')return;
   singleRhythm.volume=Number(event.target.value);
-  $('#single-volume-value').textContent=singleRhythm.volume+'%';
+  syncMetronomeVolume(event.target,singleRhythm.volume);
 });
 
 function singleMetronome(){
@@ -1578,7 +1589,7 @@ function scheduleSingleSound(time,count,interval){
   const oscillator=audio.createOscillator(), gain=audio.createGain();
   oscillator.type=wave==='voice'?'sine':wave;
   oscillator.frequency.value=strong?975:750;
-  gain.gain.setValueAtTime((strong ? .55 : .39)*volume/100,time);
+  gain.gain.setValueAtTime((strong ? .62 : .45)*volume/100,time);
   gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
   oscillator.connect(gain).connect(singleBus);
   oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
@@ -1960,8 +1971,7 @@ if(a==='single-reset'){
   stopSingleMetronome();
   singleRhythm=defaultSingleRhythm();
   setSingleTempo(60);
-  $('#single-volume').value=singleRhythm.volume;
-  $('#single-volume-value').textContent=singleRhythm.volume+'%';
+  syncMetronomeVolume($('#single-volume'),singleRhythm.volume);
   $('.single-settings').outerHTML=singleRhythmFields();
   $('#single-reset-status').textContent='已恢復 60 BPM、4/4 拍，重音已關閉。';
   return;
