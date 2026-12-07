@@ -12,19 +12,19 @@ Fei 的改動持續記在同一份 `DEVLOG/YYYY-MM-DD-TIME-DEVLOG.md`。沿用�
 
 ## CH-Fan 測試版交接
 
-從 GitHub 的 [`preview/chat-member-cards` 測試分支](https://github.com/claire5283-afk/fei/tree/preview/chat-member-cards) 接手。要直接取整個網站，可[下載測試分支 ZIP](https://github.com/claire5283-afk/fei/archive/refs/heads/preview/chat-member-cards.zip)。要繼續提交，請用 Git 抓取分支。若已有本機工作目錄，先確認並保留未提交的修改，再同步測試分支。
+從 GitHub 的 [`main` 分支](https://github.com/claire5283-afk/fei/tree/main) 接手。要直接取整個網站，可[下載 main 的 ZIP](https://github.com/claire5283-afk/fei/archive/refs/heads/main.zip)。要繼續提交，請用 Git 抓取 main。若已有本機工作目錄，先確認並保留未提交的修改，再同步 main。
 
 ```bash
-git clone --branch preview/chat-member-cards --single-branch https://github.com/claire5283-afk/fei.git
+git clone --branch main --single-branch https://github.com/claire5283-afk/fei.git
 cd fei
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-本機開啟 `http://127.0.0.1:8765/#plan`。Fei 的 `http://127.0.0.1:8766/` 只在 Fei 的電腦上可開啟。若要延用 [CH-Fan 共用測試網址](https://4sw0b9w0-8765.jpe1.devtunnels.ms/)，讓既有的 8765 埠測試伺服器讀取同步後的測試分支根目錄，再用原網址重新整理。其他既有服務正在使用 8765 時，沿用既有伺服器即可。
+本機開啟 `http://127.0.0.1:8765/#plan`。Fei 的 `http://127.0.0.1:8766/` 只在 Fei 的電腦上可開啟。若要延用 [CH-Fan 共用測試網址](https://4sw0b9w0-8765.jpe1.devtunnels.ms/)，讓既有的 8765 埠測試伺服器讀取同步後的 main 根目錄，再用原網址重新整理。其他既有服務正在使用 8765 時，沿用既有伺服器即可。
 
 - **最近功能**：分段計時、依樂章查看練習紀錄、難點加入下次目標、練習分析，以及時間計畫的自訂項目、平均分配、手動調整與站內換曲提醒。詳見 [Fei 的 12 月 6 日開發日誌](./DEVLOG/2026-12-06-1650-DEVLOG.md)。
 - **帳號與資料**：測試版的 `buddy-config.js` 仍指向 `practice-studio-buddies`。沿用原帳號可讀取既有雲端資料。瀏覽器本機保存的曲目、目標、訪客紀錄及時間配置與網址和瀏覽器綁定，下載原始碼不會一併移轉。
-- **驗證與發布**：先在「練習計畫 → 安排時間」選兩首，各設一分鐘，確認時間到可儲存並換曲。公開站與 Firebase 規則請另行確認後再部署。
+- **驗證與發布**：先在「練習計畫 → 安排時間」選兩首，各設一分鐘，確認時間到可儲存並換曲。公開站與 Firebase 規則請另行確認後再部署。上次公開發布的原始碼可從 [7afe4ae](https://github.com/claire5283-afk/fei/commit/7afe4aec33c975e433fe942a550430c11fed5366) 取用。
 
 ## 快速試用
 
@@ -37,7 +37,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | 與好友聊天 | 在「練習搭子」交換好友 ID。接受邀請後可一對一聊天，或選兩到四位好友建立群組。 |
 | 參加本週好友排行 | 練習計時後，在儲存時勾選「計入本週好友排行」。練習狀態分享可在「練習搭子」單獨開關。 |
 
-### 測試分支新增操作
+### 最新開發版操作
 
 - **練習計畫 → 已儲存曲目**可編輯曲名、作曲家和樂器，也能依作曲家瀏覽或篩選。沒有作曲家的舊曲目會歸在「未填作曲家」。
 - **聊天室**標題左邊的箭頭可直接返回「練習搭子」。點「成員」可開啟群組成員名片，查看暱稱、好友 ID 和簡介，並向非好友送出邀請。好友名片可加星標和設定私人暱稱，兩項設定按帳號存於目前瀏覽器。
