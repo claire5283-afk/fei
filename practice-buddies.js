@@ -31,6 +31,26 @@ window.practiceBuddies = (() => {
   const weeklyUnavailable=new Set();
   let localGuest, pendingRecords={}, savedRecords={}, historyStatus='', syncProblem=false;
   const accountButton=()=>document.querySelector('#studio-account');
+  const accountIconSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg>';
+  function updateAccountButton(){
+    const btn=accountButton();
+    if(!btn)return;
+    const signedIn=Boolean(user);
+    const displayName=String(socialProfile?.name||profile?.name||'').trim();
+    const hasPhoto=signedIn&&isAvatar(socialProfile?.avatar);
+    btn.classList.toggle('is-signed-in',signedIn);
+    btn.classList.toggle('has-avatar',hasPhoto);
+    const label=signedIn?(displayName?'我的帳號（'+displayName+'）':'我的帳號'):'登入';
+    btn.setAttribute('aria-label',label);
+    btn.title=label;
+    if(hasPhoto){
+      btn.innerHTML='<img class="studio-header-avatar" src="'+safe(socialProfile.avatar)+'" alt="" width="40" height="40">';
+    }else if(signedIn&&displayName){
+      btn.innerHTML='<span class="studio-header-initial" aria-hidden="true">'+safe(Array.from(displayName)[0])+'</span>';
+    }else{
+      btn.innerHTML=accountIconSvg;
+    }
+  }
   const guestLogs=()=>localGuest??=d.logs;
   const historyKey=uid=>'practice-history-pending:'+uid;
   const historyRef=uid=>api.collection(api.db,'practiceHistory',uid,'entries');
@@ -293,7 +313,7 @@ window.practiceBuddies = (() => {
     pendingRecords={};
     lastHistorySignature='';
     syncProblem=false;
-    if(accountButton())accountButton().textContent=user?'我的帳號':'登入';
+    updateAccountButton();
     updateWeeklyOptIn();
     updateMessageBadge();
     window.practiceClassroom?.accountChanged(api,user);
@@ -318,6 +338,7 @@ window.practiceBuddies = (() => {
       if(epoch!==authEpoch)return;
       profile=snap.data()||null;
       profileState='ready';
+      updateAccountButton();
       try{friendPreferences=JSON.parse(localStorage.getItem('buddy-preferences:'+user.uid))||{};}catch{friendPreferences={};}
       refreshWeekly();
       window.practiceClassroom?.setProfile(profile);
@@ -357,12 +378,13 @@ window.practiceBuddies = (() => {
     stopSocialLoad=api.onSnapshot(ref('buddySocialProfiles',uid),{includeMetadataChanges:true},snapshot=>{
       if(!current())return;
       if(snapshot.metadata.fromCache){
-        if(snapshot.exists()&&socialLoadState!=='ready'){socialProfile=snapshot.data();drawSocialCard();}
+        if(snapshot.exists()&&socialLoadState!=='ready'){socialProfile=snapshot.data();updateAccountButton();drawSocialCard();}
         return;
       }
       clearTimeout(socialLoadTimer);
       socialProfile=snapshot.data()||{};
       socialLoadState='ready';
+      updateAccountButton();
       publishMemberCards();
       window.practiceClassroom?.setDisplayName(socialProfile.name);
       drawSocialCard();
@@ -554,6 +576,7 @@ window.practiceBuddies = (() => {
       window.practiceClassroom?.setDisplayName(name);
     }
     refreshWeekly();
+    updateAccountButton();
     window.practiceClassroom?.setProfile(profile);
     draw();
     subscribe(epoch);
@@ -848,7 +871,11 @@ window.practiceBuddies = (() => {
       badge.hidden=!unreadCount;
       badge.textContent=unreadCount>99?'99+':String(unreadCount);
     }
-    if(headerBtn)headerBtn.setAttribute('aria-label',unreadCount?'聊天室，'+unreadCount+' 個未讀對話':'聊天室');
+    if(headerBtn){
+      const title=unreadCount?'聊天室（'+unreadCount+' 個未讀對話）':'聊天室';
+      headerBtn.setAttribute('aria-label',title);
+      headerBtn.title=title;
+    }
   }
 
   const isChatHubMounted=()=>Boolean(root.parentElement?.hasAttribute('data-chat-hub')&&root.querySelector('#chat-hub'));
@@ -1083,6 +1110,7 @@ window.practiceBuddies = (() => {
           }
         }
         publishMemberCards();
+        updateAccountButton();
         drawSocialCard();drawWeekly();dialog.close();notify(idNotice);
       }catch{status.textContent='目前無法儲存個人資料，請稍後再試。';}
       finally{button.disabled=false;}
@@ -1618,6 +1646,23 @@ window.practiceBuddies = (() => {
   }
 
   function formatPracticeShareText(entry){
+    if(Array.isArray(entry)){
+      if(!entry.length)return '🎵 今日練習完成！';
+      if(entry.length===1)return formatPracticeShareText(entry[0]);
+      const totalSec=entry.reduce((sum,item)=>sum+(Number(item?.durationSeconds)||Number(item?.minutes||0)*60),0);
+      const totalMin=Math.round(totalSec/60);
+      const totalLabel=totalMin>0?totalMin+' 分鐘':(totalSec>0?totalSec+' 秒':'完成練習');
+      const lines=['🎵 今日練習完成（共 '+entry.length+' 段 · '+totalLabel+'）'];
+      entry.forEach(item=>{
+        const name=(item?.name||'自由練習').trim();
+        const minutes=Number(item?.minutes)||0;
+        const secsCount=Number(item?.durationSeconds)||0;
+        const duration=minutes>0?minutes+' 分鐘':(secsCount>0?secsCount+' 秒':'已練');
+        lines.push('• '+name+'（'+duration+'）');
+      });
+      const text=lines.join('\n');
+      return text.length>500?text.slice(0,499)+'…':text;
+    }
     const name=(entry?.name||'自由練習').trim();
     const minutes=Number(entry?.minutes)||0;
     const secsCount=Number(entry?.durationSeconds)||0;
@@ -1836,6 +1881,7 @@ window.practiceBuddies = (() => {
       if(!host?.hasAttribute('data-chat-hub'))stopChatHubThread();
       if(host){host.append(root);draw();}
       window.practiceClassroom?.mount(document.querySelector('#classroom'));
+      updateAccountButton();
       updateWeeklyOptIn();
       updateMessageBadge();
       connect();
