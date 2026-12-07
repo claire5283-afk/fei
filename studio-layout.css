@@ -331,3 +331,15 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .score-pagination{justify-content:center;gap:.75rem;margin:.5rem 0}
 .score-pagination[hidden]{display:none}
 #score-browse[aria-pressed=true]{background:var(--accent);color:white}
+
+.timed-plan-launch,.timed-plan-status{display:flex;align-items:center;justify-content:space-between;gap:.65rem 1rem;flex-wrap:wrap}
+.timed-plan-launch h2,.timed-plan-launch p,.timed-plan-alert p{margin:0}
+#timed-plan-status:empty{display:none}
+.timed-plan-status{padding:.65rem .8rem;background:var(--soft);border-radius:10px}
+.timed-plan-status output{font-variant-numeric:tabular-nums}
+.timed-plan-total,.timed-plan-block{display:grid;gap:.65rem;align-items:end}
+.timed-plan-total{grid-template-columns:minmax(5rem,9rem) auto;justify-content:start}
+.timed-plan-block{grid-template-columns:minmax(0,1fr) minmax(4rem,6rem) auto;margin:.55rem 0}
+.timed-plan-block input,.timed-plan-block select,.timed-plan-total input{display:block;width:100%;min-width:0;box-sizing:border-box}
+.timed-plan-alert{position:fixed;z-index:1000;right:1rem;bottom:1rem;width:min(24rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;background:var(--paper);color:var(--ink);border:1px solid var(--soft);border-radius:12px;box-shadow:0 .4rem 1rem #0003}
+.timed-plan-alert .buddy-buttons{margin-top:.6rem}
