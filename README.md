@@ -10,11 +10,21 @@ Practice Studio 是給樂器學習者與老師使用的音樂練習工作室。�
 
 Fei 的改動按天合在一份 `DEVLOG/YYYY-MM-DD-TIME-DEVLOG.md`。沿用共用格式，以「Practice Studio 開發日誌」為大標題，次標題列出日期、時區與「Fei 協作更新」。內容依功能分段，附「變動檔案總覽」表格及驗證、發布狀態。同日追加到 Fei 的檔案；CH-Fan 的日誌由他維護。
 
-## CH-Fan 共用測試站
+## CH-Fan 測試版交接
 
-[原共用測試站](https://4sw0b9w0-8765.jpe1.devtunnels.ms/) 由 CH-Fan 的電腦提供。要測試聊天、好友排行及曲目管理的新功能，請讓既有測試伺服器提供 `preview/chat-member-cards` 分支的檔案。步驟、測試重點及發布狀態見 [12 月 6 日開發日誌](./DEVLOG/2026-12-06-1650-DEVLOG.md)。
+從 GitHub 的 [`preview/chat-member-cards` 測試分支](https://github.com/claire5283-afk/fei/tree/preview/chat-member-cards) 接手。要直接取整個網站，可[下載測試分支 ZIP](https://github.com/claire5283-afk/fei/archive/refs/heads/preview/chat-member-cards.zip)。要繼續提交，請用 Git 抓取分支。若已有本機工作目錄，先確認並保留未提交的修改，再同步測試分支。
 
-測試分支的 `buddy-config.js` 仍指向 `practice-studio-buddies`。用原共用網址可沿用既有帳號與雲端紀錄，同網址同瀏覽器的本機曲目等資料也會保留。GitHub 更新分支後，CH-Fan 電腦上的測試伺服器仍需讀取新版檔案。公開版前端的發布是另一個步驟。
+```bash
+git clone --branch preview/chat-member-cards --single-branch https://github.com/claire5283-afk/fei.git
+cd fei
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+本機開啟 `http://127.0.0.1:8765/#plan`。Fei 的 `http://127.0.0.1:8766/` 只在 Fei 的電腦上可開啟。若要延用 [CH-Fan 共用測試網址](https://4sw0b9w0-8765.jpe1.devtunnels.ms/)，讓既有的 8765 埠測試伺服器讀取同步後的測試分支根目錄，再用原網址重新整理。其他既有服務正在使用 8765 時，沿用既有伺服器即可。
+
+- **最近功能**：分段計時、依樂章查看練習紀錄、難點加入下次目標、練習分析，以及時間計畫的平均分配、手動調整與站內換曲提醒。詳見 [12 月 6 日開發日誌](./DEVLOG/2026-12-06-1650-DEVLOG.md)及 [12 月 7 日開發日誌](./DEVLOG/2026-12-07-0003-DEVLOG.md)。
+- **帳號與資料**：測試版的 `buddy-config.js` 仍指向 `practice-studio-buddies`。沿用原帳號可讀取既有雲端資料。瀏覽器本機保存的曲目、目標、訪客紀錄及時間配置與網址和瀏覽器綁定，下載原始碼不會一併移轉。
+- **驗證與發布**：先在「練習計畫 → 安排時間」選兩首，各設一分鐘，確認時間到可儲存並換曲。公開站與 Firebase 規則請另行確認後再部署。
 
 ## 快速試用
 
