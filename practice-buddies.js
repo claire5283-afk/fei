@@ -47,12 +47,35 @@ window.practiceBuddies = (() => {
     return first.toISOString().slice(0,10);
   }
 
+  // Store the versioned detail in a field accepted by the existing history rules.
+  const lapRecordMarker='\n\n[Practice Studio laps v1]\n';
+  function packPracticeDetails(entry){
+    const {laps,durationSeconds,instrument,composer,pieceId,...record}=entry;
+    if(laps||durationSeconds!==undefined){
+      record.reflection=(record.reflection||'')+lapRecordMarker+
+        JSON.stringify({laps,durationSeconds,instrument,composer,pieceId});
+    }
+    return record;
+  }
+
+  function unpackPracticeDetails(record){
+    const reflection=record.reflection;
+    const at=reflection?.lastIndexOf?.(lapRecordMarker)??-1;
+    if(at<0)return record;
+    try{
+      const {laps,durationSeconds,instrument,composer,pieceId}=JSON.parse(reflection.slice(at+lapRecordMarker.length));
+      if(!Array.isArray(laps)||!Number.isFinite(durationSeconds))return record;
+      return {...record,laps,durationSeconds,instrument,composer,pieceId,reflection:reflection.slice(0,at)};
+    }catch{return record;}
+  }
+
   function writePractice(uid,collection,id,entry){
     const target=api.doc(collection,id);
-    if(!entry.weeklySeconds)return api.setDoc(target,entry);
+    const record=packPracticeDetails(entry);
+    if(!entry.weeklySeconds)return api.setDoc(target,record);
     const batch=api.writeBatch(api.db);
     const weekly=api.doc(weeklyRef(uid),id);
-    batch.set(target,entry);
+    batch.set(target,record);
     if(entry.deleted)batch.delete(weekly);
     else batch.set(weekly,{seconds:entry.weeklySeconds,week:entry.weeklyWeek});
     return batch.commit();
@@ -161,7 +184,7 @@ window.practiceBuddies = (() => {
     showHistory();
     stops.push(api.onSnapshot(historyRef(uid),snapshot=>{
       if(epoch!==authEpoch)return;
-      savedRecords=Object.fromEntries(snapshot.docs.map(doc=>[doc.id,doc.data()]));
+      savedRecords=Object.fromEntries(snapshot.docs.map(doc=>[doc.id,unpackPracticeDetails(doc.data())]));
       showHistory();
       if(!syncProblem&&!Object.keys(pendingRecords).length)setHistoryStatus('練習紀錄已同步。');
     },()=>{if(epoch===authEpoch)setHistoryStatus('目前無法載入雲端練習紀錄。');}));
