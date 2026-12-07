@@ -408,7 +408,10 @@ window.practiceBuddies = (() => {
       ['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));
       drawFriends();drawChatHubList();drawWeekly();
     }
-    if(page===2&&typeof hasPracticeDraft==='function'&&hasPracticeDraft())return;
+    if(page===2&&typeof hasPracticeDraft==='function'&&hasPracticeDraft()){
+      window.syncPracticePickOptions?.();
+      return;
+    }
     render();
   }
 
@@ -1684,14 +1687,65 @@ window.practiceBuddies = (() => {
     chatMobileThread=true;
     removeChatToast(key);
     if(page!==11){
-      page=11;
-      render();
-      $('#studio-main')?.focus({preventScroll:true});
-      window.scrollTo(0,0);
+      if(window.studioNav?.openChatWithThread){
+        window.studioNav.openChatWithThread(key,isMobileChat());
+      }else{
+        page=11;
+        render();
+        $('#studio-main')?.focus({preventScroll:true});
+        window.scrollTo(0,0);
+      }
       return;
     }
+    if(isMobileChat())window.studioNav?.pushChatThread?.(key);
     drawChatHubList();
     syncChatHubThread();
+  }
+
+  function syncChatHubBackButton(){
+    const btn=select('chat-hub-back-btn');
+    if(!btn)return;
+    const inMobileThread=isMobileChat()&&Boolean(chatMobileThread&&chatSelectedKey);
+    if(inMobileThread){
+      btn.setAttribute('aria-label','返回對話列表');
+      btn.title='返回對話列表';
+    }else{
+      const prevName=window.studioNav?.previousPageName?.(0)||'首頁';
+      btn.setAttribute('aria-label','返回上一頁（'+prevName+'）');
+      btn.title='返回'+prevName;
+    }
+  }
+
+  function handleChatHubBack(){
+    if(isMobileChat()&&chatMobileThread&&chatSelectedKey){
+      if(window.studioNav?.closeChatThread?.())return;
+      chatMobileThread=false;
+      chatSelectedKey='';
+      syncChatHubThread();
+      select('chat-hub-back-btn')?.focus();
+      return;
+    }
+    if(window.studioNav?.goBack){
+      window.studioNav.goBack(0);
+    }else{
+      page=0;
+      render();
+    }
+  }
+
+  function syncChatRoute(state,mountNow=false){
+    if(state?.chatView==='thread'&&state.chatKey){
+      chatSelectedKey=state.chatKey;
+      chatMobileThread=true;
+    }else{
+      chatMobileThread=false;
+      if(mountNow||isMobileChat())chatSelectedKey='';
+    }
+    if(mountNow&&isChatHubMounted()){
+      drawChatHubList();
+      syncChatHubThread();
+      if(!chatMobileThread)select('chat-hub-back-btn')?.focus();
+    }
   }
 
   function stopChatHubThread(){
@@ -1769,10 +1823,9 @@ window.practiceBuddies = (() => {
       root.innerHTML='<div id="buddy-notice" role="status"></div>'+
         '<div id="chat-hub" class="chat-hub" data-mobile-view="'+(chatMobileThread&&chatSelectedKey?'thread':'list')+'">'+
           '<header class="chat-hub-top">'+
-            '<div class="chat-hub-title"><button type="button" class="chat-back-btn" data-a="go:7" aria-label="返回練習搭子" title="返回練習搭子">←</button><h1>聊天室</h1></div>'+
+            '<div class="chat-hub-title"><button type="button" id="chat-hub-back-btn" class="chat-back-btn" aria-label="返回上一頁" title="返回上一頁">←</button><h1>聊天室</h1></div>'+
             '<div class="chat-hub-top-actions">'+
               '<button type="button" id="chat-hub-new-group">＋ 群組</button>'+
-              '<button type="button" id="chat-hub-back">對話列表</button>'+
             '</div></header>'+
           '<aside class="chat-hub-sidebar" aria-label="聊天室列表">'+
             '<div class="chat-hub-search-wrap"><input id="chat-hub-search" type="search" placeholder="搜尋好友或群組…" autocomplete="off" aria-label="搜尋對話" value="'+safe(chatSearch)+'"></div>'+
@@ -1786,13 +1839,8 @@ window.practiceBuddies = (() => {
           '</aside>'+
           '<section id="chat-hub-thread" class="chat-hub-thread" aria-label="對話內容"></section>'+
         '</div>';
+      select('chat-hub-back-btn').onclick=handleChatHubBack;
       select('chat-hub-new-group').onclick=()=>openGroupEditor();
-      select('chat-hub-back').onclick=()=>{
-        chatMobileThread=false;
-        chatSelectedKey='';
-        syncChatHubThread();
-        select('chat-hub-search')?.focus();
-      };
       select('chat-hub-search').oninput=event=>{chatSearch=event.target.value;drawChatHubList();};
       root.querySelectorAll('[data-chat-filter]').forEach(button=>{
         button.onclick=()=>{chatFilter=button.dataset.chatFilter;drawChatHubList();};
@@ -1804,6 +1852,7 @@ window.practiceBuddies = (() => {
         if(!item)return;
         chatSelectedKey=item.dataset.chatKey;
         chatMobileThread=true;
+        if(isMobileChat())window.studioNav?.pushChatThread?.(chatSelectedKey);
         const picked=chatThreads().find(t=>t.key===chatSelectedKey);
         if(picked?.entry?.unread&&picked.entry.lastMessage){
           markThreadRead(picked.key,picked.entry.lastMessage);
@@ -1872,6 +1921,7 @@ window.practiceBuddies = (() => {
       }
     }
     hub.dataset.mobileView=chatMobileThread&&chatSelectedKey?'thread':'list';
+    syncChatHubBackButton();
     const active=all.find(t=>t.key===chatThreadKey);
     if(active){
       const titleEl=select('chat-thread-title'), subEl=select('chat-thread-sub'), avEl=select('chat-thread-avatar');
@@ -1892,6 +1942,7 @@ window.practiceBuddies = (() => {
       chatMobileThread=false;
     }
     const thread=all.find(t=>t.key===chatSelectedKey);
+    syncChatHubBackButton();
     if(!thread){
       stopChatHubThread();
       drawChatHubList();
@@ -2287,7 +2338,7 @@ window.practiceBuddies = (() => {
     mount(){
       guestLogs();
       const host=document.querySelector('#practice-buddies');
-      if(!host?.hasAttribute('data-chat-hub'))stopChatHubThread();
+      if(!host?.hasAttribute('data-chat-hub')){stopChatHubThread();chatMobileThread=false;}
       if(host){host.append(root);draw();}
       window.practiceClassroom?.mount(document.querySelector('#classroom'));
       updateAccountButton();
@@ -2312,6 +2363,7 @@ window.practiceBuddies = (() => {
     practiceActivityChanged,
     practiceTargetChanged,
     openPracticeShare,
+    syncChatRoute,
     friendName:uid=>friends.get(uid)?.social?.name||''
   };
 })();

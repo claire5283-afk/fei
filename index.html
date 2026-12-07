@@ -9,8 +9,27 @@
 .cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css?v=practice-plan-v9"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}function syncPageLocation(){try{sessionStorage.setItem('practice-studio-page',String(page));}catch{}const slug=pageSlugs[page];if(!slug)return;const target='#'+slug;if(location.hash!==target){try{history.replaceState(null,'',location.pathname+location.search+target);}catch{}}}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;let homeInstrument=null, toolsTab='session';window.addEventListener('hashchange',()=>{const next=pageFromHash();if(next>=0&&next!==page){if(page===2&&timedPractice)stashActiveTimedBlock(false);page=next;render();}});
+</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css?v=journal-v2"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;let homeInstrument=null, toolsTab='session';
+const NAV_HISTORY_KEY='practice-studio-nav-history';
+function readPageHistory(initialPage){try{const arr=JSON.parse(sessionStorage.getItem(NAV_HISTORY_KEY)||'[]');if(!Array.isArray(arr))return [];const valid=arr.filter(n=>Number.isInteger(n)&&n>=0&&n<names.length);while(valid.length&&valid[valid.length-1]===initialPage)valid.pop();return valid.slice(-25);}catch{return [];}}
+function savePageHistory(){try{sessionStorage.setItem(NAV_HISTORY_KEY,JSON.stringify(pageHistory.slice(-25)));}catch{}}
+let pageHistory=readPageHistory(page);
+const navSessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+let navStack=[{page,chatView:page===11?'list':'',chatKey:''}], navPos=0, navMode='init';
+function navUrlFor(p){const slug=pageSlugs[p];return slug?location.pathname+location.search+'#'+slug:location.href;}
+function syncPageLocation(prevPage=-1){try{sessionStorage.setItem('practice-studio-page',String(page));}catch{}const chatView=page===11?'list':'';const url=navUrlFor(page);if(navMode==='init'){navStack=[{page,chatView,chatKey:''}];navPos=0;try{history.replaceState({studioNav:true,sid:navSessionId,navPos:0,page,chatView,chatKey:''},'',url);}catch{}}else if(navMode==='pop'){while(pageHistory.length&&pageHistory[pageHistory.length-1]===page)pageHistory.pop();savePageHistory();}else if(navMode==='replace'){navStack[navPos]={page,chatView,chatKey:''};try{history.replaceState({studioNav:true,sid:navSessionId,navPos,page,chatView,chatKey:''},'',url);}catch{}}else if(prevPage>=0&&prevPage!==page){if(pageHistory[pageHistory.length-1]!==prevPage){pageHistory.push(prevPage);if(pageHistory.length>25)pageHistory=pageHistory.slice(-25);savePageHistory();}navStack=navStack.slice(0,navPos+1);navStack.push({page,chatView,chatKey:''});navPos=navStack.length-1;try{history.pushState({studioNav:true,sid:navSessionId,navPos,page,chatView,chatKey:''},'',url);}catch{}}navMode='push';}
+function previousStudioPage(fallback=0){for(let idx=navPos-1;idx>=0;idx--){if(navStack[idx]&&navStack[idx].page!==page)return navStack[idx].page;}for(let idx=pageHistory.length-1;idx>=0;idx--){if(pageHistory[idx]!==page)return pageHistory[idx];}return fallback;}
+window.studioNav={
+  previousPage:previousStudioPage,
+  previousPageName:(fallback=0)=>names[previousStudioPage(fallback)]||names[0],
+  pushChatThread(chatKey){if(page!==11||!chatKey)return;const cur=navStack[navPos];if(cur?.page===11&&cur.chatView==='thread'){cur.chatKey=chatKey;try{history.replaceState({studioNav:true,sid:navSessionId,navPos,page:11,chatView:'thread',chatKey},'',navUrlFor(11));}catch{}return;}navStack=navStack.slice(0,navPos+1);navStack.push({page:11,chatView:'thread',chatKey});navPos=navStack.length-1;try{history.pushState({studioNav:true,sid:navSessionId,navPos,page:11,chatView:'thread',chatKey},'',navUrlFor(11));}catch{}},
+  openChatWithThread(chatKey,pushMobileThread=false){page=11;render();if(pushMobileThread&&chatKey)window.studioNav.pushChatThread(chatKey);$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);},
+  closeChatThread(){const cur=navStack[navPos], prev=navStack[navPos-1];if(navPos>0&&cur?.page===11&&cur.chatView==='thread'&&prev?.page===11&&prev.chatView==='list'){history.back();return true;}return false;},
+  goBack(fallback=0){for(let idx=navPos-1;idx>=0;idx--){if(navStack[idx]&&navStack[idx].page!==page){history.go(idx-navPos);return;}}let target=fallback;while(pageHistory.length){const candidate=pageHistory.pop();if(candidate!==page){target=candidate;break;}}savePageHistory();navMode='replace';page=target;render();$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);}
+};
+window.addEventListener('popstate',event=>{const st=event.state;if(st?.studioNav&&Number.isInteger(st.page)&&st.page>=0&&st.page<names.length){if(st.sid===navSessionId){navPos=Math.min(navStack.length-1,Math.max(0,Number(st.navPos)||0));}else{navStack=[{page:st.page,chatView:st.chatView||'',chatKey:st.chatKey||''}];navPos=0;}if(st.page===11&&page===11){window.practiceBuddies?.syncChatRoute?.(st,true);return;}if(st.page===11)window.practiceBuddies?.syncChatRoute?.(st,false);navMode='pop';page=st.page;render();$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);return;}const next=pageFromHash();if(next>=0&&next!==page){navMode='pop';page=next;render();$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);}});
+window.addEventListener('hashchange',()=>{const next=pageFromHash();if(next>=0&&next!==page){navMode='pop';page=next;render();}});
 const instrumentOf=task=>(task.instrument||'').trim();
 const activeTasks=()=>d.tasks.filter(task=>!task.deleted);
 const allInstrumentNames=()=>[...new Set([...(d.instruments||[]),...activeTasks().map(instrumentOf)])];
@@ -249,15 +268,20 @@ document.addEventListener('change',event=>{
 
 function practiceItemOptions(){
   const block=timedPracticeBlock();
-  const custom=block?.key==='custom'?block.item:detachedPracticeItem;
+  const missingTarget=!block&&!detachedPracticeItem&&((selectedPiece>=0&&!savedPieces()[selectedPiece])||(selected>=0&&!d.tasks[selected]))?liveSessionPieceSnapshot:null;
+  const custom=block?.key==='custom'?block.item:(detachedPracticeItem||missingTarget);
   const customOption=custom?'<option value="custom" selected>'+esc(custom.name)+'</option>':'';
   if(block?.key==='custom')return customOption;
   const free='<option value="-1">自由練習</option>';
-  const goals=d.tasks.map((task,index)=>task.deleted&&index!==selected?'':`<option value="${index}"
-    ${selectedPiece<0&&index===selected?'selected':''}>${esc(task.name)}</option>`).join('');
+  const goals=d.tasks.map((task,index)=>{
+    if((task.deleted||task.done)&&index!==selected)return '';
+    const detail=[task.movement,task.bars,task.goal].filter(Boolean).join(' · ');
+    const label=detail?task.name+'（'+detail+'）':task.name;
+    return `<option value="${index}"${!custom&&selectedPiece<0&&index===selected?' selected':''}>${esc(label)}</option>`;
+  }).join('');
   const pieces=savedPieces().map((piece,index)=>piece.deleted&&index!==selectedPiece?'':`<option value="piece:${index}"
-    ${index===selectedPiece?'selected':''}>${esc([piece.name,composerOf(piece),instrumentOf(piece)].filter(Boolean).join(' · '))}</option>`).join('');
-  return customOption+free+goals+(pieces?'<optgroup label="已儲存曲目">'+pieces+'</optgroup>':'');
+    ${!custom&&index===selectedPiece?'selected':''}>${esc([piece.name,composerOf(piece),instrumentOf(piece)].filter(Boolean).join(' · '))}</option>`).join('');
+  return customOption+free+(goals?'<optgroup label="練習目標">'+goals+'</optgroup>':'')+(pieces?'<optgroup label="已儲存曲目">'+pieces+'</optgroup>':'');
 }
 function goalRepertoireFields(goal){
   const instrument=instrumentOf(goal);
@@ -347,19 +371,32 @@ function startHomeRecentPiece(index){
   if(pieceIdx<0)pieceIdx=savedPieces().findIndex(p=>!p.deleted&&repertoireKey(p.name,instrumentOf(p))===repertoireKey(item.name,item.instrument));
   if(pieceIdx<0)goalIdx=d.tasks.findIndex(t=>!t.deleted&&!t.done&&repertoireKey(t.name,instrumentOf(t))===repertoireKey(item.name,item.instrument));
   if(pieceIdx<0&&goalIdx<0)goalIdx=d.tasks.findIndex(t=>!t.deleted&&repertoireKey(t.name,instrumentOf(t))===repertoireKey(item.name,item.instrument));
+  const applyTarget=()=>{
+    if(pieceIdx>=0){detachedPracticeItem=null;selectedPiece=pieceIdx;selected=-1;}
+    else if(goalIdx>=0){detachedPracticeItem=null;selectedPiece=-1;selected=goalIdx;if(!hasPracticeDraft())setSingleTempo(d.tasks[goalIdx].bpm);}
+    else{detachedPracticeItem={name:item.name,instrument:item.instrument,composer:item.composer};selectedPiece=-1;selected=-1;}
+    liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());
+    toolsTab='session';
+    page=2;
+    setPracticeTimer(true);
+    saveLivePracticeSession();
+    window.practiceBuddies?.practiceTargetChanged();
+    render();
+    $('#clock')?.focus();
+  };
   if(!canSwitchPractice(pieceIdx,goalIdx)){
-    page=2;toolsTab='session';render();
-    $('#practice-piece-status').textContent=timedPractice?'請先儲存這一段或結束時間計畫，再切換曲目。':'請先儲存目前曲目的練習，再切換曲目。';
+    if(timedPractice){
+      page=2;toolsTab='session';render();
+      $('#practice-piece-status').textContent='請先儲存這一段或結束時間計畫，再切換曲目。';
+      return;
+    }
+    openSwitchPieceDialog(item.name,()=>{
+      applyTarget();
+      if($('#practice-piece-status'))$('#practice-piece-status').textContent='已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。';
+    });
     return;
   }
-  if(pieceIdx>=0){detachedPracticeItem=null;selectedPiece=pieceIdx;selected=-1;}
-  else if(goalIdx>=0){detachedPracticeItem=null;selectedPiece=-1;selected=goalIdx;setSingleTempo(d.tasks[goalIdx].bpm);}
-  else{detachedPracticeItem={name:item.name,instrument:item.instrument,composer:item.composer};selectedPiece=-1;selected=-1;}
-  toolsTab='session';
-  page=2;
-  window.practiceBuddies?.practiceTargetChanged();
-  render();
-  $('#clock')?.focus();
+  applyTarget();
 }
 
 function homeTodayCard(){
@@ -371,7 +408,7 @@ function homeTodayCard(){
         <div class="plan-title-group"><h2>今日練習課表</h2><span class="plan-running-pill">進行中 · 第 ${timedPractice.index+1}/${timedPractice.blocks.length} 段</span></div>
         <button type="button" class="primary" data-a="resume-timed-plan">回到時間計畫</button>
       </div>
-      ${block?`<p class="plan-running-now">目前曲目：<strong>${esc(block.item.name)}</strong>（預計 ${block.minutes} 分鐘${stagedCount?' · 已暫存 '+stagedCount+' 段未儲存':''}）</p>`:''}
+      ${block?`<p class="plan-running-now">目前曲目：<strong>${esc(block.item.name)}</strong>（預計 ${formatPlanMinutes(block.minutes)}${stagedCount?' · 已暫存 '+stagedCount+' 段未儲存':''}）</p>`:''}
     </section>`;
   }
   const resolved=(d.timedPracticePlan||[]).map(resolvePlanBlock).filter(Boolean);
@@ -389,7 +426,7 @@ function homeTodayCard(){
     </section>`;
   }
   const allDone=state.doneCount===state.items.length;
-  const footNote=allDone?'今日課表已全部完成！':(state.loggedMinutes>0?'今日已累計練了 '+state.loggedMinutes+' 分鐘':'');
+  const footNote=allDone?'今日課表已全部完成！':(state.loggedMinutes>0?'今日已累計練了 '+formatPlanMinutes(state.loggedMinutes):'');
   return `<section class="home-hero-card">
     <div class="row plan-section-head">
       <div class="plan-title-group"><h2>今日練習課表</h2><span class="plan-total-pill${allDone?' is-complete':''}">${esc(planTotalPillText(state))}</span></div>
@@ -397,7 +434,7 @@ function homeTodayCard(){
     </div>
     <div class="plan-timeline-bar" aria-hidden="true">${planTimelineSegments(state.items)}</div>
     <div class="home-plan-preview">${state.items.map(entry=>
-      `<span class="home-plan-chip${entry.doneToday?' is-done':''}">${entry.doneToday?'✓ ':''}${esc(entry.title)} <small>${entry.block.minutes} 分</small></span>`
+      `<span class="home-plan-chip${entry.doneToday?' is-done':''}">${entry.doneToday?'✓ ':''}${esc(entry.title)} <small>${formatPlanMinutes(entry.block.minutes,true)}</small></span>`
     ).join('')}</div>
     <div class="row home-card-foot">
       <small>${esc(footNote)}</small>
@@ -470,7 +507,7 @@ function homePage(){
     ${bottomHtml}`;
 }
 
-const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){if(page!==1)planNotice='';if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation();let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`;if(page===0)h=homePage();if(page===1)h=practicePlanPage();if(page===2)h=toolsPage();if(page===3)h+=scoreSection()+`<section><h2>小節求助草稿</h2>${F('曲目','qn',pdfname)}${F('頁碼與小節','qb')}${A('問題','qq')}${B('儲存私人草稿','question')}</section>${d.questions.map((q,i)=>`<section><b>${esc(q.name)} · ${esc(q.bars)}</b><p>${esc(q.text)}</p>${A('建議或解法','answer'+i,q.answer)}${B('採納為練習目標','adopt:'+i)}</section>`).join('')}`;if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3)mountScore();if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){bindBodyOther();if(timedPracticeBlock()?.draft)restoreJournalFormFromDraft(timedPracticeBlock().draft);syncPracticeSaveButtons();}tick();window.practiceAudio?.mount()}
+const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){const prevPage=renderedPage;if(renderedPage===2&&!skipNextPracticeCapture&&$('#improve'))captureActivePracticeState(false);skipNextPracticeCapture=false;renderedPage=page;if(page!==1)planNotice='';if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation(prevPage);let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`;if(page===0)h=homePage();if(page===1)h=practicePlanPage();if(page===2)h=toolsPage();if(page===3)h+=scoreSection()+`<section><h2>小節求助草稿</h2>${F('曲目','qn',pdfname)}${F('頁碼與小節','qb')}${A('問題','qq')}${B('儲存私人草稿','question')}</section>${d.questions.map((q,i)=>`<section><b>${esc(q.name)} · ${esc(q.bars)}</b><p>${esc(q.text)}</p>${A('建議或解法','answer'+i,q.answer)}${B('採納為練習目標','adopt:'+i)}</section>`).join('')}`;if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3)mountScore();if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){bindBodyOther();restoreJournalFormFromDraft(activePracticeDraft());syncPracticeSaveButtons();syncTargetAdjustControls();}tick();window.practiceAudio?.mount()}
 
 const bodyParts=['頭部','頸部','肩膀','背部','手臂','手肘','手腕','手掌','手指','腿部','其他'];
 const bodyFeelings=['疲勞','緊繃','痠痛','刺痛','麻木','其他'];
@@ -487,6 +524,7 @@ function markMetronomeUsed(mode,tempo){
     status.dataset.used='true';
     status.textContent='這次已記錄節拍器使用';
   }
+  if(hasActiveLiveSession())scheduleLiveSessionSave();
 }
 
 function readMetronomeUse(){
@@ -540,8 +578,15 @@ function practiceDuration(seconds){
   return hours+' 小時'+(minutes?' '+minutes+' 分':'')+(remaining?' '+remaining+' 秒':'');
 }
 
+function formatCompactClock(seconds){
+  seconds=Math.max(0,Math.floor(Number(seconds)||0));
+  const h=Math.floor(seconds/3600), m=Math.floor(seconds/60)%60, s=seconds%60;
+  const mm=String(m).padStart(2,'0'), ss=String(s).padStart(2,'0');
+  return h?h+':'+mm+':'+ss:mm+':'+ss;
+}
+
 function practicePiece(){
-  return timedPracticeBlock()?.item||detachedPracticeItem||savedPieces()[selectedPiece]||d.tasks[selected]||{name:'自由練習'};
+  return timedPracticeBlock()?.item||detachedPracticeItem||savedPieces()[selectedPiece]||d.tasks[selected]||liveSessionPieceSnapshot||{name:'自由練習'};
 }
 
 function followupMatches(goal,piece){
@@ -568,77 +613,231 @@ function difficultyFollowup(lap){
   };
 }
 
-function copyDifficultyToFollowup(){
-  const followup=difficultyFollowup(lapDraft);
-  const status=$('#lap-difficulty-status');
-  if(!nextLapGoal(followup)){status.textContent='請先填寫一項難點。';return;}
-  const replaces=Object.entries(followup).some(([key,value])=>lapDraft[key]?.trim()&&lapDraft[key].trim()!==value);
-  if(replaces&&!confirm('要用這個難點替換本段原有的下次練習內容嗎？'))return;
-  Object.assign(lapDraft,followup,{addGoal:true});
-  for(const [key,value] of Object.entries(followup))$('[data-lap-field="'+key+'"]').value=value;
-  $('#lap-add-goal').checked=true;
-  $('#lap-next').open=true;
-  status.textContent='已帶入下次練習，儲存紀錄時會加入練習計畫。';
-  $('[data-lap-field="nextNote"]').focus();
+function formatMeasureRange(start,end){
+  const s=String(start||'').trim(), e=String(end||'').trim();
+  if(!s)return '';
+  return e&&e!==s?s+'–'+e:s;
+}
+
+function lapHasNotes(lap){
+  if(!lap)return false;
+  return Boolean(
+    hasLapFields(lap,lapFields)||
+    String(lap.improve||'').trim()||String(lap.reflection||'').trim()||
+    String(lap.difficultySpot||'').trim()
+  );
 }
 
 function lapReminders(){
   const piece=practicePiece();
   const goals=d.tasks.filter(goal=>followupMatches(goal,piece));
-  return goals.length?'<section class="journal-fields"><h3>這首曲子的下次練習目標</h3><ul>'+
-    goals.map(goal=>'<li>'+esc([goal.movement,goal.bars,goal.goal].filter(Boolean).join(' · '))+'</li>').join('')+'</ul></section>':'';
+  return goals.length?'<div class="journal-reminders-box"><h3>這首曲子的下次練習目標</h3><ul>'+
+    goals.map(goal=>'<li>'+esc([goal.movement,goal.bars,goal.goal].filter(Boolean).join(' · '))+'</li>').join('')+'</ul></div>':'';
 }
 
-function practiceLapEditor(){
-  const fields=group=>group.map(([key,label,hint])=>{
-    const value=esc(lapDraft[key]||'');
-    return '<label>'+label+(hint?'<input maxlength="120" data-lap-field="'+key+'" placeholder="'+hint+'" value="'+value+'">':
-      '<textarea rows="2" maxlength="600" data-lap-field="'+key+'">'+value+'</textarea>')+'</label>';
-  }).join('');
-  return '<div id="practice-reminders">'+lapReminders()+'</div><section class="journal-fields">'+
-    '<h3>分段紀錄</h3><p>換樂章或練習位置時按「記一段」，總計時會繼續。</p>'+
-    (practiceLaps.length?'<ul class="practice-lap-times" aria-label="已記分段時間">'+practiceLaps.map(lap=>'<li>'+practiceDuration(lap.seconds)+'</li>').join('')+'</ul>':'')+
-    '<fieldset class="journal-fields"><legend id="lap-clock" aria-label="目前分段時間">'+practiceDuration(secs()-lapStartedAt)+'</legend>'+
-    '<div class="journal-location">'+fields(lapLocationFields)+'</div><details '+(hasLapFields(lapDraft,lapMethodFields)?'open':'')+'><summary>練法</summary>'+fields(lapMethodFields)+'</details>'+
-    '<details '+(hasLapFields(lapDraft,lapDifficultyFields)?'open':'')+'><summary>困難的地方</summary>'+
-    '<div class="journal-location">'+fields(lapDifficultyLocationFields)+'</div>'+fields(lapDifficultyNotes)+
-    '<div class="buddy-buttons">'+B('帶入下次練習','lap-copy-difficulty')+'</div><p id="lap-difficulty-status" role="status"></p></details>'+
-    '<details id="lap-next" '+(nextLapGoal(lapDraft)?'open':'')+'><summary>下次練這一段</summary><div class="journal-location">'+fields(lapNextLocationFields)+'</div>'+fields(lapNextNotes)+
-    '<label><input type="checkbox" id="lap-add-goal" '+(lapDraft.addGoal?'checked':'')+'> 儲存時加入下次練習目標</label></details>'+
-    '<div class="buddy-buttons">'+B('記一段','practice-lap')+'</div><p id="lap-status" role="status"></p></fieldset></section>';
+function recordedLapsHtml(){
+  if(!practiceLaps.length)return '';
+  return '<ul class="recorded-laps-list" aria-label="已記錄的樂章分段">'+practiceLaps.map((lap,idx)=>{
+    const loc=[lap.page&&'第 '+lap.page+' 頁',lap.measures&&'mm. '+lap.measures].filter(Boolean).join(' · ');
+    const methods=[lap.left&&'左：'+lap.left,lap.right&&'右：'+lap.right,lap.together&&'雙手：'+lap.together].filter(Boolean).join(' / ');
+    const nextTxt=nextLapGoal(lap);
+    const notes=[
+      lap.improve&&'進步：'+lap.improve,
+      lap.reflection&&'心得：'+lap.reflection,
+      methods&&'練法：'+methods,
+      nextTxt&&'下次：'+nextTxt
+    ].filter(Boolean).join(' ｜ ');
+    return '<li class="lap-summary-item">'+
+      '<div class="lap-summary-head">'+
+        '<div class="lap-summary-title">'+
+          '<strong>#'+(idx+1)+' '+esc(lap.movement||'未指定樂章')+'</strong>'+
+          '<span class="lap-time-chip">'+practiceDuration(lap.seconds)+'</span>'+
+          (loc?'<small class="lap-loc-tag">'+esc(loc)+'</small>':'')+
+          (lap.addGoal&&nextTxt?'<span class="lap-goal-chip">＋目標</span>':'')+
+        '</div>'+
+        '<div class="lap-summary-actions">'+
+          '<button type="button" class="plan-btn-ghost" data-a="lap-edit:'+idx+'" aria-label="編輯第 '+(idx+1)+' 段">編輯</button>'+
+          '<button type="button" class="plan-btn-ghost plan-btn-danger" data-a="lap-delete:'+idx+'" aria-label="刪除第 '+(idx+1)+' 段">刪除</button>'+
+        '</div>'+
+      '</div>'+
+      (notes?'<p class="lap-summary-meta">'+esc(notes)+'</p>':'')+
+    '</li>';
+  }).join('')+'</ul>';
 }
 
-function currentLap(total){
-  const seconds=Math.max(0,total-lapStartedAt);
-  const fields=Object.fromEntries(lapFields.map(([key])=>[key,(lapDraft[key]||'').trim()]));
-  if(!seconds&&!Object.values(fields).some(Boolean))return null;
-  return {...fields,seconds,id:crypto.randomUUID(),addGoal:Boolean(lapDraft.addGoal)};
+function syncRecordedLapsUI(){
+  const host=$('#practice-recorded-laps');
+  if(host)host.innerHTML=recordedLapsHtml();
 }
 
-function hasPracticeDraft(){
-  return running||secs()>0||practiceLaps.length>0||hasLapFields(lapDraft,lapFields)||
-    ['minutes','improve','reflection','resume-page','resume-measure','resume-end','resume-note','body-note'].some(id=>V(id).trim());
+function clearSegmentEditorInputs(){
+  document.querySelectorAll('#practice-journal-section [data-lap-field]').forEach(el=>{el.value='';});
+  ['improve','reflection','resume-page','resume-measure','resume-end','resume-note'].forEach(id=>{
+    const el=$('#'+id);if(el){el.value='';el.setCustomValidity?.('');}
+  });
+  const addGoal=$('#lap-add-goal');
+  if(addGoal)addGoal.checked=false;
+  const methods=$('#lap-methods-details');
+  if(methods)methods.open=false;
+  const nextDetails=$('#journal-next-details');
+  if(nextDetails)nextDetails.open=false;
 }
 
-function canSwitchPractice(nextPiece,nextGoal){
-  return (selectedPiece===nextPiece&&selected===nextGoal)||(!timedPractice&&!hasPracticeDraft());
+function openEditLapDialog(index){
+  const lap=practiceLaps[index];
+  if(!lap)return;
+  const hasMethods=hasLapFields(lap,lapMethodFields);
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor';
+  dialog.setAttribute('aria-labelledby','edit-lap-title');
+  dialog.innerHTML=`<form><div class="row"><h2 id="edit-lap-title">編輯第 ${index+1} 段紀錄</h2><button type="button" data-close>取消</button></div>
+    <p><small>本段時間：${practiceDuration(lap.seconds)}</small></p>
+    <div class="journal-location">
+      <label>樂章<input name="movement" maxlength="120" placeholder="如 第一樂章" value="${esc(lap.movement||'')}"></label>
+      <label>頁碼<input name="page" maxlength="60" placeholder="如 3–4" value="${esc(lap.page||'')}"></label>
+      <label>小節<input name="measures" maxlength="80" placeholder="如 24–32" value="${esc(lap.measures||'')}"></label>
+    </div>
+    <label>本段進步<textarea name="improve" rows="2" maxlength="600">${esc(lap.improve||'')}</textarea></label>
+    <label>心得與卡關<textarea name="reflection" rows="2" maxlength="600">${esc(lap.reflection||'')}</textarea></label>
+    <details class="journal-sub-details" ${hasMethods?'open':''}><summary>練法筆記（左手／右手／雙手）</summary>
+      <label>左手練法<textarea name="left" rows="2" maxlength="600">${esc(lap.left||'')}</textarea></label>
+      <label>右手練法<textarea name="right" rows="2" maxlength="600">${esc(lap.right||'')}</textarea></label>
+      <label>雙手／其他練法<textarea name="together" rows="2" maxlength="600">${esc(lap.together||'')}</textarea></label>
+    </details>
+    <div class="journal-next-box" role="group" aria-labelledby="edit-lap-next-title"><strong id="edit-lap-next-title" class="journal-box-title">下次從哪裡開始</strong>
+      <div class="journal-location">
+        <label>頁碼<input name="nextPage" maxlength="40" placeholder="如 4" value="${esc(lap.nextPage||'')}"></label>
+        <label>小節<input name="nextMeasures" maxlength="60" placeholder="如 28–30" value="${esc(lap.nextMeasures||'')}"></label>
+      </div>
+      <label>下次重點／補充<input name="nextNote" maxlength="300" value="${esc(lap.nextNote||'')}"></label>
+      <label class="journal-check-inline"><input type="checkbox" name="addGoal" ${lap.addGoal?'checked':''}> 儲存時加入「練習目標」</label>
+    </div>
+    <div class="row"><span></span><button type="submit" class="primary">儲存修改</button></div></form>`;
+  const form=dialog.querySelector('form');
+  form.querySelector('[data-close]').onclick=()=>dialog.close();
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const val=n=>String(form.elements[n]?.value||'').trim();
+    const movement=val('movement');
+    practiceLaps[index]={
+      ...lap,
+      movement,
+      page:val('page'),
+      measures:val('measures'),
+      improve:val('improve'),
+      reflection:val('reflection'),
+      left:val('left'),
+      right:val('right'),
+      together:val('together'),
+      nextMovement:movement,
+      nextPage:val('nextPage'),
+      nextMeasures:val('nextMeasures'),
+      nextNote:val('nextNote'),
+      addGoal:Boolean(form.elements.addGoal?.checked)
+    };
+    dialog.close();
+    syncRecordedLapsUI();
+    saveLivePracticeSession();
+    if($('#lap-status'))$('#lap-status').textContent='已更新第 '+(index+1)+' 段紀錄。';
+  };
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+  form.elements.movement?.focus();
+}
+
+function deletePracticeLap(index){
+  const lap=practiceLaps[index];
+  if(!lap)return;
+  const label=lap.movement||'第 '+(index+1)+' 段';
+  if(!confirm('確定要刪除分段「'+label+'」（'+practiceDuration(lap.seconds)+'）嗎？'))return;
+  practiceLaps.splice(index,1);
+  lapStartedAt=Math.min(secs(),practiceLaps.reduce((sum,item)=>sum+Math.max(0,item.seconds||0),0));
+  syncRecordedLapsUI();
+  saveLivePracticeSession();
+  tick();
+  syncDiscardDraftButton();
+  if(timedPractice)syncPracticeSaveButtons();
+  if($('#lap-status'))$('#lap-status').textContent='已刪除「'+label+'」。';
 }
 
 function markPracticeLap(){
-  const total=secs(), lap=currentLap(total);
-  if(!lap){$('#lap-status').textContent='請先計時，或填寫這一段的練習內容。';return;}
+  const measureEl=$('#resume-measure'), endEl=$('#resume-end');
+  if(endEl){
+    endEl.setCustomValidity(endEl.value&&(!measureEl?.value||Number(endEl.value)<Number(measureEl.value))
+      ?'請先填起始小節，結束小節須大於或等於起始小節。':'');
+    if(!endEl.checkValidity()){
+      if($('#journal-next-details'))$('#journal-next-details').open=true;
+      endEl.reportValidity();
+      return;
+    }
+  }
+  const total=secs();
+  const lapSec=Math.max(0,total-lapStartedAt);
+  const movement=(lapDraft.movement||'').trim();
+  const lap={
+    movement,
+    page:(lapDraft.page||'').trim(),
+    measures:(lapDraft.measures||'').trim(),
+    left:(lapDraft.left||'').trim(),
+    right:(lapDraft.right||'').trim(),
+    together:(lapDraft.together||'').trim(),
+    improve:V('improve').trim(),
+    reflection:V('reflection').trim(),
+    nextMovement:movement,
+    nextPage:V('resume-page').trim(),
+    nextMeasures:formatMeasureRange(V('resume-measure'),V('resume-end')),
+    nextNote:V('resume-note').trim(),
+    addGoal:Boolean($('#lap-add-goal')?.checked),
+    seconds:lapSec,
+    id:crypto.randomUUID()
+  };
+  if(!lap.seconds&&!lapHasNotes(lap)){
+    if($('#lap-status'))$('#lap-status').textContent='請先計時，或填寫樂章／練習內容再切到下一樂章。';
+    return;
+  }
   practiceLaps.push(lap);
   lapStartedAt=total;
   lapDraft={};
-  $('#practice-lap-editor').innerHTML=practiceLapEditor();
-  $('#practice-lap-editor [data-lap-field="movement"]').focus();
+  clearSegmentEditorInputs();
+  const dr=activePracticeDraft();
+  dr.improve='';dr.reflection='';dr.resumePage='';dr.resumeMeasure='';dr.resumeEnd='';dr.resumeNote='';
+  syncRecordedLapsUI();
+  saveLivePracticeSession();
+  tick();
+  syncDiscardDraftButton();
+  if(timedPractice)syncPracticeSaveButtons();
+  const label=lap.movement||'第 '+practiceLaps.length+' 段';
+  if($('#lap-status'))$('#lap-status').textContent='已記下「'+label+'」（'+practiceDuration(lap.seconds)+'），總計時持續中，可繼續寫下一樂章。';
+  $('#lap-movement')?.focus();
 }
 
 function resetPracticeLaps(){
   practiceLaps=[];
   lapStartedAt=0;
   lapDraft={};
-  if($('#practice-lap-editor'))$('#practice-lap-editor').innerHTML=practiceLapEditor();
+  syncRecordedLapsUI();
+  document.querySelectorAll('#practice-journal-section [data-lap-field]').forEach(el=>{el.value='';});
+  const addGoal=$('#lap-add-goal');
+  if(addGoal)addGoal.checked=false;
+  const methods=$('#lap-methods-details');
+  if(methods)methods.open=false;
+  if($('#lap-status'))$('#lap-status').textContent='';
+}
+
+function hasPracticeDraft(){
+  if(running||secs()>0||practiceLaps.length>0||hasLapFields(lapDraft,lapFields)||Boolean(lapDraft.addGoal))return true;
+  if($('#improve')){
+    return Boolean(
+      ['minutes','improve','reflection','resume-page','resume-measure','resume-end','resume-note','body-note'].some(id=>V(id).trim())||
+      document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked')
+    );
+  }
+  return draftHasJournalText(activePracticeDraft());
+}
+
+function canSwitchPractice(nextPiece,nextGoal){
+  return (selectedPiece===nextPiece&&selected===nextGoal)||(!timedPractice&&!hasPracticeDraft());
 }
 
 function goalFromLap(lap,entry){
@@ -649,6 +848,9 @@ function goalFromLap(lap,entry){
 
 function lapHistory(log,index){
   if(!log.laps?.length)return '';
+  const multi=log.laps.length>1;
+  const hasRich=multi||log.laps.some(lap=>lap.movement||lap.page||lap.measures||hasLapFields(lap,lapMethodFields)||hasLapFields(lap,lapDifficultyFields)||Boolean(lap.difficultySpot));
+  if(!hasRich)return '';
   const movements=new Map();
   log.laps.forEach((lap,i)=>{
     const name=lap.movement||'未指定樂章';
@@ -658,8 +860,9 @@ function lapHistory(log,index){
   return [...movements].map(([name,laps])=>'<details class="journal-fields"><summary>'+esc(name)+' · '+
     practiceDuration(laps.reduce((total,{lap})=>total+lap.seconds,0))+'</summary>'+
     laps.map(({lap,i})=>{
-      const rows=[['頁數',lap.page],['小節',lap.measures],['左手',lap.left],['右手',lap.right],
-        ['雙手／其他',lap.together],['下次要練',nextLapGoal(lap)]];
+      const rows=[['頁數',lap.page],['小節',lap.measures],
+        ...(multi?[['進步',lap.improve],['心得與卡關',lap.reflection]]:[]),
+        ['左手',lap.left],['右手',lap.right],['雙手／其他',lap.together],['下次要練',nextLapGoal(lap)]];
       const location=[lap.difficultyMovement||lap.movement,lap.difficultyPage&&'第 '+lap.difficultyPage+' 頁',
         lap.difficultyMeasures&&'第 '+lap.difficultyMeasures+' 小節'].filter(Boolean).join(' · ');
       const note=difficultyNote(lap);
@@ -675,14 +878,16 @@ function lapHistory(log,index){
 }
 
 function resumeLocationFields(){
-  return `<fieldset class="journal-fields"><legend>下次從哪裡開始</legend>
+  return `<details id="journal-next-details" class="journal-body journal-compact-details">
+    <summary>下次從哪裡開始（選填）</summary>
     <div class="journal-location">
-      <label>樂譜頁碼<input id="resume-page" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 3"></label>
-      <label>起始小節<input id="resume-measure" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 24"></label>
-      <label>結束小節（選填）<input id="resume-end" type="number" min="1" step="1" inputmode="numeric"></label>
+      <label>頁碼<input id="resume-page" type="number" min="1" step="1" inputmode="numeric" placeholder="如 3"></label>
+      <label>起始小節<input id="resume-measure" type="number" min="1" step="1" inputmode="numeric" placeholder="如 24"></label>
+      <label>結束小節<input id="resume-end" type="number" min="1" step="1" inputmode="numeric" placeholder="選填"></label>
     </div>
-    <label>補充（選填）<input id="resume-note" placeholder="例如第二樂章、弱起前一拍"></label>
-  </fieldset>`;
+    <label>下次重點／補充<input id="resume-note" maxlength="300" placeholder="例如 第二樂章弱起前一拍、加強換把準度"></label>
+    <label class="journal-check-inline"><input type="checkbox" id="lap-add-goal" ${lapDraft.addGoal?'checked':''}> 儲存時加入「練習目標」</label>
+  </details>`;
 }
 
 function journalChoices(group,legend,choices,type='checkbox'){
@@ -692,7 +897,7 @@ function journalChoices(group,legend,choices,type='checkbox'){
 }
 
 function bodyFeelingFields(){
-  return `<details class="journal-body">
+  return `<details id="journal-body-details" class="journal-body">
     <summary>身體感受（選填・私人）</summary>
     ${journalChoices('body-part','哪裡有感覺？',bodyParts)}
     <label class="journal-other" id="body-part-other-row" hidden>其他部位<input id="body-part-other" maxlength="80"></label>
@@ -716,7 +921,11 @@ function readPracticeJournal(){
   end.setCustomValidity(end.value&&(!measure.value||Number(end.value)<Number(measure.value))
     ?'請先填起始小節，結束小節須大於或等於起始小節。':'');
   for(const input of [pageInput,measure,end]){
-    if(!input.reportValidity())return null;
+    if(!input.checkValidity()){
+      if($('#journal-next-details'))$('#journal-next-details').open=true;
+      input.reportValidity();
+      return null;
+    }
   }
   const location=[];
   if(pageInput.value)location.push('第 '+pageInput.value+' 頁');
@@ -1438,12 +1647,29 @@ function planDailyState(resolved){
   return {today,items,totalMinutes,doneCount,loggedMinutes};
 }
 
+function formatPlanMinutes(minutes,compact=false){
+  const total=Math.max(0,Math.round(Number(minutes)||0));
+  const hours=Math.floor(total/60), mins=total%60;
+  if(!hours)return mins+(compact?' 分':' 分鐘');
+  return hours+' 小時'+(mins?' '+mins+' 分':'');
+}
+
+function parseDurationInputs(hrRaw,minRaw){
+  const hText=String(hrRaw??'').trim();
+  const mText=String(minRaw??'').trim();
+  if(hText===''&&mText==='')return NaN;
+  const h=hText===''?0:Number(hText);
+  const m=mText===''?0:Number(mText);
+  if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||m<0)return NaN;
+  return h*60+m;
+}
+
 function planTotalPillText(state){
   if(!state.items.length)return '尚未排程';
   if(state.doneCount===state.items.length)return '今日已完成 · '+state.doneCount+'/'+state.items.length+' 段';
-  if(state.doneCount>0)return '今日 '+state.doneCount+'/'+state.items.length+' 段 · 共 '+state.totalMinutes+' 分鐘';
-  if(state.loggedMinutes>0)return '今日已練 '+state.loggedMinutes+' / '+state.totalMinutes+' 分鐘';
-  return '共 '+state.totalMinutes+' 分鐘';
+  if(state.doneCount>0)return '今日 '+state.doneCount+'/'+state.items.length+' 段 · 共 '+formatPlanMinutes(state.totalMinutes);
+  if(state.loggedMinutes>0)return '今日已練 '+formatPlanMinutes(state.loggedMinutes,true)+' / '+formatPlanMinutes(state.totalMinutes,true);
+  return '共 '+formatPlanMinutes(state.totalMinutes);
 }
 
 function togglePlanBlockDone(index){
@@ -1484,7 +1710,7 @@ function addBlockToPlan(key,label,minutes=15){
   const current=savedPlanBlocks();
   const total=current.reduce((sum,b)=>sum+b.minutes,0);
   if(total+minutes>maxPracticePlanMinutes){
-    planNotice='今日課表總計最多 1,440 分鐘。';
+    planNotice='今日課表總計最多 24 小時（1,440 分鐘）。';
     if($('#timed-plan-status'))$('#timed-plan-status').textContent=planNotice;
     return;
   }
@@ -1506,28 +1732,40 @@ function removePlanBlock(index){
   savePlanBlocks(blocks,'已從今日課表移除該段。');
 }
 
-function updatePlanBlockMinutes(index,rawValue,inputEl=null,strict=false){
+function updatePlanBlockMinutes(index,groupEl,strict=false){
   const blocks=savedPlanBlocks();
-  if(!blocks[index])return;
-  const trimmed=String(rawValue??'').trim();
-  const minutes=trimmed===''?NaN:Math.round(Number(trimmed));
+  if(!blocks[index]||!groupEl)return;
+  const hrInput=groupEl.querySelector('[data-plan-hr]');
+  const minInput=groupEl.querySelector('[data-plan-min]');
+  if(!hrInput||!minInput)return;
+  const syncInputs=mins=>{
+    hrInput.value=String(Math.floor(mins/60));
+    minInput.value=String(mins%60);
+  };
+  const minutes=parseDurationInputs(hrInput.value,minInput.value);
   if(!Number.isFinite(minutes)||minutes<1||minutes>maxPracticePlanMinutes){
-    if(strict&&inputEl)inputEl.value=blocks[index].minutes;
+    if(strict){
+      if(Number.isFinite(minutes)&&minutes>maxPracticePlanMinutes&&$('#timed-plan-status')){
+        $('#timed-plan-status').textContent='課表合計最多 24 小時（1,440 分鐘）。';
+      }
+      syncInputs(blocks[index].minutes);
+    }
     return;
   }
   const others=blocks.reduce((sum,b,i)=>i===index?sum:sum+b.minutes,0);
   if(others+minutes>maxPracticePlanMinutes){
-    if($('#timed-plan-status'))$('#timed-plan-status').textContent='課表合計最多 1,440 分鐘。';
-    if(strict&&inputEl)inputEl.value=blocks[index].minutes;
+    if($('#timed-plan-status'))$('#timed-plan-status').textContent='課表合計最多 24 小時（1,440 分鐘）。';
+    if(strict)syncInputs(blocks[index].minutes);
     return;
   }
   if(blocks[index].minutes===minutes){
-    if(strict&&inputEl)inputEl.value=minutes;
+    if(strict)syncInputs(minutes);
+    if($('#timed-plan-status'))$('#timed-plan-status').textContent='';
     return;
   }
   blocks[index]={...blocks[index],minutes};
   if(!storePracticeChanges({timedPracticePlan:blocks}))return;
-  if(strict&&inputEl)inputEl.value=minutes;
+  if(strict)syncInputs(minutes);
   const state=planDailyState(blocks.map(resolvePlanBlock).filter(Boolean));
   const pill=$('#plan-total-pill');
   if(pill){
@@ -1536,6 +1774,13 @@ function updatePlanBlockMinutes(index,rawValue,inputEl=null,strict=false){
   }
   const bar=$('#plan-timeline-bar');
   if(bar)bar.innerHTML=planTimelineSegments(state.items);
+  const rowEl=groupEl.closest('.today-plan-row');
+  const updatedItem=state.items[index];
+  if(rowEl&&updatedItem){
+    rowEl.classList.toggle('is-done-today',updatedItem.doneToday);
+    const chk=rowEl.querySelector('.plan-daily-check');
+    if(chk)chk.checked=updatedItem.doneToday;
+  }
   if($('#timed-plan-status'))$('#timed-plan-status').textContent='';
 }
 
@@ -1543,8 +1788,8 @@ function planTimelineSegments(items){
   const total=items.reduce((sum,r)=>sum+r.block.minutes,0)||1;
   return items.map((entry,index)=>{
     const pct=(entry.block.minutes/total)*100;
-    const status=entry.doneToday?'（今日已完成）':(entry.loggedMinutes?'（今日已練 '+entry.loggedMinutes+' 分）':'');
-    return `<span class="plan-bar-seg${entry.doneToday?' is-done-seg':''}" data-tone="${index%4}" style="width:${pct.toFixed(2)}%" title="${esc(entry.title+' · '+entry.block.minutes+' 分鐘'+status)}"></span>`;
+    const status=entry.doneToday?'（今日已完成）':(entry.loggedMinutes?'（今日已練 '+formatPlanMinutes(entry.loggedMinutes,true)+'）':'');
+    return `<span class="plan-bar-seg${entry.doneToday?' is-done-seg':''}" data-tone="${index%4}" style="width:${pct.toFixed(2)}%" title="${esc(entry.title+' · '+formatPlanMinutes(entry.block.minutes)+status)}"></span>`;
   }).join('');
 }
 
@@ -1564,7 +1809,7 @@ function startInlineTimedPlan(){
   }
   const total=resolved.reduce((sum,r)=>sum+r.block.minutes,0);
   if(total>maxPracticePlanMinutes){
-    planNotice='分段合計最多 1,440 分鐘。';
+    planNotice='分段合計最多 24 小時（1,440 分鐘）。';
     if($('#timed-plan-status'))$('#timed-plan-status').textContent=planNotice;
     return;
   }
@@ -1574,12 +1819,12 @@ function startInlineTimedPlan(){
 
 function createEmptySegmentDraft(initialBpm=60){
   return {
-    elapsed:0,laps:[],lapStartedAt:0,lapDraft:{},
+    elapsed:0,targetMinutes:0,laps:[],lapStartedAt:0,lapDraft:{},
     metronome:{modes:[],min:Infinity,max:0},bpm:initialBpm,
     minutes:'',improve:'',reflection:'',
     resumePage:'',resumeMeasure:'',resumeEnd:'',resumeNote:'',
     bodyParts:[],bodyPartOther:'',bodyFeelings:[],bodyFeelingOther:'',bodyLevel:'',bodyNote:'',
-    saved:false,reminderDismissed:false
+    saved:false,reminderDismissed:false,alarmPlayed:false
   };
 }
 
@@ -1625,6 +1870,20 @@ function restoreJournalFormFromDraft(draft){
   set('body-part-other',draft.bodyPartOther);
   set('body-feeling-other',draft.bodyFeelingOther);
   set('body-note',draft.bodyNote);
+  document.querySelectorAll('#practice-journal-section [data-lap-field]').forEach(el=>{
+    el.value=lapDraft[el.dataset.lapField]||'';
+  });
+  const addGoal=$('#lap-add-goal');
+  if(addGoal)addGoal.checked=Boolean(lapDraft.addGoal);
+  const methodsDetails=$('#lap-methods-details');
+  if(methodsDetails)methodsDetails.open=hasLapFields(lapDraft,lapMethodFields);
+  const nextDetails=$('#journal-next-details');
+  if(nextDetails)nextDetails.open=Boolean(
+    String(draft.resumePage||'').trim()||String(draft.resumeMeasure||'').trim()||
+    String(draft.resumeEnd||'').trim()||String(draft.resumeNote||'').trim()||lapDraft.addGoal
+  );
+  const manualDetails=$('#journal-manual-details');
+  if(manualDetails)manualDetails.open=Boolean(String(draft.minutes||'').trim());
   const parts=new Set(draft.bodyParts||[]);
   document.querySelectorAll('[name="body-part"]').forEach(i=>{i.checked=parts.has(i.value);});
   const feelings=new Set(draft.bodyFeelings||[]);
@@ -1634,15 +1893,620 @@ function restoreJournalFormFromDraft(draft){
   if(partOtherRow)partOtherRow.hidden=!parts.has('其他');
   const feelingOtherRow=$('#body-feeling-other-row');
   if(feelingOtherRow)feelingOtherRow.hidden=!feelings.has('其他');
+  const bodyDetails=$('#journal-body-details');
+  if(bodyDetails)bodyDetails.open=Boolean(parts.size||feelings.size||draft.bodyLevel||String(draft.bodyNote||'').trim());
 }
 
 function draftHasJournalText(draft){
   if(!draft)return false;
   return Boolean(
     String(draft.minutes||'').trim()||String(draft.improve||'').trim()||String(draft.reflection||'').trim()||
-    String(draft.resumePage||'').trim()||String(draft.resumeMeasure||'').trim()||String(draft.resumeNote||'').trim()||
+    String(draft.resumePage||'').trim()||String(draft.resumeMeasure||'').trim()||String(draft.resumeEnd||'').trim()||String(draft.resumeNote||'').trim()||
     (draft.bodyParts||[]).length||(draft.bodyFeelings||[]).length||draft.bodyLevel||String(draft.bodyNote||'').trim()
   );
+}
+
+const LIVE_SESSION_KEY='practice-studio-live-session';
+const TIMER_PREFS_KEY='practice-studio-timer-prefs';
+let freePracticeDraft=createEmptySegmentDraft(60), liveSessionPieceSnapshot=null, liveSessionSaveTimer=null;
+let renderedPage=-1, skipNextPracticeCapture=false, floatingTimerDismissed=false;
+let timerAlarmEnabled=true, timerClockMode='elapsed', practiceWakeLock=null;
+try{
+  const prefs=JSON.parse(localStorage.getItem(TIMER_PREFS_KEY)||'null');
+  if(prefs&&typeof prefs==='object'){
+    if(typeof prefs.alarmEnabled==='boolean')timerAlarmEnabled=prefs.alarmEnabled;
+    if(prefs.clockMode==='remaining'||prefs.clockMode==='elapsed')timerClockMode=prefs.clockMode;
+  }
+}catch{}
+
+function saveTimerPrefs(){
+  try{localStorage.setItem(TIMER_PREFS_KEY,JSON.stringify({alarmEnabled:timerAlarmEnabled,clockMode:timerClockMode}));}catch{}
+}
+
+function unlockTimerAudio(){
+  try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return null;
+    audio ||= new AudioContextClass();
+    if(audio.state==='suspended')audio.resume().catch(()=>{});
+    return audio;
+  }catch{return null;}
+}
+
+function playTimerChimeNotes(notes,masterGain=0.92,cleanupMs=2500){
+  const ctx=unlockTimerAudio();
+  if(!ctx)return;
+  const play=()=>{
+    try{
+      if(ctx.state!=='running')return;
+      const now=ctx.currentTime+0.02;
+      const master=ctx.createGain();
+      master.gain.value=masterGain;
+      const limiter=typeof createLoudLimiter==='function'?createLoudLimiter(ctx):null;
+      if(limiter)master.connect(limiter).connect(ctx.destination);
+      else master.connect(ctx.destination);
+      for(const [freq,offset,dur] of notes){
+        const start=now+offset;
+        const osc1=ctx.createOscillator(), osc2=ctx.createOscillator(), gain=ctx.createGain(), h2=ctx.createGain();
+        osc1.type='triangle';
+        osc1.frequency.setValueAtTime(freq,start);
+        osc2.type='sine';
+        osc2.frequency.setValueAtTime(freq*2,start);
+        h2.gain.setValueAtTime(0.28,start);
+        gain.gain.setValueAtTime(0.0001,start);
+        gain.gain.exponentialRampToValueAtTime(0.55,start+0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+        osc1.connect(gain);
+        osc2.connect(h2).connect(gain);
+        gain.connect(master);
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start+dur+0.03);
+        osc2.stop(start+dur+0.03);
+        osc1.onended=()=>{try{osc1.disconnect();osc2.disconnect();h2.disconnect();gain.disconnect();}catch{}};
+      }
+      setTimeout(()=>{try{master.disconnect();limiter?.disconnect();}catch{}},cleanupMs);
+    }catch{}
+  };
+  if(ctx.state==='running')play();
+  else ctx.resume().then(play).catch(()=>{});
+}
+
+function playTimerDoneChime(force=false){
+  if(!force&&!timerAlarmEnabled)return;
+  playTimerChimeNotes([
+    [523.25,0.00,0.42],[659.25,0.16,0.42],[783.99,0.32,0.58],
+    [523.25,0.92,0.42],[659.25,1.08,0.42],[1046.50,1.24,0.82]
+  ],0.92,2500);
+}
+
+function playTimerPing(){
+  playTimerChimeNotes([[783.99,0.00,0.34]],0.55,600);
+}
+
+async function syncPracticeWakeLock(){
+  if(!('wakeLock' in navigator)||!navigator.wakeLock?.request)return;
+  if(running&&!document.hidden){
+    if(practiceWakeLock)return;
+    try{
+      practiceWakeLock=await navigator.wakeLock.request('screen');
+      practiceWakeLock.addEventListener('release',()=>{practiceWakeLock=null;},{once:true});
+    }catch{practiceWakeLock=null;}
+  }else if(practiceWakeLock){
+    const lock=practiceWakeLock;
+    practiceWakeLock=null;
+    try{await lock.release();}catch{}
+  }
+}
+
+function toggleTimerAlarm(){
+  timerAlarmEnabled=!timerAlarmEnabled;
+  saveTimerPrefs();
+  if(timerAlarmEnabled)playTimerPing();
+  document.querySelectorAll('[data-a="toggle-timer-alarm"]').forEach(btn=>{
+    btn.textContent=timerAlarmEnabled?'🔔 提示音':'🔕 靜音';
+    btn.setAttribute('aria-pressed',String(timerAlarmEnabled));
+    btn.title=timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）';
+  });
+}
+
+function activeTargetMinutes(){
+  if(timedPractice)return timedPracticeBlock()?.minutes||0;
+  return Math.max(0,Math.round(Number(freePracticeDraft?.targetMinutes)||0));
+}
+
+function toggleClockMode(){
+  if(!activeTargetMinutes())return;
+  timerClockMode=timerClockMode==='remaining'?'elapsed':'remaining';
+  saveTimerPrefs();
+  tick();
+}
+
+function syncTargetAdjustControls(){
+  const target=activeTargetMinutes();
+  const minMin=timedPractice?1:0;
+  const label=$('#clock-target-label');
+  if(label)label.textContent=target?'目標 '+formatPlanMinutes(target,true):'目標時間';
+  document.querySelectorAll('[data-a^="adjust-target:"]').forEach(btn=>{
+    const delta=Number(btn.dataset.a.split(':')[1]);
+    btn.disabled=delta<0?target<=minMin:target>=maxPracticePlanMinutes;
+  });
+}
+
+function setActiveTargetMinutes(targetMinutes){
+  const minMin=timedPractice?1:0;
+  const clamped=Math.min(maxPracticePlanMinutes,Math.max(minMin,Math.round(Number(targetMinutes)||0)));
+  if(timedPractice){
+    const block=timedPracticeBlock();
+    if(!block)return;
+    block.minutes=clamped;
+    block.draft||=createEmptySegmentDraft(d.tasks[block.goal]?.bpm||60);
+    if(secs()<clamped*60){
+      block.draft.reminderDismissed=false;
+      block.draft.alarmPlayed=false;
+      $('#timed-plan-alert')?.remove();
+    }
+    const info=$('.timed-plan-head-info span');
+    if(info){
+      const total=timedPractice.blocks.length, idx=timedPractice.index;
+      info.textContent='第 '+(idx+1)+' / '+total+' 段 · 預計 '+formatPlanMinutes(block.minutes)+(block.draft?.saved?' · 已儲存':'');
+    }
+  }else{
+    freePracticeDraft||=createEmptySegmentDraft(bpm||60);
+    freePracticeDraft.targetMinutes=clamped;
+    if(!clamped||secs()<clamped*60){
+      freePracticeDraft.reminderDismissed=false;
+      freePracticeDraft.alarmPlayed=false;
+      $('#timed-plan-alert')?.remove();
+    }
+  }
+  saveLivePracticeSession();
+  tick();
+  syncTargetAdjustControls();
+}
+
+function adjustPracticeTarget(deltaMinutes){
+  const cur=activeTargetMinutes();
+  const minMin=timedPractice?1:0;
+  const next=Math.min(maxPracticePlanMinutes,Math.max(minMin,cur+deltaMinutes));
+  if(next===cur)return;
+  setActiveTargetMinutes(next);
+}
+
+function extendTimedBlock(extraMinutes=5){
+  const curTarget=activeTargetMinutes();
+  if(!curTarget)return;
+  const currentElapsedMins=Math.floor(secs()/60);
+  const baseMinutes=Math.max(curTarget,currentElapsedMins);
+  const nextMinutes=Math.min(maxPracticePlanMinutes,baseMinutes+extraMinutes);
+  if(nextMinutes<=curTarget)return;
+  setActiveTargetMinutes(nextMinutes);
+}
+
+function openEditTargetDialog(){
+  const curTotal=activeTargetMinutes();
+  const initialTotal=curTotal>0?curTotal:15;
+  const curHrs=Math.floor(initialTotal/60);
+  const curMins=initialTotal%60;
+  const isTimed=Boolean(timedPractice);
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor';
+  dialog.setAttribute('aria-labelledby','edit-timer-title');
+  dialog.innerHTML=`<form><div class="row"><h2 id="edit-timer-title">自訂目標時間</h2><button type="button" data-close>取消</button></div>
+    <p><small>${isTimed?'調整這一段的目標練習時間（不會改變目前已累計的計時）。':'設定這一段的目標練習時間，時間到時會播放提示音並提醒；設為 0 小時 0 分可取消目標。'}</small></p>
+    <div class="plan-duration-grid">
+      <div><label for="edit-timer-hr">小時</label><input id="edit-timer-hr" type="number" inputmode="numeric" min="0" max="24" step="1" value="${curHrs}"></div>
+      <div><label for="edit-timer-min">分鐘</label><input id="edit-timer-min" type="number" inputmode="numeric" min="0" max="${maxPracticePlanMinutes}" step="1" value="${curMins}"></div>
+    </div>
+    <p data-error role="status"></p>
+    <div class="row">${!isTimed&&curTotal>0?'<button type="button" class="plan-btn-ghost" data-clear-target>取消目標</button>':'<span></span>'}<button type="submit" class="primary">套用目標</button></div></form>`;
+  const form=dialog.querySelector('form');
+  form.querySelector('[data-close]').onclick=()=>dialog.close();
+  const clearBtn=form.querySelector('[data-clear-target]');
+  if(clearBtn)clearBtn.onclick=()=>{
+    dialog.close();
+    setActiveTargetMinutes(0);
+    if($('#practice-piece-status'))$('#practice-piece-status').textContent='已取消目標時間。';
+  };
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const totalMin=parseDurationInputs(form.querySelector('#edit-timer-hr').value,form.querySelector('#edit-timer-min').value);
+    const err=form.querySelector('[data-error]');
+    const minValid=isTimed?1:0;
+    if(!Number.isInteger(totalMin)||totalMin<minValid||totalMin>maxPracticePlanMinutes){
+      err.textContent=isTimed?'請輸入有效目標時間（至少 1 分鐘，最多 24 小時）。':'請輸入有效目標時間（0 分鐘至 24 小時）。';
+      return;
+    }
+    dialog.close();
+    setActiveTargetMinutes(totalMin);
+    if($('#practice-piece-status'))$('#practice-piece-status').textContent=totalMin>0?'已將目標時間調整為 '+formatPlanMinutes(totalMin)+'。':'已取消目標時間。';
+  };
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+  const focusInput=form.querySelector(curHrs>0?'#edit-timer-hr':'#edit-timer-min');
+  if(focusInput){focusInput.focus();focusInput.select();}
+}
+
+function openSwitchPieceDialog(targetLabel,onReassign){
+  const currentName=practicePiece().name;
+  const currentSec=secs();
+  const dialog=document.createElement('dialog');
+  dialog.className='cal-editor';
+  dialog.setAttribute('aria-labelledby','switch-piece-title');
+  dialog.innerHTML=`<div><div class="row"><h2 id="switch-piece-title">切換練習曲目</h2><button type="button" data-close>取消</button></div>
+    <p>目前「<strong>${esc(currentName)}</strong>」還有${currentSec?'計時（'+practiceDuration(currentSec)+'）與':''}未儲存的草稿。要把目前的計時與草稿改歸屬到「<strong>${esc(targetLabel)}</strong>」嗎？</p>
+    <div class="buddy-buttons">
+      <button type="button" data-return>回到原本曲目</button>
+      <button type="button" class="primary" data-reassign>改歸屬到此曲</button>
+    </div></div>`;
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.querySelector('[data-return]').onclick=()=>{
+    dialog.close();
+    page=2;toolsTab='session';render();$('#clock')?.focus();
+  };
+  dialog.querySelector('[data-reassign]').onclick=()=>{
+    dialog.close();
+    onReassign();
+  };
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function syncDiscardDraftButton(){
+  const btn=$('#discard-draft-btn');
+  if(btn)btn.hidden=Boolean(timedPractice)||!hasPracticeDraft();
+}
+
+function discardPracticeDraft(){
+  if(timedPractice)return;
+  if(!confirm('確定要清空目前的計時、分段與心得草稿嗎？（不會影響已儲存的練習紀錄）'))return;
+  running=false;
+  started=0;
+  elapsed=0;
+  stop();
+  resetPracticeLaps();
+  clearMetronomeUse();
+  freePracticeDraft=createEmptySegmentDraft(bpm||60);
+  liveSessionPieceSnapshot=null;
+  floatingTimerDismissed=false;
+  clearLivePracticeSession();
+  restoreJournalFormFromDraft(freePracticeDraft);
+  const bodyDetails=$('#journal-body-details');
+  if(bodyDetails)bodyDetails.open=false;
+  const nextDetails=$('#journal-next-details');
+  if(nextDetails)nextDetails.open=false;
+  const manualDetails=$('#journal-manual-details');
+  if(manualDetails)manualDetails.open=false;
+  const methodsDetails=$('#lap-methods-details');
+  if(methodsDetails)methodsDetails.open=false;
+  document.querySelectorAll('[data-a="timer"]').forEach(button=>{
+    if(button.classList.contains('floating-timer-toggle'))button.textContent='繼續';
+    else button.textContent=button.classList.contains('mini-timer-toggle')?'開始':'開始計時';
+  });
+  window.practiceBuddies?.timerChanged(false);
+  void syncPracticeWakeLock();
+  tick();
+  syncDiscardDraftButton();
+  syncTargetAdjustControls();
+  if($('#practice-piece-status'))$('#practice-piece-status').textContent='已清空目前的練習草稿。';
+}
+
+function snapshotPracticeItem(item){
+  if(!item||typeof item!=='object')return null;
+  const name=String(item.name||'').trim();
+  if(!name)return null;
+  return {
+    name,
+    instrument:String(item.instrument||'').trim(),
+    composer:String(item.composer||'').trim(),
+    pieceId:String(item.pieceId||'').trim(),
+    id:String(item.id||'').trim()
+  };
+}
+
+function activePracticeDraft(){
+  if(timedPractice){
+    const block=timedPracticeBlock();
+    if(block){
+      block.draft||=createEmptySegmentDraft(d.tasks[block.goal]?.bpm||60);
+      return block.draft;
+    }
+  }
+  freePracticeDraft||=createEmptySegmentDraft(bpm||60);
+  return freePracticeDraft;
+}
+
+function hasActiveLiveSession(){
+  if(timedPractice||activeTargetMinutes()>0||running||secs()>0||practiceLaps.length>0||hasLapFields(lapDraft,lapFields))return true;
+  if($('#improve')){
+    return Boolean(
+      ['minutes','improve','reflection','resume-page','resume-measure','resume-end','resume-note','body-note'].some(id=>V(id).trim())||
+      document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked')
+    );
+  }
+  return draftHasJournalText(freePracticeDraft);
+}
+
+function clearLivePracticeSession(){
+  clearTimeout(liveSessionSaveTimer);
+  liveSessionSaveTimer=null;
+  try{localStorage.removeItem(LIVE_SESSION_KEY);}catch{}
+  if(page===2)syncDiscardDraftButton();
+}
+
+function scheduleLiveSessionSave(delay=250){
+  clearTimeout(liveSessionSaveTimer);
+  liveSessionSaveTimer=setTimeout(()=>{
+    liveSessionSaveTimer=null;
+    saveLivePracticeSession();
+  },delay);
+}
+
+function flushLivePracticeSession(){
+  clearTimeout(liveSessionSaveTimer);
+  liveSessionSaveTimer=null;
+  saveLivePracticeSession();
+}
+
+function serializeDraftForStorage(dr){
+  const base=createEmptySegmentDraft(dr?.bpm||60);
+  const src=dr||{};
+  return {
+    ...base,
+    ...src,
+    laps:Array.isArray(src.laps)?src.laps:[],
+    lapDraft:src.lapDraft&&typeof src.lapDraft==='object'?{...src.lapDraft}:{},
+    bodyParts:Array.isArray(src.bodyParts)?src.bodyParts:[],
+    bodyFeelings:Array.isArray(src.bodyFeelings)?src.bodyFeelings:[],
+    metronome:{
+      modes:Array.isArray(src.metronome?.modes)?src.metronome.modes:[],
+      min:Number.isFinite(src.metronome?.min)?src.metronome.min:null,
+      max:Number.isFinite(src.metronome?.max)?src.metronome.max:0
+    }
+  };
+}
+
+function hydrateDraftFromStorage(raw){
+  const base=createEmptySegmentDraft(raw?.bpm||60);
+  if(!raw||typeof raw!=='object')return base;
+  const modes=Array.isArray(raw.metronome?.modes)?raw.metronome.modes.filter(m=>typeof m==='string'):[];
+  const rawMin=raw.metronome?.min;
+  return {
+    ...base,
+    ...raw,
+    elapsed:Math.max(0,Number(raw.elapsed)||0),
+    targetMinutes:Math.min(maxPracticePlanMinutes,Math.max(0,Math.round(Number(raw.targetMinutes)||0))),
+    laps:Array.isArray(raw.laps)?raw.laps:[],
+    lapStartedAt:Math.max(0,Number(raw.lapStartedAt)||0),
+    lapDraft:raw.lapDraft&&typeof raw.lapDraft==='object'?{...raw.lapDraft}:{},
+    bodyParts:Array.isArray(raw.bodyParts)?raw.bodyParts:[],
+    bodyFeelings:Array.isArray(raw.bodyFeelings)?raw.bodyFeelings:[],
+    metronome:{
+      modes,
+      min:Number.isFinite(rawMin)?rawMin:Infinity,
+      max:Number.isFinite(raw.metronome?.max)?raw.metronome.max:0
+    }
+  };
+}
+
+function saveLivePracticeSession(){
+  if($('#improve')&&!skipNextPracticeCapture)captureJournalFormIntoDraft(activePracticeDraft());
+  if(!hasActiveLiveSession()){
+    clearLivePracticeSession();
+    return;
+  }
+  const piece=practicePiece();
+  if(!timedPractice){
+    liveSessionPieceSnapshot=piece?.name&&piece.name!=='自由練習'?snapshotPracticeItem(piece):null;
+  }
+  const liveElapsedTotal=Math.max(0,elapsed+(running?Math.max(0,(Date.now()-started)/1000):0));
+  if(timedPractice){
+    const cur=timedPracticeBlock();
+    if(cur){
+      cur.draft||=createEmptySegmentDraft(d.tasks[cur.goal]?.bpm||60);
+      cur.draft.elapsed=liveElapsedTotal;
+      cur.draft.laps=practiceLaps.slice();
+      cur.draft.lapStartedAt=lapStartedAt;
+      cur.draft.lapDraft={...lapDraft};
+      cur.draft.metronome={modes:[...metronomeUse.modes],min:metronomeUse.min,max:metronomeUse.max};
+      cur.draft.bpm=bpm;
+    }
+  }else{
+    freePracticeDraft||=createEmptySegmentDraft(bpm||60);
+    freePracticeDraft.elapsed=liveElapsedTotal;
+    freePracticeDraft.laps=practiceLaps.slice();
+    freePracticeDraft.lapStartedAt=lapStartedAt;
+    freePracticeDraft.lapDraft={...lapDraft};
+    freePracticeDraft.metronome={modes:[...metronomeUse.modes],min:metronomeUse.min,max:metronomeUse.max};
+    freePracticeDraft.bpm=bpm;
+  }
+  const payload={
+    v:1,
+    savedAt:Date.now(),
+    running:Boolean(running),
+    started:running?started:0,
+    elapsed:Math.max(0,Number(elapsed)||0),
+    selected,
+    selectedPiece,
+    detachedPracticeItem:detachedPracticeItem?snapshotPracticeItem(detachedPracticeItem):null,
+    pieceSnapshot:liveSessionPieceSnapshot,
+    bpm,
+    toolsTab,
+    practiceLaps:practiceLaps.slice(),
+    lapStartedAt:Math.max(0,Number(lapStartedAt)||0),
+    lapDraft:{...lapDraft},
+    metronomeUse:{
+      modes:[...metronomeUse.modes],
+      min:Number.isFinite(metronomeUse.min)?metronomeUse.min:null,
+      max:Number.isFinite(metronomeUse.max)?metronomeUse.max:0
+    },
+    freeDraft:serializeDraftForStorage(freePracticeDraft),
+    timedPractice:timedPractice?{
+      index:timedPractice.index,
+      blocks:timedPractice.blocks.map(b=>({
+        key:b.key,
+        name:b.name||'',
+        minutes:b.minutes,
+        piece:b.piece,
+        goal:b.goal,
+        item:snapshotPracticeItem(b.item)||{name:'自由練習',instrument:'',composer:'',pieceId:'',id:''},
+        draft:serializeDraftForStorage(b.draft)
+      }))
+    }:null
+  };
+  try{localStorage.setItem(LIVE_SESSION_KEY,JSON.stringify(payload));}catch{}
+  if(page===2)syncDiscardDraftButton();
+}
+
+function captureActivePracticeState(stopClock=false){
+  if(timedPractice){
+    stashActiveTimedBlock(stopClock);
+    saveLivePracticeSession();
+    return;
+  }
+  freePracticeDraft||=createEmptySegmentDraft(bpm||60);
+  if(stopClock){
+    setPracticeTimer(false);
+    stop();
+  }
+  captureJournalFormIntoDraft(freePracticeDraft);
+  saveLivePracticeSession();
+}
+
+function restoreLivePracticeSession(){
+  let raw=null;
+  try{raw=JSON.parse(localStorage.getItem(LIVE_SESSION_KEY)||'null');}catch{raw=null;}
+  if(!raw||typeof raw!=='object'||raw.v!==1)return;
+  if(raw.timedPractice&&Array.isArray(raw.timedPractice.blocks)&&raw.timedPractice.blocks.length){
+    const blocks=raw.timedPractice.blocks.map(b=>({
+      key:typeof b.key==='string'?b.key:'custom',
+      name:typeof b.name==='string'?b.name:'',
+      minutes:Math.max(1,Math.round(Number(b.minutes)||15)),
+      piece:Number.isInteger(b.piece)?b.piece:-1,
+      goal:Number.isInteger(b.goal)?b.goal:-1,
+      item:snapshotPracticeItem(b.item)||{name:'自由練習',instrument:'',composer:'',pieceId:'',id:''},
+      draft:hydrateDraftFromStorage(b.draft)
+    }));
+    const idx=Math.min(blocks.length-1,Math.max(0,Number.isInteger(raw.timedPractice.index)?raw.timedPractice.index:0));
+    timedPractice={blocks,index:idx};
+    timedPracticeFinished=false;
+  }else{
+    timedPractice=null;
+  }
+  freePracticeDraft=hydrateDraftFromStorage(raw.freeDraft);
+  if(Number.isInteger(raw.selected))selected=raw.selected;
+  if(Number.isInteger(raw.selectedPiece))selectedPiece=raw.selectedPiece;
+  detachedPracticeItem=snapshotPracticeItem(raw.detachedPracticeItem);
+  liveSessionPieceSnapshot=snapshotPracticeItem(raw.pieceSnapshot);
+  if(raw.toolsTab==='audio'||raw.toolsTab==='session')toolsTab=raw.toolsTab;
+  if(Number.isFinite(raw.bpm))bpm=Math.min(220,Math.max(30,Math.round(raw.bpm)));
+  practiceLaps=Array.isArray(raw.practiceLaps)?raw.practiceLaps:[];
+  lapStartedAt=Math.max(0,Number(raw.lapStartedAt)||0);
+  lapDraft=raw.lapDraft&&typeof raw.lapDraft==='object'?{...raw.lapDraft}:{};
+  const mModes=Array.isArray(raw.metronomeUse?.modes)?raw.metronomeUse.modes.filter(m=>typeof m==='string'):[];
+  const mMin=raw.metronomeUse?.min;
+  metronomeUse={modes:new Set(mModes),min:Number.isFinite(mMin)?mMin:Infinity,max:Number.isFinite(raw.metronomeUse?.max)?raw.metronomeUse.max:0};
+  elapsed=Math.max(0,Number(raw.elapsed)||0);
+  if(raw.running&&Number.isFinite(raw.started)&&raw.started>0){
+    running=true;
+    started=raw.started;
+  }else{
+    running=false;
+    started=0;
+  }
+}
+
+window.syncPracticePickOptions=()=>{
+  if(page!==2)return;
+  const picker=$('#pick');
+  if(picker&&!timedPractice){
+    picker.innerHTML=practiceItemOptions();
+    const piece=practicePiece();
+    if(piece?.name&&piece.name!=='自由練習')liveSessionPieceSnapshot=snapshotPracticeItem(piece);
+    if($('#mini-timer-name'))$('#mini-timer-name').textContent=piece.name;
+    if($('#practice-reminders'))$('#practice-reminders').innerHTML=lapReminders();
+  }
+};
+
+function ensureFloatingTimer(){
+  let el=$('#floating-timer');
+  if(el)return el;
+  el=document.createElement('aside');
+  el.id='floating-timer';
+  el.className='floating-timer';
+  el.hidden=true;
+  el.setAttribute('aria-label','練習計時浮動視窗');
+  el.innerHTML='<button type="button" class="floating-timer-main" data-a="floating-open-timer" title="回到練習計時與心得">'+
+    '<span class="floating-timer-dot" aria-hidden="true"></span>'+
+    '<span class="floating-timer-meta"><strong id="floating-timer-name"></strong><small id="floating-timer-sub" hidden></small></span>'+
+    '<output id="floating-timer-clock" aria-live="off">00:00</output></button>'+
+    '<div class="floating-timer-actions">'+
+    '<button type="button" class="floating-timer-toggle" data-a="timer" aria-label="暫停計時">暫停</button>'+
+    '<button type="button" class="floating-timer-close" data-a="floating-timer-hide" aria-label="暫時隱藏計時窗" title="暫時隱藏" hidden>×</button></div>';
+  document.body.append(el);
+  return el;
+}
+
+function syncFloatingTimer(seconds){
+  const el=ensureFloatingTimer();
+  const targetMinutes=activeTargetMinutes();
+  const hasTarget=targetMinutes>0;
+  const show=page!==2&&(running||(!floatingTimerDismissed&&(seconds>0||Boolean(timedPractice))));
+  if(el.hidden===show)el.hidden=!show;
+  document.body.classList.toggle('has-floating-timer',show);
+  if(!show)return;
+  el.classList.toggle('is-running',running);
+  el.classList.toggle('is-paused',!running);
+  const nameEl=$('#floating-timer-name');
+  const pieceName=(practicePiece()?.name||'自由練習').trim();
+  if(nameEl&&nameEl.textContent!==pieceName)nameEl.textContent=pieceName;
+  const clockEl=$('#floating-timer-clock');
+  const subEl=$('#floating-timer-sub');
+  if(hasTarget){
+    const targetSec=targetMinutes*60;
+    const rem=Math.max(0,targetSec-seconds);
+    const overtime=seconds>targetSec?seconds-targetSec:0;
+    const isOver=!rem;
+    const clockText=timerClockMode==='remaining'
+      ?(rem?formatCompactClock(rem):'+'+formatCompactClock(overtime))
+      :formatCompactClock(seconds);
+    if(clockEl&&clockEl.textContent!==clockText)clockEl.textContent=clockText;
+    if(clockEl)clockEl.classList.toggle('is-overtime',isOver);
+    if(subEl){
+      const primarySub=timerClockMode==='remaining'
+        ?(isOver?'已超時 · 已練 '+formatCompactClock(seconds):'已練 '+formatCompactClock(seconds))
+        :(rem?'剩餘 '+formatCompactClock(rem):(overtime?'已超時 +'+formatCompactClock(overtime):'時間到'));
+      const subText=running?primarySub:primarySub+' · 已暫停';
+      if(subEl.textContent!==subText)subEl.textContent=subText;
+      subEl.classList.toggle('is-overtime',isOver);
+      subEl.hidden=false;
+    }
+  }else{
+    const clockText=formatCompactClock(seconds);
+    if(clockEl&&clockEl.textContent!==clockText)clockEl.textContent=clockText;
+    if(clockEl)clockEl.classList.remove('is-overtime');
+    if(subEl){
+      if(!running){
+        if(subEl.textContent!=='已暫停')subEl.textContent='已暫停';
+        subEl.classList.remove('is-overtime');
+        subEl.hidden=false;
+      }else{
+        subEl.hidden=true;
+      }
+    }
+  }
+  const toggleBtn=el.querySelector('.floating-timer-toggle');
+  if(toggleBtn){
+    const label=running?'暫停':'繼續';
+    if(toggleBtn.textContent!==label){
+      toggleBtn.textContent=label;
+      toggleBtn.setAttribute('aria-label',running?'暫停計時':'繼續計時');
+    }
+  }
+  const closeBtn=el.querySelector('.floating-timer-close');
+  if(closeBtn)closeBtn.hidden=running;
 }
 
 function stashActiveTimedBlock(stopClock=false){
@@ -1664,6 +2528,7 @@ function stashActiveTimedBlock(stopClock=false){
 
 function loadTimedBlock(index,autoStart=false){
   if(!timedPractice||index<0||index>=timedPractice.blocks.length)return;
+  skipNextPracticeCapture=true;
   timedPractice.index=index;
   const block=timedPracticeBlock();
   block.draft||=createEmptySegmentDraft(d.tasks[block.goal]?.bpm||60);
@@ -1679,6 +2544,7 @@ function loadTimedBlock(index,autoStart=false){
   selectedPiece=block.piece;
   setSingleTempo(block.draft.bpm||d.tasks[selected]?.bpm||60);
   if(autoStart)setPracticeTimer(true);
+  else saveLivePracticeSession();
   window.practiceBuddies?.practiceTargetChanged();
 }
 
@@ -1692,7 +2558,7 @@ function timedBlockHasActivity(block,index){
   if(timedPractice&&index===timedPractice.index){
     if(secs()>0||practiceLaps.length>0||hasLapFields(lapDraft,lapFields))return true;
     if($('#improve')){
-      return Boolean(['minutes','improve','reflection','resume-page','resume-measure','resume-note','body-note'].some(id=>V(id).trim())||
+      return Boolean(['minutes','improve','reflection','resume-page','resume-measure','resume-end','resume-note','body-note'].some(id=>V(id).trim())||
         document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked'));
     }
     return draftHasJournalText(block.draft);
@@ -1730,7 +2596,7 @@ function nextUnsavedTimedIndex(fromIndex){
   return -1;
 }
 
-function switchTimedBlock(targetIndex,autoStart=false){
+function switchTimedBlock(targetIndex,autoStart=true){
   if(!timedPractice||targetIndex<0||targetIndex>=timedPractice.blocks.length||targetIndex===timedPractice.index)return;
   stashActiveTimedBlock(true);
   loadTimedBlock(targetIndex,autoStart);
@@ -1774,8 +2640,10 @@ function openCustomPlanBlockDialog(){
   dialog.innerHTML=`<form><div class="row"><h2 id="custom-plan-title">新增自訂練習段</h2><button type="button" data-close>取消</button></div>
     <label for="custom-block-name">項目名稱</label>
     <input id="custom-block-name" maxlength="200" placeholder="例如 音階暖手、第二樂章慢練" required autofocus>
-    <label for="custom-block-min">練習分鐘</label>
-    <input id="custom-block-min" type="number" min="1" max="${maxPracticePlanMinutes}" step="1" value="15" required>
+    <div class="plan-duration-grid">
+      <div><label for="custom-block-hr">小時</label><input id="custom-block-hr" type="number" inputmode="numeric" min="0" max="24" step="1" value="0"></div>
+      <div><label for="custom-block-min">分鐘</label><input id="custom-block-min" type="number" inputmode="numeric" min="0" max="${maxPracticePlanMinutes}" step="1" value="15"></div>
+    </div>
     <p data-error role="status"></p>
     <div class="row"><span></span><button type="submit" class="primary">加入今日課表</button></div></form>`;
   const form=dialog.querySelector('form');
@@ -1783,14 +2651,14 @@ function openCustomPlanBlockDialog(){
   form.onsubmit=event=>{
     event.preventDefault();
     const name=form.querySelector('#custom-block-name').value.trim();
-    const minutes=form.querySelector('#custom-block-min').valueAsNumber;
+    const minutes=parseDurationInputs(form.querySelector('#custom-block-hr').value,form.querySelector('#custom-block-min').value);
     const err=form.querySelector('[data-error]');
     if(!name){err.textContent='請輸入項目名稱。';return;}
-    if(!Number.isInteger(minutes)||minutes<1||minutes>maxPracticePlanMinutes){err.textContent='請輸入有效分鐘數。';return;}
+    if(!Number.isInteger(minutes)||minutes<1||minutes>maxPracticePlanMinutes){err.textContent='請輸入有效練習時間（至少 1 分鐘，最多 24 小時）。';return;}
     const blocks=savedPlanBlocks();
-    if(blocks.reduce((sum,b)=>sum+b.minutes,0)+minutes>maxPracticePlanMinutes){err.textContent='課表合計最多 1,440 分鐘。';return;}
+    if(blocks.reduce((sum,b)=>sum+b.minutes,0)+minutes>maxPracticePlanMinutes){err.textContent='課表合計最多 24 小時（1,440 分鐘）。';return;}
     dialog.close();
-    savePlanBlocks([...blocks,{key:'custom',name,minutes}],'已加入「'+name+'」（'+minutes+' 分鐘）。');
+    savePlanBlocks([...blocks,{key:'custom',name,minutes}],'已加入「'+name+'」（'+formatPlanMinutes(minutes)+'）。');
   };
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
@@ -1806,19 +2674,21 @@ function openDistributePlanDialog(){
   dialog.setAttribute('aria-labelledby','distribute-plan-title');
   dialog.innerHTML=`<form><div class="row"><h2 id="distribute-plan-title">平均分配練習時間</h2><button type="button" data-close>取消</button></div>
     <p><small>將總時間平均分配給目前的 ${blocks.length} 個練習段。</small></p>
-    <label for="distribute-total">總分鐘</label>
-    <input id="distribute-total" type="number" min="${blocks.length}" max="${maxPracticePlanMinutes}" step="1" value="${currentTotal}" required autofocus>
+    <div class="plan-duration-grid">
+      <div><label for="distribute-hr">總小時</label><input id="distribute-hr" type="number" inputmode="numeric" min="0" max="24" step="1" value="${Math.floor(currentTotal/60)}" autofocus></div>
+      <div><label for="distribute-min">分鐘</label><input id="distribute-min" type="number" inputmode="numeric" min="0" max="${maxPracticePlanMinutes}" step="1" value="${currentTotal%60}"></div>
+    </div>
     <p data-error role="status"></p>
     <div class="row"><span></span><button type="submit" class="primary">套用分配</button></div></form>`;
   const form=dialog.querySelector('form');
   form.querySelector('[data-close]').onclick=()=>dialog.close();
   form.onsubmit=event=>{
     event.preventDefault();
-    const total=form.querySelector('#distribute-total').valueAsNumber;
+    const total=parseDurationInputs(form.querySelector('#distribute-hr').value,form.querySelector('#distribute-min').value);
     const allocation=distributePracticeMinutes(total,blocks.length);
-    if(!allocation){form.querySelector('[data-error]').textContent='總分鐘須至少等於分段數（'+blocks.length+'），且最多 1,440 分鐘。';return;}
+    if(!allocation){form.querySelector('[data-error]').textContent='總時間須至少 '+formatPlanMinutes(blocks.length)+'（每段至少 1 分鐘），且最多 24 小時。';return;}
     dialog.close();
-    savePlanBlocks(blocks.map((block,i)=>({...block,minutes:allocation[i]})),'已將 '+total+' 分鐘平均分配給 '+blocks.length+' 個練習段。');
+    savePlanBlocks(blocks.map((block,i)=>({...block,minutes:allocation[i]})),'已將 '+formatPlanMinutes(total)+' 平均分配給 '+blocks.length+' 個練習段。');
   };
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
@@ -1835,14 +2705,14 @@ function openPlanPresetsDialog(){
     const total=current.reduce((sum,b)=>sum+b.minutes,0);
     dialog.innerHTML=`<div><div class="row"><h2 id="plan-presets-title">課表範本</h2><button type="button" data-close>關閉</button></div>
       ${current.length?`<form id="preset-save-form" class="plan-preset-save">
-        <label for="plan-preset-name">將目前課表（${current.length} 段 · ${total} 分鐘）存成範本</label>
+        <label for="plan-preset-name">將目前課表（${current.length} 段 · 共 ${formatPlanMinutes(total)}）存成範本</label>
         <div class="classroom-row"><input id="plan-preset-name" maxlength="60" placeholder="例如 平日 30 分鐘、週末完整練" required>
         <button type="submit" class="primary">儲存範本</button></div></form>`:'<p><small>先在今日課表排入至少一個段落，就能存成常用範本。</small></p>'}
       <p data-status role="status"></p>
       <div class="plan-preset-list">${presets.length?presets.map((preset,idx)=>{
         const valid=(preset.blocks||[]).map(resolvePlanBlock).filter(Boolean);
         const mins=valid.reduce((sum,r)=>sum+r.block.minutes,0);
-        return `<div class="row plan-preset-row"><div><strong>${esc(preset.name)}</strong><small>${valid.length} 段 · 共 ${mins} 分鐘</small></div>
+        return `<div class="row plan-preset-row"><div><strong>${esc(preset.name)}</strong><small>${valid.length} 段 · 共 ${formatPlanMinutes(mins)}</small></div>
           <div class="goal-actions"><button type="button" class="primary" data-apply-preset="${idx}" ${valid.length?'':'disabled'}>套用</button>
           <button type="button" class="plan-btn-ghost plan-btn-danger" data-delete-preset="${idx}">刪除</button></div></div>`;
       }).join(''):'<p class="plan-empty">尚未儲存任何課表範本。</p>'}</div></div>`;
@@ -1895,7 +2765,7 @@ function todayPlanCard(){
         <div class="plan-title-group"><h2>今日練習課表</h2><span class="plan-running-pill">進行中 · 第 ${timedPractice.index+1}/${timedPractice.blocks.length} 段</span></div>
         <div class="goal-actions"><button type="button" class="primary" data-a="resume-timed-plan">回到時間計畫</button><button type="button" class="plan-btn-ghost" data-a="end-timed-plan">結束計畫</button></div>
       </div>
-      ${block?`<p class="plan-running-now">目前曲目：<strong>${esc(block.item.name)}</strong>（預計 ${block.minutes} 分鐘${stagedCount?' · 已暫存 '+stagedCount+' 段未儲存':''}）</p>`:''}
+      ${block?`<p class="plan-running-now">目前曲目：<strong>${esc(block.item.name)}</strong>（預計 ${formatPlanMinutes(block.minutes)}${stagedCount?' · 已暫存 '+stagedCount+' 段未儲存':''}）</p>`:''}
     </section>`;
   }
   const resolved=(d.timedPracticePlan||[]).map(resolvePlanBlock).filter(Boolean);
@@ -1910,8 +2780,8 @@ function todayPlanCard(){
     ${state.items.length?`<div id="plan-timeline-bar" class="plan-timeline-bar" aria-hidden="true">${planTimelineSegments(state.items)}</div>
       <ol class="today-plan-list">${state.items.map((entry,index)=>`<li class="today-plan-row${entry.doneToday?' is-done-today':''}">
         <input type="checkbox" class="plan-daily-check" data-plan-check="${index}" ${entry.doneToday?'checked':''} aria-label="標記「${esc(entry.title)}」今日已練" title="${entry.autoDone?'已依今日練習紀錄達標，點擊可手動切換':'標記今天已練（隔天自動重置）'}">
-        <div class="plan-step-info"><div class="plan-item-title"><strong>${esc(entry.title)}</strong>${entry.loggedMinutes?`<span class="plan-logged-tag">今日已練 ${entry.loggedMinutes} 分</span>`:''}</div>${entry.meta?`<small>${esc(entry.meta)}</small>`:''}</div>
-        <label class="plan-step-min"><input type="number" data-plan-min="${index}" min="1" max="${maxPracticePlanMinutes}" step="1" value="${entry.block.minutes}" aria-label="${esc(entry.title)}練習分鐘"><span>分</span></label>
+        <div class="plan-step-info"><div class="plan-item-title"><strong>${esc(entry.title)}</strong>${entry.loggedMinutes?`<span class="plan-logged-tag">今日已練 ${formatPlanMinutes(entry.loggedMinutes,true)}</span>`:''}</div>${entry.meta?`<small>${esc(entry.meta)}</small>`:''}</div>
+        <div class="plan-step-min" data-plan-duration="${index}" role="group" aria-label="${esc(entry.title)}練習時間"><input type="number" inputmode="numeric" data-plan-hr="${index}" min="0" max="24" step="1" value="${Math.floor(entry.block.minutes/60)}" aria-label="${esc(entry.title)}練習小時"><span>小時</span><input type="number" inputmode="numeric" data-plan-min="${index}" min="0" max="${maxPracticePlanMinutes}" step="1" value="${entry.block.minutes%60}" aria-label="${esc(entry.title)}練習分鐘"><span>分</span></div>
         <div class="plan-step-ops">
           <button type="button" data-a="plan-move-up:${index}" aria-label="上移 ${esc(entry.title)}" ${index===0?'disabled':''}>↑</button>
           <button type="button" data-a="plan-move-down:${index}" aria-label="下移 ${esc(entry.title)}" ${index===state.items.length-1?'disabled':''}>↓</button>
@@ -2002,7 +2872,7 @@ function openTimedPractice(){
   };
   function showTotal(){
     const minutes=readBlocks().reduce((sum,block)=>sum+(block.minutes||0),0);
-    status.textContent=list.children.length?'目前分配 '+minutes+' 分鐘':'尚未排入練習項目。';
+    status.textContent=list.children.length?'目前分配 '+formatPlanMinutes(minutes):'尚未排入練習項目。';
     form.querySelector('[value="start"]').disabled=!list.children.length;
   }
   const initial=d.timedPracticePlan?saved:(options.length?[{key:options[0].key,minutes:60}]:[]);
@@ -2079,11 +2949,12 @@ function timedPracticePanel(){
         (i+1)+'. '+esc(item.item.name)+suffix+'</button>';
     }).join('')+'</div>':'';
   return '<div class="timed-plan-panel"><div class="timed-plan-status"><div class="timed-plan-head-info"><strong>'+esc(block.item.name)+'</strong>'+
-    '<span>第 '+(idx+1)+' / '+total+' 段 · 預計 '+block.minutes+' 分鐘'+(block.draft?.saved?' · 已儲存':'')+'</span></div>'+
+    '<span>第 '+(idx+1)+' / '+total+' 段 · 預計 '+formatPlanMinutes(block.minutes)+(block.draft?.saved?' · 已儲存':'')+'</span></div>'+
     '<output id="timed-plan-remaining" aria-label="本段剩餘時間"></output></div>'+stepsHtml+
     '<div class="timed-plan-controls">'+
       (total>1?'<button type="button" data-a="timed-plan-prev"'+(idx===0?' disabled':'')+'>← 上一段</button>'+
         '<button type="button" data-a="timed-plan-next"'+(idx===total-1?' disabled':'')+'>下一段 →</button>':'')+
+      '<button type="button" class="plan-btn-ghost timed-alarm-btn" data-a="toggle-timer-alarm" aria-pressed="'+timerAlarmEnabled+'" title="'+(timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）')+'">'+(timerAlarmEnabled?'🔔 提示音':'🔕 靜音')+'</button>'+
       '<button type="button" class="plan-btn-ghost plan-btn-danger timed-plan-end" data-a="end-timed-plan">結束計畫</button></div></div>';
 }
 
@@ -2097,12 +2968,16 @@ function setToolsTab(nextTab){
   aTab.setAttribute('aria-selected',String(!isSession));
   sPanel.hidden=!isSession;
   aPanel.hidden=isSession;
+  if(hasActiveLiveSession())scheduleLiveSessionSave();
 }
 
 function toolsPage(){
   const isSession=toolsTab!=='audio';
   const pieceName=practicePiece().name;
   const playing=Boolean(metro||singleStarting);
+  const targetMin=activeTargetMinutes();
+  const hasTarget=targetMin>0;
+  const minTarget=timedPractice?1:0;
   return `<h1>練習工具</h1>
     <div class="tools-tabs" role="tablist" aria-label="練習工具分頁">
       <button type="button" role="tab" id="tools-tab-session" aria-controls="tools-panel-session" aria-selected="${isSession}" data-a="tools-tab:session">計時與心得</button>
@@ -2123,22 +2998,64 @@ function toolsPage(){
         <select id="pick" ${timedPractice?'disabled':''}>${practiceItemOptions()}</select>
         <p id="practice-piece-status" role="status"></p>
         ${timedPracticePanel()}
-        <div class="clock" id="clock" tabindex="-1"></div>
+        <div class="tools-clock-wrap${hasTarget?' is-timed':''}">
+          <button type="button" class="clock clock-toggle" id="clock" data-a="toggle-clock-mode" ${hasTarget?'':'disabled'} title="${hasTarget?'點擊切換正計時／倒數顯示':''}" aria-label="練習計時器"></button>
+          <div id="clock-progress-wrap" class="clock-progress-wrap" ${hasTarget?'':'hidden'}>
+            <div class="clock-progress-track" aria-hidden="true"><i id="clock-progress-fill"></i></div>
+            <div class="clock-sub-row"><span id="clock-sub-text"></span><div class="clock-sub-actions"><button type="button" class="clock-mode-pill" id="clock-free-alarm" data-a="toggle-timer-alarm" aria-pressed="${timerAlarmEnabled}" title="${timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）'}" ${timedPractice?'hidden':''}>${timerAlarmEnabled?'🔔 提示音':'🔕 靜音'}</button><button type="button" class="clock-mode-pill" id="clock-mode-pill" data-a="toggle-clock-mode"></button></div></div>
+          </div>
+        </div>
         <div class="tools-clock-actions">
           <button type="button" class="primary" data-a="timer">${running?'暫停':'開始計時'}</button>
           <button type="button" data-a="reset">歸零</button>
+          <button type="button" class="plan-btn-ghost plan-btn-danger" id="discard-draft-btn" data-a="discard-practice-draft" ${!timedPractice&&hasPracticeDraft()?'':'hidden'}>清空草稿</button>
+        </div>
+        <div class="tools-clock-adjust" role="group" aria-label="調整目標時間">
+          <span class="clock-adjust-label" id="clock-target-label">${targetMin?'目標 '+formatPlanMinutes(targetMin,true):'目標時間'}</span>
+          <button type="button" data-a="adjust-target:-5" ${targetMin<=minTarget?'disabled':''}>−5 分</button>
+          <button type="button" data-a="adjust-target:-1" ${targetMin<=minTarget?'disabled':''}>−1 分</button>
+          <button type="button" data-a="adjust-target:1" ${targetMin>=maxPracticePlanMinutes?'disabled':''}>＋1 分</button>
+          <button type="button" data-a="adjust-target:5" ${targetMin>=maxPracticePlanMinutes?'disabled':''}>＋5 分</button>
+          <button type="button" data-a="edit-target-dialog">自訂時間</button>
         </div>
       </section>
-      <section class="tools-lap-card"><div id="practice-lap-editor">${practiceLapEditor()}</div></section>
       <section id="practice-journal-section" class="tools-journal-card">
-        <h2>練習心得<small id="practice-journal-piece">${timedPractice?'（'+esc(pieceName)+'）':''}</small></h2>
-        ${F('手動補登總分鐘（留空使用計時，分段保留實際秒數）','minutes','','number')}
-        ${A('今天的進步','improve')}
-        ${A('練習心得與卡關','reflection')}
+        <div class="tools-journal-head">
+          <h2>練習紀錄<small id="practice-journal-piece">${timedPractice?'（'+esc(pieceName)+'）':''}</small></h2>
+          <div class="lap-bar-actions">
+            <span class="lap-live-pill">本段 <output id="lap-clock" aria-label="目前分段時間">${practiceDuration(secs()-lapStartedAt)}</output></span>
+            <button type="button" class="lap-split-btn" data-a="practice-lap" title="記錄目前樂章並切到下一樂章，總計時不中斷">＋ 切到下一樂章</button>
+          </div>
+        </div>
+        <div id="practice-reminders">${lapReminders()}</div>
+        <div id="practice-recorded-laps">${recordedLapsHtml()}</div>
+        <p id="lap-status" role="status"></p>
+        <div class="journal-location journal-pos-row">
+          <label>樂章<input id="lap-movement" data-lap-field="movement" maxlength="120" placeholder="選填，如 第一樂章" value="${esc(lapDraft.movement||'')}"></label>
+          <label>頁碼<input id="lap-page" data-lap-field="page" maxlength="60" placeholder="如 3–4" value="${esc(lapDraft.page||'')}"></label>
+          <label>小節<input id="lap-measures" data-lap-field="measures" maxlength="80" placeholder="如 24–32" value="${esc(lapDraft.measures||'')}"></label>
+        </div>
+        <label for="improve">今天的進步</label>
+        <textarea id="improve" rows="2" placeholder="例如 右手十六分音符較均勻、速度穩在 84"></textarea>
+        <label for="reflection">心得與卡關</label>
+        <textarea id="reflection" rows="2" placeholder="記錄卡關原因、節奏或音色問題…"></textarea>
+        <details id="lap-methods-details" class="journal-body journal-compact-details" ${hasLapFields(lapDraft,lapMethodFields)?'open':''}>
+          <summary>練法筆記（選填：左手／右手／雙手）</summary>
+          <label>左手練法<textarea id="lap-left" rows="2" maxlength="600" data-lap-field="left">${esc(lapDraft.left||'')}</textarea></label>
+          <label>右手練法<textarea id="lap-right" rows="2" maxlength="600" data-lap-field="right">${esc(lapDraft.right||'')}</textarea></label>
+          <label>雙手／其他練法<textarea id="lap-together" rows="2" maxlength="600" data-lap-field="together">${esc(lapDraft.together||'')}</textarea></label>
+        </details>
         ${resumeLocationFields()}
+        <details id="journal-manual-details" class="journal-body journal-compact-details">
+          <summary>手動補登總分鐘（忘記計時再用）</summary>
+          <label for="minutes">補登總分鐘（留空使用計時器時間）</label>
+          <input id="minutes" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 30">
+        </details>
         ${bodyFeelingFields()}
-        <p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'這次已記錄節拍器使用':'播放站內節拍器時會自動記錄'}</p>
-        <div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週好友排行</label><small id="practice-weekly-status" role="status"></small></div>
+        <div class="tools-journal-footer-meta">
+          <p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'這次已記錄節拍器使用':'播放站內節拍器時會自動記錄'}</p>
+          <div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週好友排行</label><small id="practice-weekly-status" role="status"></small></div>
+        </div>
         <div id="practice-save-buttons">${practiceSaveButtons()}</div>
       </section>
     </div>
@@ -2147,7 +3064,7 @@ function toolsPage(){
         <div class="tools-mini-lead">
           <strong id="mini-timer-name">${esc(pieceName)}</strong>
           <output id="mini-timer-clock">${practiceDuration(secs())}</output>
-          <span id="mini-timer-rem" class="tools-mini-rem" ${timedPractice?'':'hidden'}></span>
+          <span id="mini-timer-rem" class="tools-mini-rem" ${hasTarget?'':'hidden'}></span>
         </div>
         <div class="tools-mini-actions">
           <button type="button" class="primary mini-timer-toggle" data-a="timer">${running?'暫停':'開始'}</button>
@@ -2159,8 +3076,8 @@ function toolsPage(){
 }
 
 function openTimedPracticeReview(){
-  const cur=timedPracticeBlock();
-  if(cur){cur.draft||=createEmptySegmentDraft();cur.draft.reminderDismissed=true;}
+  const dr=activePracticeDraft();
+  if(dr)dr.reminderDismissed=true;
   setPracticeTimer(false);
   stop();
   $('#timed-plan-alert')?.remove();
@@ -2177,44 +3094,153 @@ function openTimedPracticeReview(){
   $('#improve')?.focus({preventScroll:true});
 }
 
+function syncClockDisplay(seconds){
+  const clockEl=$('#clock');
+  const targetMinutes=activeTargetMinutes();
+  const hasTarget=targetMinutes>0;
+  const targetSec=targetMinutes*60;
+  const clockWrap=$('.tools-clock-wrap');
+  if(clockWrap)clockWrap.classList.toggle('is-timed',hasTarget);
+  if(clockEl){
+    if(clockEl.disabled===hasTarget){
+      clockEl.disabled=!hasTarget;
+      clockEl.title=hasTarget?'點擊切換正計時／倒數顯示':'';
+    }
+    if(hasTarget&&timerClockMode==='remaining'){
+      const rem=Math.max(0,targetSec-seconds);
+      const overtime=seconds>targetSec?seconds-targetSec:0;
+      const txt=rem?formatCompactClock(rem):'+'+formatCompactClock(overtime);
+      if(clockEl.textContent!==txt)clockEl.textContent=txt;
+      clockEl.classList.toggle('is-overtime',!rem);
+      clockEl.setAttribute('aria-label',rem?'本段剩餘時間 '+practiceDuration(rem):'已超時 '+practiceDuration(overtime));
+    }else{
+      const txt=formatCompactClock(seconds);
+      if(clockEl.textContent!==txt)clockEl.textContent=txt;
+      clockEl.classList.toggle('is-overtime',Boolean(hasTarget&&seconds>=targetSec));
+      clockEl.setAttribute('aria-label','已練習時間 '+practiceDuration(seconds));
+    }
+  }
+  const progWrap=$('#clock-progress-wrap');
+  if(progWrap){
+    if(progWrap.hidden===hasTarget)progWrap.hidden=!hasTarget;
+    if(hasTarget){
+      const rem=Math.max(0,targetSec-seconds);
+      const overtime=seconds>targetSec?seconds-targetSec:0;
+      const pct=Math.min(100,(seconds/Math.max(1,targetSec))*100);
+      const fill=$('#clock-progress-fill');
+      if(fill){
+        fill.style.width=pct.toFixed(2)+'%';
+        fill.classList.toggle('is-overtime',!rem);
+      }
+      const sub=$('#clock-sub-text');
+      if(sub){
+        let subText='';
+        if(timerClockMode==='remaining'){
+          subText=rem
+            ?'已練 '+practiceDuration(seconds)+' ／ 目標 '+formatPlanMinutes(targetMinutes)
+            :'已超時 · 總已練 '+practiceDuration(seconds);
+        }else{
+          subText=rem
+            ?'剩餘 '+practiceDuration(rem)+' ／ 目標 '+formatPlanMinutes(targetMinutes)
+            :(overtime?'已超時 +'+formatCompactClock(overtime)+' ／ 目標 '+formatPlanMinutes(targetMinutes):'時間到 ／ 目標 '+formatPlanMinutes(targetMinutes));
+        }
+        if(sub.textContent!==subText)sub.textContent=subText;
+        sub.classList.toggle('is-overtime',!rem);
+      }
+      const freeAlarm=$('#clock-free-alarm');
+      if(freeAlarm)freeAlarm.hidden=Boolean(timedPractice);
+      const pill=$('#clock-mode-pill');
+      if(pill){
+        const pillText=timerClockMode==='remaining'?'切回正計時':'切換倒數';
+        if(pill.textContent!==pillText)pill.textContent=pillText;
+      }
+    }
+  }
+}
+
 function syncTimedPractice(seconds){
   const block=timedPracticeBlock();
-  const remaining=block?Math.max(0,block.minutes*60-seconds):0;
-  const remText=remaining?'剩餘 '+practiceDuration(remaining):'時間到';
+  const targetMinutes=activeTargetMinutes();
+  const targetSec=targetMinutes*60;
+  const remaining=targetMinutes?Math.max(0,targetSec-seconds):0;
+  const overtime=targetMinutes&&seconds>targetSec?seconds-targetSec:0;
+  const remText=!targetMinutes?'':(remaining?'剩餘 '+practiceDuration(remaining):(overtime?'已超時 +'+formatCompactClock(overtime):'時間到'));
   const display=$('#timed-plan-remaining');
-  if(display)display.textContent=remText;
+  if(display){
+    display.textContent=remText;
+    display.classList.toggle('is-overtime',Boolean(block&&!remaining));
+  }
   const miniRem=$('#mini-timer-rem');
-  if(miniRem){miniRem.hidden=!block;if(block)miniRem.textContent=remText;}
+  if(miniRem){
+    miniRem.hidden=!targetMinutes;
+    if(targetMinutes){
+      miniRem.textContent=remText;
+      miniRem.classList.toggle('is-overtime',!remaining);
+    }
+  }
   if(page===2&&timedPractice)syncPracticeSaveButtons();
   let alert=$('#timed-plan-alert');
-  if(!block||remaining||block.draft?.reminderDismissed){alert?.remove();return;}
-  if(alert&&Number(alert.dataset.blockIndex)===timedPractice.index)return;
+  if(!targetMinutes||remaining){alert?.remove();return;}
+  const draft=activePracticeDraft();
+  if(!draft.alarmPlayed){
+    draft.alarmPlayed=true;
+    saveLivePracticeSession();
+    playTimerDoneChime();
+  }
+  if(draft.reminderDismissed){alert?.remove();return;}
+  const alertKey=timedPractice?'timed:'+timedPractice.index:'free';
+  if(alert&&alert.dataset.blockKey===alertKey)return;
   alert?.remove();
-  const nextIdx=nextUnpracticedTimedIndex(timedPractice.index);
-  const next=nextIdx>=0?timedPractice.blocks[nextIdx]:null;
-  const stagedCount=unsavedTimedBlockIndices().length;
-  const message=next
-    ? esc(block.item.name)+'的練習時間到了。下一段是 '+esc(next.item.name)+'。'
-    : (stagedCount>1?esc(block.item.name)+'的練習時間到了。全部 '+stagedCount+' 段已完成，可前往填寫心得並儲存或分享。':esc(block.item.name)+'的練習時間到了。可前往填寫心得並儲存練習。');
-  const actions=next
-    ? '<button type="button" class="primary" data-a="timed-plan-next-alert">先換下一段</button>'+
-      '<button type="button" data-a="timed-plan-review">填寫心得</button>'+
-      '<button type="button" class="plan-btn-ghost" data-a="timed-plan-dismiss">稍後</button>'
-    : '<button type="button" class="primary" data-a="timed-plan-review">前往心得與儲存</button>'+
+  let message='', actions='';
+  if(timedPractice&&block){
+    const nextIdx=nextUnpracticedTimedIndex(timedPractice.index);
+    const next=nextIdx>=0?timedPractice.blocks[nextIdx]:null;
+    const stagedCount=unsavedTimedBlockIndices().length;
+    message=next
+      ? esc(block.item.name)+'的練習時間到了。下一段是 '+esc(next.item.name)+'。'
+      : (stagedCount>1?esc(block.item.name)+'的練習時間到了。全部 '+stagedCount+' 段已完成，可前往填寫心得並儲存或分享。':esc(block.item.name)+'的練習時間到了。可前往填寫心得並儲存練習。');
+    actions=next
+      ? '<button type="button" class="primary" data-a="timed-plan-next-alert">先換下一段</button>'+
+        '<button type="button" data-a="timed-plan-extend:5">＋5 分鐘</button>'+
+        '<button type="button" data-a="timed-plan-review">填寫心得</button>'+
+        '<button type="button" class="plan-btn-ghost" data-a="timed-plan-dismiss">稍後</button>'
+      : '<button type="button" class="primary" data-a="timed-plan-review">前往心得與儲存</button>'+
+        '<button type="button" data-a="timed-plan-extend:5">＋5 分鐘</button>'+
+        '<button type="button" class="plan-btn-ghost" data-a="timed-plan-dismiss">稍後</button>';
+  }else{
+    message=esc(practicePiece().name)+'的目標時間（'+formatPlanMinutes(targetMinutes)+'）到了。可繼續練習或前往填寫心得。';
+    actions='<button type="button" class="primary" data-a="timed-plan-review">前往心得與儲存</button>'+
+      '<button type="button" data-a="timed-plan-extend:5">＋5 分鐘</button>'+
       '<button type="button" class="plan-btn-ghost" data-a="timed-plan-dismiss">稍後</button>';
-  document.body.insertAdjacentHTML('beforeend','<aside id="timed-plan-alert" class="timed-plan-alert" data-block-index="'+timedPractice.index+'">'+
+  }
+  document.body.insertAdjacentHTML('beforeend','<aside id="timed-plan-alert" class="timed-plan-alert" data-block-key="'+alertKey+'">'+
     '<p role="alert">'+message+'</p><div class="buddy-buttons">'+actions+'</div></aside>');
 }
 
 function setPracticeTimer(active){
   if(running===active)return;
-  if(active)started=Date.now();
-  else elapsed+=(Date.now()-started)/1000;
+  if(active){
+    unlockTimerAudio();
+    started=Date.now();
+    floatingTimerDismissed=false;
+  }else{
+    elapsed+=Math.max(0,(Date.now()-started)/1000);
+    started=0;
+  }
   running=active;
   document.querySelectorAll('[data-a="timer"]').forEach(button=>{
-    button.textContent=active?'暫停':(button.classList.contains('mini-timer-toggle')?'開始':'開始計時');
+    if(button.classList.contains('floating-timer-toggle')){
+      button.textContent=active?'暫停':'繼續';
+      button.setAttribute('aria-label',active?'暫停計時':'繼續計時');
+    }else{
+      button.textContent=active?'暫停':(button.classList.contains('mini-timer-toggle')?'開始':'開始計時');
+    }
   });
   window.practiceBuddies?.timerChanged(active);
+  void syncPracticeWakeLock();
+  saveLivePracticeSession();
+  syncDiscardDraftButton();
+  tick();
 }
 
 function practicePlanPage(){
@@ -3027,6 +4053,7 @@ function setSingleTempo(value){
   if($('#tempo'))$('#tempo').value=bpm;
   if($('#tempoText'))$('#tempoText').textContent=bpm;
   if($('#mini-metro-bpm'))$('#mini-metro-bpm').textContent=bpm;
+  if(hasActiveLiveSession())scheduleLiveSessionSave();
 }
 function stopSingleMetronome(){
   if(!metro&&!singleStarting)return;
@@ -3035,19 +4062,22 @@ function stopSingleMetronome(){
 }
 
 function secs(){
-  return Math.floor(elapsed+(running?(Date.now()-started)/1000:0));
+  return Math.floor(Math.max(0,elapsed+(running?Math.max(0,(Date.now()-started)/1000):0)));
 }
 
 function tick(){
   const seconds=secs();
-  if($('#clock'))$('#clock').textContent=practiceDuration(seconds);
+  syncClockDisplay(seconds);
   if($('#mini-timer-clock'))$('#mini-timer-clock').textContent=practiceDuration(seconds);
   if($('#lap-clock'))$('#lap-clock').textContent=practiceDuration(seconds-lapStartedAt);
   syncTimedPractice(seconds);
+  syncFloatingTimer(seconds);
 }
 
 setInterval(tick,250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushLivePracticeSession();else tick();void syncPracticeWakeLock();});
+window.addEventListener('pagehide',flushLivePracticeSession);
+document.addEventListener('pointerdown',()=>{if(running)unlockTimerAudio();},{passive:true});
 function scheduleSingle(){
   if(!metro||!audio||audio.state!=='running')return;
   const now=audio.currentTime, interval=60/bpm, lookahead=.18;
@@ -3154,25 +4184,65 @@ function currentPracticeSnapshot(){
   const seconds=secs();
   return {title:(title||'自由練習').slice(0,120),minutes:Math.min(1440,Math.floor(seconds/60)),seconds};
 }
+function assemblePracticeSessionData(dr,durationSeconds){
+  const existingLaps=Array.isArray(dr.laps)?dr.laps:[];
+  const lapSec=Math.max(0,durationSeconds-(dr.lapStartedAt||0));
+  const movement=(dr.lapDraft?.movement||'').trim();
+  const activeNextMeasures=formatMeasureRange(dr.resumeMeasure,dr.resumeEnd)||(dr.lapDraft?.nextMeasures||'').trim();
+  const activeLap={
+    movement,
+    page:(dr.lapDraft?.page||'').trim(),
+    measures:(dr.lapDraft?.measures||'').trim(),
+    left:(dr.lapDraft?.left||'').trim(),
+    right:(dr.lapDraft?.right||'').trim(),
+    together:(dr.lapDraft?.together||'').trim(),
+    improve:String(dr.improve||'').trim(),
+    reflection:String(dr.reflection||'').trim(),
+    nextMovement:movement||(dr.lapDraft?.nextMovement||'').trim(),
+    nextPage:String(dr.resumePage||'').trim()||(dr.lapDraft?.nextPage||'').trim(),
+    nextMeasures:activeNextMeasures,
+    nextNote:String(dr.resumeNote||'').trim()||(dr.lapDraft?.nextNote||'').trim(),
+    seconds:lapSec,
+    id:crypto.randomUUID(),
+    addGoal:Boolean(dr.lapDraft?.addGoal)
+  };
+  const hasActive=lapHasNotes(activeLap);
+  const includeActive=hasActive||(existingLaps.length===0&&lapSec>0)||(existingLaps.length>0&&lapSec>=3);
+  const laps=[...existingLaps,...(includeActive?[activeLap]:[])];
+  const multi=laps.length>1;
+  const combineText=getter=>{
+    const items=laps.map(lap=>({label:(lap.movement||'').trim(),text:String(getter(lap)||'').trim()})).filter(it=>it.text);
+    if(!items.length)return '';
+    if(!multi)return items[0].text;
+    return items.map(it=>it.label?'【'+it.label+'】'+it.text:it.text).join('\n');
+  };
+  const resumeLoc=[];
+  if(String(dr.resumePage||'').trim())resumeLoc.push('第 '+String(dr.resumePage).trim()+' 頁');
+  if(String(dr.resumeMeasure||'').trim()){
+    const rm=String(dr.resumeMeasure).trim(), re=String(dr.resumeEnd||'').trim();
+    resumeLoc.push(re&&re!==rm?'mm. '+rm+'–'+re:'m. '+rm);
+  }
+  if(String(dr.resumeNote||'').trim())resumeLoc.push(String(dr.resumeNote).trim());
+  const singleNext=resumeLoc.join(' · ');
+  const multiNext=laps.map(lap=>nextLapGoal(lap)).filter(Boolean).join('；');
+  return {
+    laps,
+    improve:combineText(lap=>lap.improve)||String(dr.improve||'').trim(),
+    reflection:combineText(lap=>lap.reflection)||String(dr.reflection||'').trim(),
+    next:multi?(multiNext||singleNext):(singleNext||multiNext)
+  };
+}
+
 function buildTimedBlockRecord(block){
   const dr=block.draft||createEmptySegmentDraft();
   const durationSeconds=Math.floor(dr.elapsed||0);
   const rawMin=String(dr.minutes??'').trim();
-  const m=rawMin===''?Math.round(durationSeconds/60):Number(rawMin);
+  const m=rawMin===''?(durationSeconds>0?Math.max(1,Math.round(durationSeconds/60)):0):Number(rawMin);
   if(!Number.isFinite(m)||m<0)return {errorField:'minutes',errorMessage:'請輸入有效的分鐘數。'};
   if(dr.resumeEnd&&(!dr.resumeMeasure||Number(dr.resumeEnd)<Number(dr.resumeMeasure))){
     return {errorField:'resume-end',errorMessage:'請先填起始小節，結束小節須大於或等於起始小節。'};
   }
-  const lapSec=Math.max(0,durationSeconds-(dr.lapStartedAt||0));
-  const lapObj=Object.fromEntries(lapFields.map(([key])=>[key,(dr.lapDraft?.[key]||'').trim()]));
-  const finalLap=(lapSec>0||Object.values(lapObj).some(Boolean))?{...lapObj,seconds:lapSec,id:crypto.randomUUID(),addGoal:Boolean(dr.lapDraft?.addGoal)}:null;
-  const laps=[...(dr.laps||[]),...(finalLap?[finalLap]:[])];
-  const location=[];
-  if(dr.resumePage)location.push('第 '+dr.resumePage+' 頁');
-  if(dr.resumeMeasure){
-    location.push(dr.resumeEnd&&dr.resumeEnd!==dr.resumeMeasure?'mm. '+dr.resumeMeasure+'–'+dr.resumeEnd:'m. '+dr.resumeMeasure);
-  }
-  if(String(dr.resumeNote||'').trim())location.push(String(dr.resumeNote).trim());
+  const assembled=assemblePracticeSessionData(dr,durationSeconds);
   const joinChoices=(arr,other)=>(arr||[]).map(v=>v==='其他'?(String(other||'').trim()||v):v).join('、');
   const modes=Array.isArray(dr.metronome?.modes)?dr.metronome.modes:[];
   const metroInfo=modes.length?{metronome:modes,metronomeMin:dr.metronome.min,metronomeMax:dr.metronome.max}:{metronome:modes};
@@ -3181,13 +4251,13 @@ function buildTimedBlockRecord(block){
   const entry={
     name:piece.name,instrument:instrumentOf(piece),composer:composerOf(piece),pieceId:piece.pieceId||piece.id||'',
     date:date(),minutes:m,bpm:dr.bpm||60,durationSeconds:rankingSeconds,
-    laps:laps.map(({addGoal,...lap})=>lap),
-    improve:dr.improve||'',reflection:dr.reflection||'',next:location.join(' · '),
+    laps:assembled.laps.map(({addGoal,...lap})=>lap),
+    improve:assembled.improve,reflection:assembled.reflection,next:assembled.next,
     body:joinChoices(dr.bodyParts,dr.bodyPartOther),severity:dr.bodyLevel||'',
     symptom:joinChoices(dr.bodyFeelings,dr.bodyFeelingOther),observe:dr.bodyNote||'',
     ...metroInfo
   };
-  const followups=laps.filter(lap=>lap.addGoal&&nextLapGoal(lap)).map(lap=>goalFromLap(lap,entry));
+  const followups=assembled.laps.filter(lap=>lap.addGoal&&nextLapGoal(lap)).map(lap=>goalFromLap(lap,entry));
   return {entry,followups,rankingSeconds};
 }
 
@@ -3215,6 +4285,8 @@ function saveAllTimedPractice(shareAfter=false){
       if(idx!==timedPractice.index)switchTimedBlock(idx,false);
       else if(page!==2){page=2;toolsTab='session';render();}
       else setToolsTab('session');
+      if(res.errorField==='minutes'&&$('#journal-manual-details'))$('#journal-manual-details').open=true;
+      if(res.errorField.startsWith('resume-')&&$('#journal-next-details'))$('#journal-next-details').open=true;
       const el=$('#'+res.errorField);
       if(el){el.setCustomValidity(res.errorMessage);el.reportValidity();}
       return;
@@ -3250,13 +4322,20 @@ function saveAllTimedPractice(shareAfter=false){
     savedEntries.push(item.entry);
   }
   running=false;
+  started=0;
   window.practiceBuddies?.timerChanged(false);
+  void syncPracticeWakeLock();
   elapsed=0;
   resetPracticeLaps();
   clearMetronomeUse();
   stop();
   timedPractice=null;
   timedPracticeFinished=true;
+  freePracticeDraft=createEmptySegmentDraft(60);
+  liveSessionPieceSnapshot=null;
+  floatingTimerDismissed=false;
+  skipNextPracticeCapture=true;
+  clearLivePracticeSession();
   detachedPracticeItem=null;
   selectedPiece=-1;
   selected=-1;
@@ -3272,18 +4351,36 @@ function saveAllTimedPractice(shareAfter=false){
 
 function saveCurrentPractice(){
   const durationSeconds=secs();
-  const m=V('minutes')===''?Math.round(durationSeconds/60):Number(V('minutes'));
-  if(!Number.isFinite(m)||m<0){$('#minutes').setCustomValidity('請輸入有效的分鐘數。');$('#minutes').reportValidity();return null;}
+  const rawMin=V('minutes').trim();
+  if(rawMin===''&&durationSeconds===0){
+    const hasNotes=Boolean(
+      practiceLaps.length||hasLapFields(lapDraft,lapFields)||
+      ['improve','reflection','resume-page','resume-measure','resume-end','resume-note','body-note'].some(id=>V(id).trim())||
+      document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked')
+    );
+    if(!hasNotes){
+      if($('#practice-piece-status'))$('#practice-piece-status').textContent='請先開始計時，或填寫手動補登總分鐘／心得再儲存。';
+      $('#clock')?.focus();
+      return null;
+    }
+  }
+  const m=rawMin===''?(durationSeconds>0?Math.max(1,Math.round(durationSeconds/60)):0):Number(rawMin);
+  if(!Number.isFinite(m)||m<0){if($('#journal-manual-details'))$('#journal-manual-details').open=true;$('#minutes').setCustomValidity('請輸入有效的分鐘數。');$('#minutes').reportValidity();return null;}
   $('#minutes').setCustomValidity('');
-  const piece=practicePiece();
-  const finalLap=currentLap(durationSeconds);
-  const laps=[...practiceLaps,...(finalLap?[finalLap]:[])];
-  let l={name:piece.name,instrument:instrumentOf(piece),composer:composerOf(piece),pieceId:piece.pieceId||piece.id||'',
-    date:date(),minutes:m,bpm,durationSeconds:V('minutes')===''?durationSeconds:Math.round(m*60),laps:laps.map(({addGoal,...lap})=>lap)};
   const journal=readPracticeJournal();
   if(!journal)return null;
+  const piece=practicePiece();
+  const snapDraft={
+    laps:practiceLaps,lapStartedAt,lapDraft,
+    improve:V('improve'),reflection:V('reflection'),
+    resumePage:V('resume-page'),resumeMeasure:V('resume-measure'),resumeEnd:V('resume-end'),resumeNote:V('resume-note')
+  };
+  const assembled=assemblePracticeSessionData(snapDraft,durationSeconds);
+  let l={name:piece.name,instrument:instrumentOf(piece),composer:composerOf(piece),pieceId:piece.pieceId||piece.id||'',
+    date:date(),minutes:m,bpm,durationSeconds:rawMin===''?durationSeconds:Math.round(m*60),
+    laps:assembled.laps.map(({addGoal,...lap})=>lap)};
   if($('#practice-weekly').checked){
-    const rankingSeconds=V('minutes')===''?durationSeconds:Math.round(m*60);
+    const rankingSeconds=rawMin===''?durationSeconds:Math.round(m*60);
     const contribution=window.practiceBuddies?.weeklyContribution(rankingSeconds);
     if(!contribution?.weeklySeconds){
       $('#practice-weekly-status').textContent='請先計時或填寫補登分鐘，再計入排行。';
@@ -3291,9 +4388,9 @@ function saveCurrentPractice(){
     }
     Object.assign(l,contribution);
   }
-  Object.assign(l,journal,readMetronomeUse());
+  Object.assign(l,journal,{improve:assembled.improve,reflection:assembled.reflection,next:assembled.next},readMetronomeUse());
   const next=nextPracticeSelection();
-  const followups=laps.filter(lap=>lap.addGoal&&nextLapGoal(lap)).map(lap=>goalFromLap(lap,l));
+  const followups=assembled.laps.filter(lap=>lap.addGoal&&nextLapGoal(lap)).map(lap=>goalFromLap(lap,l));
   if(followups.length&&!storePracticeChanges({tasks:[...d.tasks,...followups]})){
     $('#lap-status').textContent='無法儲存下次練習目標，請確認瀏覽器允許本機儲存。';
     return null;
@@ -3302,22 +4399,29 @@ function saveCurrentPractice(){
   if(window.practiceBuddies)window.practiceBuddies.recordPractice(l);
   else d.logs.unshift(l);
   running=false;
-  window.practiceBuddies?.timerChanged(false);
+  started=0;
   elapsed=0;
   resetPracticeLaps();
   stop();
   timedPracticeFinished=false;
+  skipNextPracticeCapture=true;
   if(timedPractice){
     const cur=timedPracticeBlock();
     if(cur)cur.draft={...createEmptySegmentDraft(d.tasks[cur.goal]?.bpm||60),saved:true};
     const nextIdx=nextUnsavedTimedIndex(timedPractice.index);
     if(nextIdx>=0){
-      loadTimedBlock(nextIdx,false);
+      loadTimedBlock(nextIdx,true);
       nextPracticeReady=true;
       return l;
     }
+    window.practiceBuddies?.timerChanged(false);
+    void syncPracticeWakeLock();
     timedPractice=null;
     timedPracticeFinished=true;
+    freePracticeDraft=createEmptySegmentDraft(60);
+    liveSessionPieceSnapshot=null;
+    floatingTimerDismissed=false;
+    clearLivePracticeSession();
     detachedPracticeItem=null;
     selectedPiece=-1;
     selected=-1;
@@ -3325,6 +4429,12 @@ function saveCurrentPractice(){
     setSingleTempo(60);
     return l;
   }
+  window.practiceBuddies?.timerChanged(false);
+  void syncPracticeWakeLock();
+  freePracticeDraft=createEmptySegmentDraft(d.tasks[next.goal]?.bpm||60);
+  liveSessionPieceSnapshot=null;
+  floatingTimerDismissed=false;
+  clearLivePracticeSession();
   detachedPracticeItem=null;
   selectedPiece=next.piece;
   selected=next.goal;
@@ -3689,14 +4799,21 @@ if(a==='repertoire-delete'||a==='repertoire-restore'){setPieceDeleted(i,a==='rep
 if(a==='tools-tab'){setToolsTab(x);return;}
 if(a==='home-free-practice'){toolsTab='session';page=2;render();$('#clock')?.focus();return;}
 if(a==='home-continue'){startHomeRecentPiece(i);return;}
-if(a==='resume-timed-plan'){toolsTab='session';page=2;render();$('#clock')?.focus();return;}
-if(a==='timed-plan-goto'){switchTimedBlock(i,false);return;}
-if(a==='timed-plan-prev'){if(timedPractice&&timedPractice.index>0)switchTimedBlock(timedPractice.index-1,false);return;}
-if(a==='timed-plan-next'){if(timedPractice&&timedPractice.index<timedPractice.blocks.length-1)switchTimedBlock(timedPractice.index+1,false);return;}
+if(a==='resume-timed-plan'||a==='floating-open-timer'){toolsTab='session';page=2;render();$('#clock')?.focus();return;}
+if(a==='floating-timer-hide'){floatingTimerDismissed=true;syncFloatingTimer(secs());return;}
+if(a==='toggle-timer-alarm'){toggleTimerAlarm();return;}
+if(a==='toggle-clock-mode'){toggleClockMode();return;}
+if(a==='adjust-target'){adjustPracticeTarget(i);return;}
+if(a==='edit-target-dialog'){openEditTargetDialog();return;}
+if(a==='discard-practice-draft'){discardPracticeDraft();return;}
+if(a==='timed-plan-extend'){extendTimedBlock(i||5);return;}
+if(a==='timed-plan-goto'){switchTimedBlock(i,true);return;}
+if(a==='timed-plan-prev'){if(timedPractice&&timedPractice.index>0)switchTimedBlock(timedPractice.index-1,true);return;}
+if(a==='timed-plan-next'){if(timedPractice&&timedPractice.index<timedPractice.blocks.length-1)switchTimedBlock(timedPractice.index+1,true);return;}
 if(a==='timed-plan-next-alert'){
   if(!timedPractice)return;
   const nextIdx=nextUnpracticedTimedIndex(timedPractice.index);
-  if(nextIdx>=0)switchTimedBlock(nextIdx,false);
+  if(nextIdx>=0)switchTimedBlock(nextIdx,true);
   return;
 }
 if(a==='end-timed-plan'){
@@ -3707,17 +4824,24 @@ if(a==='end-timed-plan'){
   }
   const item=timedPracticeBlock();
   if(item?.key==='custom')detachedPracticeItem=item.item;
+  if(item?.draft)freePracticeDraft={...createEmptySegmentDraft(bpm||60),...item.draft,targetMinutes:0,saved:false,reminderDismissed:false,alarmPlayed:false};
   timedPractice=null;timedPracticeFinished=false;
   $('.timed-plan-panel')?.remove();
+  $('#timed-plan-alert')?.remove();
   const picker=$('#pick');
   if(picker){picker.innerHTML=practiceItemOptions();picker.disabled=false;}
   const saveBox=$('#practice-save-buttons');
   if(saveBox){saveBox.dataset.stagedSig='';saveBox.innerHTML=practiceSaveButtons();}
+  saveLivePracticeSession();
   syncTimedPractice(secs());
+  syncClockDisplay(secs());
+  syncFloatingTimer(secs());
+  syncDiscardDraftButton();
+  syncTargetAdjustControls();
   if(page===1)render();
   return;
 }
-if(a==='timed-plan-dismiss'){const cur=timedPracticeBlock();if(cur){cur.draft||=createEmptySegmentDraft();cur.draft.reminderDismissed=true;}syncTimedPractice(secs());return;}
+if(a==='timed-plan-dismiss'){const dr=activePracticeDraft();if(dr)dr.reminderDismissed=true;saveLivePracticeSession();syncTimedPractice(secs());return;}
 if(a==='timed-plan-review'){openTimedPracticeReview();return;}
 if(a==='timed-plan-save'){
   if(page!==2){page=2;toolsTab='session';render();}
@@ -3728,15 +4852,16 @@ if(a==='timed-plan-save'){
   save();
   render();
   if(timedPractice){
-    if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」。';
+    if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」並開始計時。';
     $('#clock')?.focus();
   }else $('#studio-main')?.focus({preventScroll:true});
   return;
 }
 if(a==='log-all'||a==='log-all-share'){saveAllTimedPractice(a==='log-all-share');return;}
-if(a==='next-practice'){nextPracticeReady=false;toolsTab='session';page=2;render();$('#pick')?.focus();return;}
-if(a==='lap-copy-difficulty'){copyDifficultyToFollowup();return;}
+if(a==='next-practice'){nextPracticeReady=false;toolsTab='session';page=2;const hasTargetPiece=Boolean(timedPractice||selectedPiece>=0||selected>=0);if(hasTargetPiece)setPracticeTimer(true);render();(hasTargetPiece?$('#clock'):$('#pick'))?.focus();return;}
 if(a==='practice-lap'){markPracticeLap();return;}
+if(a==='lap-edit'){openEditLapDialog(i);return;}
+if(a==='lap-delete'){deletePracticeLap(i);return;}
 if(a==='lap-goal'){
   const log=d.logs[i],lap=log?.laps?.[Number(b.dataset.a.split(':')[2])];
   if(!lap||d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted))return;
@@ -3749,15 +4874,36 @@ if(a==='lap-goal'){
   b.outerHTML='<small role="status">已加入練習目標</small>';
   return;
 }
-if(a==='go'){if(page===2&&i!==2&&timedPractice)stashActiveTimedBlock(false);page=i;}if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
+if(a==='go'){page=i;}if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
 if(a==='lesson-edit'){openLessonNote(i);return;}
 if(a==='lesson-share'){shareLessonNote(i);return;}
 if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
 if(a==='lesson-homework'){addLessonHomework(i);return;}if(a==='home-goal'){page=1;render();window.scrollTo(0,0);openPracticeGoal(-1,homeInstrument||'');return;}
 if(a==='goal-edit'){openPracticeGoal(i);return;}
 if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if((a==='start-piece'||a==='start')&&!canSwitchPractice(a==='start-piece'?i:-1,a==='start'?i:-1)){
-  page=2;toolsTab='session';render();$('#practice-piece-status').textContent=timedPractice?'請先儲存這一段或結束時間計畫，再切換曲目。':'請先儲存目前曲目的練習，再切換曲目。';return;
-}if(a==='start-piece'){detachedPracticeItem=null;toolsTab='session';selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){detachedPracticeItem=null;toolsTab='session';selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){setPracticeTimer(!running);return}if(a==='reset'){if((practiceLaps.length||hasLapFields(lapDraft,lapFields))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=Date.now();const cur=timedPracticeBlock();if(cur?.draft){cur.draft.elapsed=0;cur.draft.reminderDismissed=false;}resetPracticeLaps();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;if(timedPractice){page=2;toolsTab='session';save();render();if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」。';if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);else $('#clock')?.focus();return;}page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
+  if(timedPractice){
+    page=2;toolsTab='session';render();
+    $('#practice-piece-status').textContent='請先儲存這一段或結束時間計畫，再切換曲目。';
+    return;
+  }
+  const target=a==='start-piece'?savedPieces()[i]:d.tasks[i];
+  if(!target)return;
+  openSwitchPieceDialog(target.name,()=>{
+    detachedPracticeItem=null;
+    toolsTab='session';
+    selectedPiece=a==='start-piece'?i:-1;
+    selected=a==='start'?i:-1;
+    liveSessionPieceSnapshot=snapshotPracticeItem(target);
+    page=2;
+    setPracticeTimer(true);
+    saveLivePracticeSession();
+    window.practiceBuddies?.practiceTargetChanged();
+    render();
+    if($('#practice-piece-status'))$('#practice-piece-status').textContent='已改歸屬至「'+target.name+'」，目前計時與草稿已保留。';
+    $('#clock')?.focus();
+  });
+  return;
+}if(a==='start-piece'){detachedPracticeItem=null;toolsTab='session';selectedPiece=i;selected=-1;liveSessionPieceSnapshot=snapshotPracticeItem(savedPieces()[i]);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){detachedPracticeItem=null;toolsTab='session';selectedPiece=-1;selected=i;liveSessionPieceSnapshot=snapshotPracticeItem(d.tasks[i]);setSingleTempo(d.tasks[i].bpm);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){setPracticeTimer(!running);return}if(a==='reset'){if((practiceLaps.length||hasLapFields(lapDraft,lapFields))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=running?Date.now():0;const dr=activePracticeDraft();if(dr){dr.elapsed=0;dr.reminderDismissed=false;dr.alarmPlayed=false;}resetPracticeLaps();saveLivePracticeSession();syncDiscardDraftButton();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;if(timedPractice){page=2;toolsTab='session';save();render();if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」並開始計時。';if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);else $('#clock')?.focus();return;}page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
 if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;
@@ -3766,14 +4912,14 @@ if(a==='month'){
   day=localDate(new Date(current.getFullYear(),current.getMonth()+i,1,12));
 }
 if(a==='edit'){editEvent(i);return}
-if(a==='like')d.posts[i].likes++;if(a==='theme')d.theme=i;if(a==='sticker')d.sticker=x;save();render();if(page!==previousPage){$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);}};document.onchange=e=>{let x=e.target;if(x.dataset.check!==undefined){d.tasks[Number(x.dataset.check)].done=x.checked;save();render()}if(x.dataset.planCheck!==undefined){togglePlanBlockDone(Number(x.dataset.planCheck));return;}if(x.id==='plan-goal-instrument'){planGoalInstrument=x.value;render();return;}if(x.dataset.planMin!==undefined){updatePlanBlockMinutes(Number(x.dataset.planMin),x.value,x,true);return;}if(x.id==='repertoire')applyRepertoireChoice(x,$('#instrument'),$('#name'));if(x.id==='lap-add-goal')lapDraft.addGoal=x.checked;if(x.id==='pick'){
+if(a==='like')d.posts[i].likes++;if(a==='theme')d.theme=i;if(a==='sticker')d.sticker=x;save();render();if(page!==previousPage){$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);}};document.onchange=e=>{let x=e.target;if(x.dataset.check!==undefined){d.tasks[Number(x.dataset.check)].done=x.checked;save();render()}if(x.dataset.planCheck!==undefined){togglePlanBlockDone(Number(x.dataset.planCheck));return;}if(x.id==='plan-goal-instrument'){planGoalInstrument=x.value;render();return;}if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group){const idx=Number(group.dataset.planDuration),hrInput=group.querySelector('[data-plan-hr]'),minInput=group.querySelector('[data-plan-min]'),total=parseDurationInputs(hrInput?.value,minInput?.value);if(Number.isFinite(total)&&total>=1)updatePlanBlockMinutes(idx,group,true);else setTimeout(()=>{if(group.isConnected&&!group.contains(document.activeElement))updatePlanBlockMinutes(idx,group,true);},0);}return;}if(x.id==='repertoire')applyRepertoireChoice(x,$('#instrument'),$('#name'));if(x.id==='lap-add-goal')lapDraft.addGoal=x.checked;if(x.id==='pick'){
 const nextPiece=x.value.startsWith('piece:')?Number(x.value.slice(6)):-1;
 const nextGoal=nextPiece<0?Number(x.value):-1;
 if(x.value==='custom')return;
-if((detachedPracticeItem&&hasPracticeDraft())||!canSwitchPractice(nextPiece,nextGoal)){
+if(timedPractice){
   x.value=detachedPracticeItem?'custom':selectedPiece<0?String(selected):'piece:'+selectedPiece;
-  $('#practice-piece-status').textContent=timedPractice?'請先儲存這一段或結束時間計畫，再切換曲目。':'請先儲存目前曲目的練習，再切換曲目。';
+  $('#practice-piece-status').textContent='請先儲存這一段或結束時間計畫，再切換曲目。';
   return;
 }
-$('#practice-piece-status').textContent='';
-detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;x.querySelector('option[value=custom]')?.remove();setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;}if(x.id==='pdf'&&x.files[0])setScoreFile(x.files[0]);if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planMin!==undefined){updatePlanBlockMinutes(Number(x.dataset.planMin),x.value,x,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='minutes')x.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&timedPractice)syncPracticeSaveButtons();};removeDefaultListeningExample();render();resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=metronome-voice-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=cloud-sync-v1"></script></html>
+const hadDraft=hasPracticeDraft();
+detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0])setScoreFile(x.files[0]);if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='minutes')x.setCustomValidity('');if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=metronome-voice-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-nav-v1"></script></html>
