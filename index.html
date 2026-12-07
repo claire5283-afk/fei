@@ -241,7 +241,7 @@ function instrumentFilters(){
   const names=instrumentNames();
   return '<div class="instrument-tabs" role="group" aria-label="依樂器顯示練習">'+[null,...names].map((name,index)=>'<button data-a="instrument:'+index+'" aria-pressed="'+(name===homeInstrument)+'">'+esc(name===null?'全部樂器':name||'未分類')+'</button>').join('')+'<button type="button" class="instrument-add" data-a="add-instrument">＋ 新增樂器</button><button type="button" class="instrument-manage" data-a="manage-instruments">管理樂器</button></div>';
 }
-const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){window.listeningPlayer?.stop();syncPageLocation();let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`,ev=d.events.filter(x=>days(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];if(page===0)h=`<h1>首頁 <span class="home-sticker">${esc(d.sticker)}</span></h1>
+const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation();let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`,ev=d.events.filter(x=>days(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];if(page===0)h=`<h1>首頁 <span class="home-sticker">${esc(d.sticker)}</span></h1>
 <div class="home-layout">
   <section class="home-week"><div class="row"><h2>本週練習</h2><div class="repertoire-actions"><button data-a="add-repertoire">＋ 新增曲目</button><button class="primary" data-a="home-goal">＋ 新增目標</button></div></div>
   <div id="repertoire-status" role="status"></div>
@@ -292,7 +292,7 @@ function metronomeLogText(log){
   return log.metronome.map(mode=>metronomeModeLabels[mode]).filter(Boolean).join('、')+' · '+tempo+' BPM';
 }
 
-let practiceLaps=[], lapStartedAt=0, lapDraft={};
+let practiceLaps=[], lapStartedAt=0, lapDraft={}, nextPracticeReady=false;
 const lapFields=[
   ['movement','樂章','例如第二樂章'],['page','頁數','例如 3–4'],['measures','小節','例如 24–32'],
   ['left','左手練法'],['right','右手練法'],['together','雙手／其他練法'],
@@ -508,6 +508,9 @@ function editPracticeEntry(entry,mode){
 }
 
 function practiceAnalysisPage(){
+  const nextPractice=nextPracticeReady?'<section role="status"><strong>練習已儲存</strong><p>'+
+    (selectedPiece>=0||selected>=0?'下一首 · '+esc(practicePiece().name):'可以選擇下一首開始練習。')+
+    '</p>'+B(selectedPiece>=0||selected>=0?'前往下一首':'選擇曲目','next-practice')+'</section>':'';
   const groups=new Map();
   const openGroups=new Set([...document.querySelectorAll('.analysis-piece[open]')].map(node=>node.dataset.group));
   const bodyOpen=document.querySelector('.analysis-body>details')?.open;
@@ -538,7 +541,7 @@ function practiceAnalysisPage(){
   }).join('');
   const bodyEntries=d.logs.map((log,index)=>({log,index})).filter(({log})=>bodyLogText(log));
   const deleted=window.practiceBuddies?.deletedPractice()||[];
-  return `<section class="analysis-history"><h2>曲目紀錄</h2><p>累計 ${practiceDuration(d.logs.reduce((sum,log)=>sum+loggedPracticeSeconds(log),0))} · ${d.logs.length} 次</p>
+  return `${nextPractice}<section class="analysis-history"><h2>曲目紀錄</h2><p>累計 ${practiceDuration(d.logs.reduce((sum,log)=>sum+loggedPracticeSeconds(log),0))} · ${d.logs.length} 次</p>
     ${cards||'<p>儲存第一次練習後，紀錄會顯示在這裡。</p>'}</section>
     ${bodyEntries.length?`<section class="analysis-body"><details ${bodyOpen?'open':''}><summary><strong>身體感受紀錄</strong> · ${bodyEntries.length} 筆</summary>
       <label>搜尋部位、感受或曲目<input id="body-filter" type="search" placeholder="例如手腕"></label>
@@ -1746,6 +1749,22 @@ async function toggleSingleMetronome(){
     $('#single-reset-status').textContent='無法播放。請確認瀏覽器允許音訊。';
   }
 }
+function nextPracticeSelection(){
+  const piece=practicePiece();
+  const different=item=>repertoireKey(item.name,instrumentOf(item))!==
+    repertoireKey(piece.name,instrumentOf(piece))||
+    Boolean(composerOf(item)&&composerOf(piece)&&composerKey(composerOf(item))!==composerKey(composerOf(piece)));
+  if(selectedPiece>=0){
+    const index=savedPieces().findIndex((item,i)=>i>selectedPiece&&different(item));
+    return {piece:index,goal:-1};
+  }
+  if(selected>=0){
+    const index=d.tasks.findIndex((task,i)=>i>selected&&!task.done&&!task.deleted&&different(task));
+    return {piece:-1,goal:index};
+  }
+  return {piece:-1,goal:-1};
+}
+
 function currentPracticeSnapshot(){
   const title=(savedPieces()[selectedPiece]?.name||d.tasks[selected]?.name||'自由練習').trim();
   const seconds=secs();
@@ -1773,6 +1792,7 @@ function saveCurrentPractice(){
     Object.assign(l,contribution);
   }
   Object.assign(l,journal,readMetronomeUse());
+  const next=nextPracticeSelection();
   const followups=laps.filter(lap=>lap.addGoal&&nextLapGoal(lap)).map(lap=>goalFromLap(lap,l));
   if(followups.length&&!storePracticeChanges({tasks:[...d.tasks,...followups]})){
     $('#lap-status').textContent='無法儲存下次練習目標，請確認瀏覽器允許本機儲存。';
@@ -1786,6 +1806,10 @@ function saveCurrentPractice(){
   elapsed=0;
   resetPracticeLaps();
   stop();
+  selectedPiece=next.piece;
+  selected=next.goal;
+  nextPracticeReady=true;
+  setSingleTempo(d.tasks[selected]?.bpm||60);
   return l;
 }
 function stop(){
@@ -2123,6 +2147,7 @@ if(a==='single-accent'||a==='single-accent-at'){
   if(a==='single-accent-at')status.textContent='第 '+count+' 拍重音已'+(accents.has(count)?'開啟。':'關閉。');
   return;
 }
+if(a==='next-practice'){nextPracticeReady=false;journalOpen=true;page=2;render();$('#pick').focus();return;}
 if(a==='practice-lap'){markPracticeLap();return;}
 if(a==='lap-goal'){
   const log=d.logs[i],lap=log?.laps?.[Number(b.dataset.a.split(':')[2])];

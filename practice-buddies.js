@@ -754,8 +754,9 @@ window.practiceBuddies = (() => {
       const incoming=edge.to===user.uid, friend=friends.get(other(edge));
       const data=friend?.updates, accepted=edge.state==='accepted';
       const active=accepted&&isPresenceActive(data?.presence);
-      const progressTime=data?.progress?(data.progress.minutes>0?data.progress.minutes+' 分鐘':(active?'剛開始':'0 分鐘')):'';
-      const progress=accepted&&data?.progress?data.progress.title+' · '+progressTime:'';
+      const progress=active&&data?.progress
+        ?data.progress.title+' · '+(data.progress.minutes>0?data.progress.minutes+' 分鐘':'剛開始')
+        :'';
       const name=accepted?friendLabel(other(edge)):friend?.name||'好友';
       if(accepted){
         const avatarBadge='<span class="chat-avatar-wrap">'+avatarHtml(friend?.social?.avatar,name)+(active?'<i class="chat-online-dot" title="練習中" aria-label="練習中"></i>':'')+'</span>';
@@ -1755,7 +1756,7 @@ window.practiceBuddies = (() => {
   function publishPresence(active){
     const uid=user?.uid;
     if(!uid||!profile||!api||(!profile.showPresence&&active))return Promise.resolve();
-    const snap=practiceSnapshot();
+    const snap=active?practiceSnapshot():null;
     const update=async()=>{
       if(user?.uid!==uid)return;
       const dbRef=updateRef(uid);
@@ -1770,9 +1771,10 @@ window.practiceBuddies = (() => {
         await api.runTransaction(api.db,async tx=>{
           const current=(await tx.get(dbRef)).data()?.presence;
           if(current?.session===sessionId){
-            const next={presence:{session:sessionId,active:false,updatedAt:api.serverTimestamp()}};
-            if(snap.minutes>0)next.progress={title:snap.title,minutes:snap.minutes,sharedAt:api.serverTimestamp()};
-            tx.update(dbRef,next);
+            tx.update(dbRef,{
+              presence:{session:sessionId,active:false,updatedAt:api.serverTimestamp()},
+              progress:api.deleteField()
+            });
           }
         });
         ownPresence=false;
