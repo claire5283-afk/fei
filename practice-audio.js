@@ -7,41 +7,6 @@
   const masterVolumeIds=['poly-master-volume','gradual-master-volume'];
   let masterVolume=defaultMasterVolume;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
-  // Start frame and frame count for each spoken number in the 16 kHz audio file.
-  const countSegments=[[0,3520],[3520,3520],[7040,3520],[10560,3520]];
-  const countBuffers=new WeakMap();
-  let countBytes;
-  async function prepareCount(context){
-    if(countBuffers.has(context))return countBuffers.get(context);
-    countBytes ||= fetch('metronome-counts.wav').then(response=>{
-      if(!response.ok)throw new Error('Count audio unavailable');
-      return response.arrayBuffer();
-    });
-    const decoded=countBytes.then(bytes=>context.decodeAudioData(bytes.slice(0))).catch(()=>{
-      countBytes=null;
-      countBuffers.delete(context);
-      return null;
-    });
-    countBuffers.set(context,decoded);
-    const buffer=await decoded;
-    if(buffer)countBuffers.set(context,buffer);
-    return buffer;
-  }
-  function playCount(context,destination,time,beat,volume,interval){
-    const buffer=countBuffers.get(context);
-    if(!buffer?.duration)return false;
-    const [start,frames]=countSegments[(beat-1)%4];
-    const length=Math.min(frames/16000,interval*.94);
-    const source=context.createBufferSource(), gain=context.createGain();
-    source.buffer=buffer;
-    gain.gain.setValueAtTime(volume,time);
-    gain.gain.setValueAtTime(volume,time+Math.max(0,length-.012));
-    gain.gain.linearRampToValueAtTime(0,time+length);
-    source.connect(gain).connect(destination);
-    source.onended=()=>{source.disconnect();gain.disconnect();};
-    source.start(time,start/16000,length);
-    return true;
-  }
   const number = (id, label, value, min, max, step=1) =>
     `<label>${label}<input id="${id}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
   panel.innerHTML = `
@@ -177,7 +142,7 @@
     const wasPlaying=Boolean(rhythm);
     preset.tracks.slice(0,5).forEach((track,i) => {
       get('beats-'+i).value=track.beats;
-      get('wave-'+i).value=track.wave;
+      get('wave-'+i).value=Object.hasOwn(sounds,track.wave)?track.wave:'sine';
       get('volume-'+i).value=track.volume;
       get('enable-'+i).checked=!track.mute;
       get('accent-'+i).checked=track.accent===true;
@@ -289,11 +254,10 @@
     status('tempo-status','');
     if(wasPlaying)window.practiceBuddies?.practiceActivityChanged('rhythm',false);
   }
-  function playClick(time,track,index,step,interval){
+  function playClick(time,track,index,step){
     const accent=track.accent&&step===0;
-    if(track.wave==='voice'&&playCount(audio,rhythm.gains[index],time,step+1,accent ? .9 : .72,interval))return;
     const osc=audio.createOscillator(), envelope=audio.createGain();
-    osc.type=track.wave==='voice'?'sine':track.wave;
+    osc.type=track.wave;
     osc.frequency.value=[680,520,840,420,1010][index]*(accent?1.17:1);
     envelope.gain.setValueAtTime(accent ? .43 : .32,time);
     envelope.gain.exponentialRampToValueAtTime(.001,time+.045);
@@ -319,7 +283,7 @@
           if(time>=horizon)break;
           if(time>=audio.currentTime-.012){
             const audible=!track.mute&&!track.rests.includes(step);
-            if(audible)playClick(Math.max(time,audio.currentTime),track,i,step,duration/track.beats);
+            if(audible)playClick(Math.max(time,audio.currentTime),track,i,step);
             visuals.push({time,track:i,step,bpm,audible});
           }
           state.steps[i]++;
@@ -365,7 +329,6 @@
     }
     try {
       await audioReady();
-      if(config.tracks.some(track=>!track.mute&&track.wave==='voice'))await prepareCount(audio);
       if(request!==rhythmRequest)return;
       window.practiceBuddies?.practiceActivityChanged('rhythm',true);
       stopSingleMetronome();
@@ -617,7 +580,7 @@
         stopMic();
       }
     },
-    stopRhythm,playCount,prepareCount
+    stopRhythm
   };
   window.practiceAudio.mount();
 })();

@@ -1371,7 +1371,6 @@ function storeLessonGoal(note){
 
 
 const metronomeSounds={sine:'柔和',triangle:'木質',square:'電子',sawtooth:'明亮'};
-metronomeSounds.voice='人聲數拍（國語）';
 
 let showMetronomePendulum=true;
 try{showMetronomePendulum=localStorage.getItem('practice-metronome-pendulum')!=='hidden';}catch{}
@@ -1511,7 +1510,6 @@ function updateSingleRhythm(event){
     beat=singleScheduledCount=0;
   }else if(field.id==='single-wave'){
     singleRhythm.wave=field.value;
-    if(metro&&field.value==='voice')void window.practiceAudio?.prepareCount?.(audio);
     return;
   }else if(field.id==='single-accent-enabled'){
     singleRhythm.accent=field.checked;
@@ -1574,20 +1572,19 @@ function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)
   while(singleNextTime<now+.075){
     const time=Math.max(singleNextTime,now);
     singleScheduledCount=singleScheduledCount%singleRhythm.beats+1;
-    scheduleSingleSound(time,singleScheduledCount,interval);
+    scheduleSingleSound(time,singleScheduledCount);
     singleBeatQueue.push({time,count:singleScheduledCount,side:singleNextSide,bpm});
     singleNextSide=1-singleNextSide;
     singleNextTime+=interval;
   }
 }
 
-function scheduleSingleSound(time,count,interval){
+function scheduleSingleSound(time,count){
   if(singleRhythm.volume===0)return;
   const {accent,accents,wave,volume}=singleRhythm;
   const strong=accent&&accents.has(count);
-  if(wave==='voice'&&window.practiceAudio?.playCount?.(audio,singleBus,time,count,volume/100*(strong ? 1.12 : .96),interval))return;
   const oscillator=audio.createOscillator(), gain=audio.createGain();
-  oscillator.type=wave==='voice'?'sine':wave;
+  oscillator.type=wave;
   oscillator.frequency.value=strong?975:750;
   gain.gain.setValueAtTime((strong ? .62 : .45)*volume/100,time);
   gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
@@ -1607,7 +1604,6 @@ async function toggleSingleMetronome(){
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
     audio ||= new AudioContextClass();
     await audio.resume();
-    if(singleRhythm.wave==='voice')await window.practiceAudio?.prepareCount?.(audio);
     if(request!==singleRequest)return;
     if(audio.state!=='running')throw Error('Audio unavailable');
     window.practiceAudio?.stopRhythm();
