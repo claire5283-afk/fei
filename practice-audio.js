@@ -3,6 +3,40 @@
   panel.className = 'audio-tools';
   const sounds = metronomeSounds;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
+  // Start frame and frame count for each spoken number in the 16 kHz audio file.
+  const countSegments=[[0,2937],[2937,2670],[5607,4258],[9865,3155]];
+  const countBuffers=new WeakMap();
+  let countBytes;
+  async function prepareCount(context){
+    if(countBuffers.has(context))return countBuffers.get(context);
+    countBytes ||= fetch('metronome-counts.wav').then(response=>{
+      if(!response.ok)throw new Error('Count audio unavailable');
+      return response.arrayBuffer();
+    });
+    const decoded=countBytes.then(bytes=>context.decodeAudioData(bytes.slice(0))).catch(()=>{
+      countBytes=null;
+      countBuffers.delete(context);
+      return null;
+    });
+    countBuffers.set(context,decoded);
+    const buffer=await decoded;
+    if(buffer)countBuffers.set(context,buffer);
+    return buffer;
+  }
+  function playCount(context,destination,time,beat,volume,interval){
+    const buffer=countBuffers.get(context);
+    if(!buffer?.duration)return false;
+    const [start,frames]=countSegments[(beat-1)%4];
+    const length=frames/16000;
+    const source=context.createBufferSource(), gain=context.createGain();
+    source.buffer=buffer;
+    source.playbackRate.value=Math.max(1,length/(interval*.94));
+    gain.gain.value=volume;
+    source.connect(gain).connect(destination);
+    source.onended=()=>{source.disconnect();gain.disconnect();};
+    source.start(time,start/16000,length);
+    return true;
+  }
   const number = (id, label, value, min, max, step=1) =>
     `<label>${label}<input id="${id}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
   panel.innerHTML = `
@@ -23,6 +57,9 @@
             <button id="poly-reset" type="button">恢復預設</button></div>
         </div>
         <div role="status" id="poly-status"></div>
+        <div class="audio-pendulum" id="poly-pendulum">${metronomePendulum()}</div>
+        <button type="button" id="poly-three-two">3 對 2・三拍軌首拍空拍</button>
+        <p class="audio-rhythm-help">鐘擺到端點時是主拍。點軌道上的數字，可切換那一擊的空拍。</p>
         <div class="rhythm-heading"><h2>節奏軌道</h2><output class="audio-rhythm-summary" id="rhythm-summary"></output></div>
         <div id="rhythm-tracks"></div>
       </form>
@@ -41,6 +78,7 @@
       </div><div class="audio-actions"><button class="primary">開始漸進練習</button><button id="tempo-stop" type="button">停止</button>
         <button id="tempo-reset" type="button">恢復預設</button></div></form>
       <div role="status" id="tempo-status"></div>
+      <div class="audio-pendulum" id="tempo-pendulum">${metronomePendulum()}</div>
     </div>
     <div class="audio-view" id="audio-tuner" role="tabpanel" aria-labelledby="audio-tab-tuner" hidden>
       <p>開啟麥克風後，持續彈奏或唱出單音。音訊在此瀏覽器內分析。</p>
@@ -78,20 +116,22 @@
         <label class="rhythm-enable"><input id="enable-${i}" type="checkbox" ${i<2?'checked':''}>啟用</label>
         ${number('beats-'+i,'每循環擊數',beats,1,32)}
       </div>
-      <div class="rhythm-pulses" id="pulses-${i}" aria-hidden="true"></div>
+      <div class="rhythm-pulses" id="pulses-${i}" role="group" aria-label="軌道 ${i+1} 擊點與空拍"></div>
       <details><summary>音色、音量與首拍重音</summary><div class="audio-fields">
         <label>音色<select id="wave-${i}">${soundOptions}</select></label>
-        <label>音量<input id="volume-${i}" type="range" min="0" max="100" value="65"></label>
+        <label>音量<input id="volume-${i}" type="range" min="0" max="100" value="85"></label>
         <label class="rhythm-enable"><input id="accent-${i}" type="checkbox">首拍重音</label>
       </div></details>
     </fieldset>`).join('');
   const isMuted=i=>!get('enable-'+i).checked;
+  const rests=Array.from({length:5},()=>new Set());
   const count = id => Number(get(id).value);
   const readRhythm = () => ({
     bpm:count('poly-bpm'), beats:count('poly-beats'),
     tracks:Array.from({length:5},(_,i) => ({
       beats:count('beats-'+i), wave:get('wave-'+i).value, volume:count('volume-'+i),
-      mute:isMuted(i), accent:get('accent-'+i).checked
+      mute:isMuted(i), accent:get('accent-'+i).checked,
+      rests:[...rests[i]].filter(step=>step<count('beats-'+i))
     }))
   });
   const status = (id,message) => { get(id).textContent=message; };
@@ -137,6 +177,7 @@
       get('volume-'+i).value=track.volume;
       get('enable-'+i).checked=!track.mute;
       get('accent-'+i).checked=track.accent===true;
+      rests[i]=new Set(Array.isArray(track.rests)?track.rests.filter(step=>Number.isInteger(step)&&step>=0&&step<track.beats):[]);
     });
     if(wasPlaying)startRhythm(null);
     else{
@@ -149,7 +190,7 @@
     if(index>=0&&writePresets(presets.filter((_,i)=>i!==index),Math.max(0,index-1)))status('poly-status','已移除組合');
   };
 
-  let audio, rhythm, rhythmRequest=0, rhythmEdit, ticker, frame, rhythmBus, visuals=[];
+  let audio, rhythm, rhythmRequest=0, rhythmEdit, ticker, frame, rhythmBus, limiter, visuals=[];
   const audioReady = async () => {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if(!AudioContext)throw new Error('Web Audio unavailable');
@@ -163,7 +204,15 @@
     config.tracks.forEach((track,i) => {
       const row=get('pulses-'+i);
       row.closest('.rhythm-track').classList.toggle('rhythm-off',track.mute);
-      row.replaceChildren(...Array.from({length:Math.min(32,Math.max(0,track.beats))},()=>document.createElement('i')));
+      row.replaceChildren(...Array.from({length:Math.min(32,Math.max(0,track.beats))},(_,step)=>{
+        const beat=document.createElement('button');
+        beat.type='button';
+        beat.dataset.step=step;
+        beat.textContent=String(step+1);
+        beat.setAttribute('aria-label','第 '+(step+1)+' 擊空拍');
+        beat.setAttribute('aria-pressed',String(rests[i].has(step)));
+        return beat;
+      }));
     });
   }
   function refreshRhythmSummary(config){
@@ -176,6 +225,29 @@
     return form.reportValidity();
   }
   drawPulses();
+  get('rhythm-tracks').onclick=event=>{
+    const button=event.target.closest('[data-step]');
+    if(!button)return;
+    const track=Number(button.closest('[data-track]').dataset.track), step=Number(button.dataset.step);
+    const set=rests[track];
+    if(set.has(step))set.delete(step);
+    else set.add(step);
+    button.setAttribute('aria-pressed',String(set.has(step)));
+    if(rhythm)rhythm.config.tracks[track].rests=[...set];
+  };
+  get('poly-three-two').onclick=()=>{
+    const plan=rhythm?.plan, wasPlaying=Boolean(rhythm);
+    for(let i=0;i<5;i++){
+      get('enable-'+i).checked=i<2;
+      rests[i].clear();
+    }
+    get('beats-0').value=3;
+    get('beats-1').value=2;
+    get('poly-beats').value=1;
+    rests[0].add(0);
+    if(wasPlaying)startRhythm(plan);
+    else{drawPulses();status('poly-status','已設定 3 對 2。三拍軌第 1 擊是空拍。');}
+  };
   get('poly-settings').addEventListener('input',event=>{
     if(!rhythm)drawPulses();
     if(rhythm&&event.target.id.startsWith('accent-')){
@@ -188,6 +260,7 @@
     }
     if(rhythm&&/^(enable|volume)-/.test(event.target.id)){
       const i=Number(event.target.id.split('-')[1]);
+      rhythm.config.tracks[i].mute=isMuted(i);
       rhythm.gains[i].gain.setTargetAtTime(isMuted(i)?0:count('volume-'+i)/100,audio.currentTime,.008);
       get('pulses-'+i).closest('.rhythm-track').classList.toggle('rhythm-off',isMuted(i));
       refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isMuted(index)}))});
@@ -205,20 +278,24 @@
     clearInterval(ticker);
     cancelAnimationFrame(frame);
     if(rhythmBus)rhythmBus.disconnect();
+    if(limiter)limiter.disconnect();
     rhythmBus=null;
+    limiter=null;
     rhythm=null;
     visuals=[];
+    for(const id of ['poly-pendulum','tempo-pendulum'])drawMetronomePendulum(get(id).firstElementChild,0);
     drawPulses();
     status('poly-status','');
     status('tempo-status','');
     if(wasPlaying)window.practiceBuddies?.practiceActivityChanged('rhythm',false);
   }
-  function playClick(time,track,index,step){
-    const osc=audio.createOscillator(), envelope=audio.createGain();
+  function playClick(time,track,index,step,interval){
     const accent=track.accent&&step===0;
-    osc.type=track.wave;
+    if(track.wave==='voice'&&playCount(audio,rhythm.gains[index],time,step+1,accent ? .9 : .72,interval))return;
+    const osc=audio.createOscillator(), envelope=audio.createGain();
+    osc.type=track.wave==='voice'?'sine':track.wave;
     osc.frequency.value=[680,520,840,420,1010][index]*(accent?1.17:1);
-    envelope.gain.setValueAtTime(accent ? .12 : .075,time);
+    envelope.gain.setValueAtTime(accent ? .32 : .23,time);
     envelope.gain.exponentialRampToValueAtTime(.001,time+.045);
     osc.connect(envelope).connect(rhythm.gains[index]);
     osc.start(time);
@@ -241,8 +318,9 @@
           const step=state.steps[i], time=state.start+duration*step/track.beats;
           if(time>=horizon)break;
           if(time>=audio.currentTime-.012){
-            playClick(Math.max(time,audio.currentTime),track,i,step);
-            visuals.push({time,track:i,step,bpm});
+            const audible=!track.mute&&!track.rests.includes(step);
+            if(audible)playClick(Math.max(time,audio.currentTime),track,i,step,duration/track.beats);
+            visuals.push({time,track:i,step,bpm,audible});
           }
           state.steps[i]++;
         }
@@ -258,17 +336,20 @@
     while(visuals.length && visuals[0].time<=audio.currentTime){
       const beat=visuals.shift();
       if(beat.track===undefined){
+        rhythm.visual={time:beat.time,bpm:beat.bpm,offset:(beat.cycle*rhythm.config.beats)%2};
         if(rhythm.plan)status('tempo-status',`目前 ${beat.bpm} BPM · 第 ${beat.cycle+1} 循環${beat.bpm===rhythm.plan.goal?' · 已達目標':''}`);
         continue;
       }
       const row=get('pulses-'+beat.track);
       row.querySelector('.active')?.classList.remove('active');
       row.children[beat.step]?.classList.add('active');
-      if(audio.state==='running'&&rhythm.gains[beat.track].gain.value>0
+      if(beat.audible&&audio.state==='running'&&rhythm.gains[beat.track].gain.value>0
         && !isMuted(beat.track)){
         markMetronomeUsed(rhythm.plan?'gradual':'poly',beat.bpm);
       }
     }
+    const {time,bpm,offset}=rhythm.visual;
+    drawMetronomePendulum(get(rhythm.plan?'tempo-pendulum':'poly-pendulum').firstElementChild,offset+Math.max(0,audio.currentTime-time)*bpm/60);
     frame=requestAnimationFrame(animate);
   }
   async function startRhythm(plan){
@@ -283,19 +364,25 @@
     }
     try {
       await audioReady();
+      if(config.tracks.some(track=>!track.mute&&track.wave==='voice'))await prepareCount(audio);
       if(request!==rhythmRequest)return;
       window.practiceBuddies?.practiceActivityChanged('rhythm',true);
       stopSingleMetronome();
       rhythmBus=audio.createGain();
-      rhythmBus.gain.value=.65;
-      rhythmBus.connect(audio.destination);
+      rhythmBus.gain.value=.9;
+      limiter=audio.createDynamicsCompressor();
+      limiter.threshold.value=-9;
+      limiter.ratio.value=5;
+      limiter.knee.value=4;
+      rhythmBus.connect(limiter).connect(audio.destination);
       const gains=config.tracks.map(track=>{
         const gain=audio.createGain();
         gain.gain.value=track.mute?0:track.volume/100;
         gain.connect(rhythmBus);
         return gain;
       });
-      rhythm={config,plan,gains,start:audio.currentTime+.06,cycle:0,steps:[0,0,0,0,0]};
+      const start=audio.currentTime+.06;
+      rhythm={config,plan,gains,start,cycle:0,steps:[0,0,0,0,0],visual:{time:start,bpm:plan?.start||config.bpm,offset:0}};
       drawPulses(config);
       if(!plan)status(feedback,`播放中 · ${config.bpm} BPM`);
       schedule();
@@ -316,6 +403,7 @@
   get('poly-reset').onclick=()=>{
     stopRhythm();
     get('poly-settings').reset();
+    rests.forEach(set=>set.clear());
     drawPulses();
     status('poly-status','已恢復 80 BPM 和預設軌道。');
   };
@@ -525,7 +613,7 @@
         stopMic();
       }
     },
-    stopRhythm
+    stopRhythm,playCount,prepareCount
   };
   window.practiceAudio.mount();
 })();

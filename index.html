@@ -1371,6 +1371,26 @@ function storeLessonGoal(note){
 
 
 const metronomeSounds={sine:'柔和',triangle:'木質',square:'電子',sawtooth:'明亮'};
+metronomeSounds.voice='人聲數拍（國語）';
+
+function metronomePendulum(){
+  return '<div class="beat-pendulum" aria-hidden="true"><i></i><b></b><i></i></div>';
+}
+
+function drawMetronomePendulum(node,beatPosition){
+  if(!node)return;
+  const position=(1-Math.cos(beatPosition*Math.PI))/2;
+  node.style.setProperty('--beat-position',String(position));
+  node.dataset.endpoint=position<.025?'left':position>.975?'right':'';
+}
+
+let singleFrame=0,singleVisualStart=0,singleVisualBeat=0;
+function animateSinglePendulum(){
+  if(!metro)return;
+  const fraction=Math.min(1,Math.max(0,(audio.currentTime-singleVisualStart)*bpm/60));
+  drawMetronomePendulum($('.single-metronome .beat-pendulum'),singleVisualBeat+fraction);
+  singleFrame=requestAnimationFrame(animateSinglePendulum);
+}
 const singleMeters=['2/2','2/4','3/4','4/4','5/4','6/4','7/4','3/8','5/8','6/8','7/8','9/8','12/8'];
 const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:75,accent:false,accents:new Set([1])});
 let singleRhythm=defaultSingleRhythm();
@@ -1477,6 +1497,7 @@ function singleMetronome(){
     '<button type="button" data-a="single-tempo:-1" aria-label="降低 1 BPM">−</button>'+
     '<div class="single-tempo-value"><output id="tempoText" for="tempo">'+bpm+'</output><small>BPM</small></div>'+
     '<button type="button" data-a="single-tempo:1" aria-label="提高 1 BPM">＋</button></div>'+
+    metronomePendulum()+
     '<label for="tempo" class="single-tempo-label">速度</label><input id="tempo" type="range" min="30" max="220" value="'+bpm+'">'+
     '<div class="single-actions"><button type="button" class="primary single-play" data-a="metro">'+(metro?'停止':'播放')+'</button>'+
     '<button type="button" data-a="single-reset">恢復預設</button></div>'+singleRhythmFields()+
@@ -1502,9 +1523,13 @@ function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)
     audio=audio||new AudioContext();
     const activeInterval=metro;
     if(audio.state!=='running')await audio.resume();
+    if(singleRhythm.wave==='voice')await window.practiceAudio?.prepareCount?.(audio);
     if(metro!==activeInterval||!metro||audio.state!=='running')return;
     beat=beat%singleRhythm.beats+1;
     const count=beat;
+    singleVisualStart=audio.currentTime;
+    if(!singleFrame){singleVisualBeat=0;animateSinglePendulum();}
+    else singleVisualBeat=1-singleVisualBeat;
     const pulses=$('#single-pulses');
     if(pulses){
       const offset=singlePulseOffset();
@@ -1515,17 +1540,20 @@ function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)
       }
     }
     if(singleRhythm.volume>0){
-      const oscillator=audio.createOscillator(), gain=audio.createGain();
       const accented=singleRhythm.accent&&singleRhythm.accents.has(count);
-      const time=audio.currentTime, level=(accented ? .22 : .11)*singleRhythm.volume/100;
-      oscillator.type=singleRhythm.wave;
-      oscillator.frequency.value=accented?975:750;
-      gain.gain.setValueAtTime(level,time);
-      gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
-      oscillator.start(time);
-      oscillator.stop(time+.08);
+      const spoken=singleRhythm.wave==='voice'&&window.practiceAudio?.playCount?.(audio,audio.destination,audio.currentTime,count,singleRhythm.volume/100*(accented?1:.78),60/bpm);
+      if(!spoken){
+        const oscillator=audio.createOscillator(), gain=audio.createGain();
+        const time=audio.currentTime, level=(accented ? .36 : .24)*singleRhythm.volume/100;
+        oscillator.type=singleRhythm.wave==='voice'?'sine':singleRhythm.wave;
+        oscillator.frequency.value=accented?975:750;
+        gain.gain.setValueAtTime(level,time);
+        gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
+        oscillator.connect(gain).connect(audio.destination);
+        oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+        oscillator.start(time);
+        oscillator.stop(time+.08);
+      }
     }
     markMetronomeUsed('single',bpm);
   }catch{}
@@ -1564,6 +1592,9 @@ function stop(){
   const had=Boolean(metro);
   clearInterval(metro);
   metro=null;
+  cancelAnimationFrame(singleFrame);
+  singleFrame=0;
+  drawMetronomePendulum($('.single-metronome .beat-pendulum'),0);
   beat=0;
   drawSinglePulses();
   if(had)window.practiceBuddies?.practiceActivityChanged('single',false);
