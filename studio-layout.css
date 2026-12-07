@@ -343,3 +343,7 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .timed-plan-block input,.timed-plan-block select,.timed-plan-total input{display:block;width:100%;min-width:0;box-sizing:border-box}
 .timed-plan-alert{position:fixed;z-index:1000;right:1rem;bottom:1rem;width:min(24rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;background:var(--paper);color:var(--ink);border:1px solid var(--soft);border-radius:12px;box-shadow:0 .4rem 1rem #0003}
 .timed-plan-alert .buddy-buttons{margin-top:.6rem}
+
+.timed-plan-custom{grid-column:1/-1}
+.timed-plan-custom[hidden]{display:none}
+.timed-plan-add{margin-top:.75rem}
