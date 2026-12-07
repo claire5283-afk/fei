@@ -112,11 +112,12 @@
     get('presets').selectedIndex=index;
     get('preset-load').disabled=get('preset-remove').disabled=!presets.length;
   }
-  function writePresets(next,index){
+  function writePresets(next,index,silent=false){
     try {
       localStorage.setItem(presetKey,JSON.stringify(next));
       presets=next;
       showPresets(index);
+      if(!silent)window.practiceBuddies?.studioChanged?.('prefs');
       return true;
     } catch {
       status('poly-status','無法儲存組合。請檢查瀏覽器的儲存空間設定。');
@@ -580,7 +581,12 @@
         stopMic();
       }
     },
-    stopRhythm
+    stopRhythm,
+    getPresets:()=>presets.slice(),
+    setPresets(next,silent=true){
+      if(!Array.isArray(next))return;
+      writePresets(next.slice(),0,silent);
+    }
   };
   window.practiceAudio.mount();
 })();

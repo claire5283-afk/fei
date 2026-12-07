@@ -262,7 +262,381 @@ window.practiceBuddies = (() => {
   const profileRef=uid=>ref('buddyProfiles',uid);
   const updateRef=uid=>ref('buddyUpdates',uid);
 
+  const STUDIO_SECTIONS=['plan','calendar','notes','listening','prefs'];
+  const STUDIO_CLIENT_ID=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).slice(0,36);
+  const studioAccountKey=uid=>'practice-studio-account:'+uid;
+  const studioPendingKey=uid=>'practice-studio-pending:'+uid;
+  const studioSeededKey='practice-studio-cloud-seeded';
+  const studioRef=(uid,section)=>api.doc(api.db,'userStudio',uid,'sections',section);
+  const studioCollectionRef=uid=>api.collection(api.db,'userStudio',uid,'sections');
+  let guestStudioSnapshot=null, studioActiveUid=null, studioStop=null, studioSyncTimer=null;
+  let studioPending={}, studioRemotePayload={}, studioLocalPayload={};
+  let studioSyncState='idle', studioSyncMessage='', studioLoadedFromServer=false, studioFlushing=false;
+
+  function defaultStudioSections(){
+    return {
+      plan:{tasks:[],repertoire:[],timedPracticePlan:[],timedPracticePresets:[],instruments:[],removedInstruments:[]},
+      calendar:{events:[]},
+      notes:{lessonNotes:[]},
+      listening:{tracks:[],playlist:'',listname:''},
+      prefs:{theme:0,sticker:'♫',rhythmPresets:[],friendPreferences:{}}
+    };
+  }
+
+  function readSectionData(section){
+    if(section==='plan'){
+      return {
+        tasks:Array.isArray(d.tasks)?d.tasks:[],
+        repertoire:Array.isArray(d.repertoire)?d.repertoire:[],
+        timedPracticePlan:Array.isArray(d.timedPracticePlan)?d.timedPracticePlan:[],
+        timedPracticePresets:Array.isArray(d.timedPracticePresets)?d.timedPracticePresets:[],
+        instruments:Array.isArray(d.instruments)?d.instruments:[],
+        removedInstruments:Array.isArray(d.removedInstruments)?d.removedInstruments:[]
+      };
+    }
+    if(section==='calendar'){
+      return {events:Array.isArray(d.events)?d.events:[]};
+    }
+    if(section==='notes'){
+      return {lessonNotes:Array.isArray(d.lessonNotes)?d.lessonNotes:[]};
+    }
+    if(section==='listening'){
+      return {
+        tracks:Array.isArray(d.tracks)?d.tracks:[],
+        playlist:typeof d.playlist==='string'?d.playlist:'',
+        listname:typeof d.listname==='string'?d.listname:''
+      };
+    }
+    if(section==='prefs'){
+      let rhythmPresets=window.practiceAudio?.getPresets?.();
+      if(!Array.isArray(rhythmPresets)){
+        try{rhythmPresets=JSON.parse(localStorage.getItem('practice-studio-rhythm-presets')||'[]');}catch{rhythmPresets=[];}
+      }
+      return {
+        theme:Number.isInteger(d.theme)?d.theme:0,
+        sticker:typeof d.sticker==='string'&&d.sticker?d.sticker:'♫',
+        rhythmPresets:Array.isArray(rhythmPresets)?rhythmPresets:[],
+        friendPreferences:friendPreferences&&typeof friendPreferences==='object'?friendPreferences:{}
+      };
+    }
+    return {};
+  }
+
+  function captureGuestStudioSnapshot(){
+    const snap={};
+    STUDIO_SECTIONS.forEach(sec=>{
+      try{snap[sec]=JSON.parse(JSON.stringify(readSectionData(sec)));}
+      catch{snap[sec]=defaultStudioSections()[sec];}
+    });
+    guestStudioSnapshot=snap;
+    return snap;
+  }
+
+  function applySectionData(section,data){
+    if(!data||typeof data!=='object')return;
+    if(section==='plan'){
+      d.tasks=Array.isArray(data.tasks)?data.tasks:[];
+      d.repertoire=Array.isArray(data.repertoire)?data.repertoire:[];
+      d.timedPracticePlan=Array.isArray(data.timedPracticePlan)?data.timedPracticePlan:[];
+      d.timedPracticePresets=Array.isArray(data.timedPracticePresets)?data.timedPracticePresets:[];
+      d.instruments=Array.isArray(data.instruments)?data.instruments:[];
+      d.removedInstruments=Array.isArray(data.removedInstruments)?data.removedInstruments:[];
+    }else if(section==='calendar'){
+      d.events=Array.isArray(data.events)?data.events:[];
+    }else if(section==='notes'){
+      d.lessonNotes=Array.isArray(data.lessonNotes)?data.lessonNotes:[];
+    }else if(section==='listening'){
+      d.tracks=Array.isArray(data.tracks)?data.tracks:[];
+      d.playlist=typeof data.playlist==='string'?data.playlist:'';
+      d.listname=typeof data.listname==='string'?data.listname:'';
+    }else if(section==='prefs'){
+      if(Number.isInteger(data.theme)&&data.theme>=0&&data.theme<themes.length)d.theme=data.theme;
+      if(typeof data.sticker==='string'&&data.sticker)d.sticker=data.sticker;
+      if(Array.isArray(data.rhythmPresets)){
+        if(window.practiceAudio?.setPresets)window.practiceAudio.setPresets(data.rhythmPresets,true);
+        else try{localStorage.setItem('practice-studio-rhythm-presets',JSON.stringify(data.rhythmPresets));}catch{}
+      }
+      if(data.friendPreferences&&typeof data.friendPreferences==='object'){
+        friendPreferences=data.friendPreferences;
+        if(user?.uid)try{localStorage.setItem('buddy-preferences:'+user.uid,JSON.stringify(friendPreferences));}catch{}
+      }
+    }
+  }
+
+  function persistLocalOnlyFields(){
+    try{
+      let base={};
+      try{base=JSON.parse(localStorage.getItem('practice-studio-share')||'{}');}catch{}
+      base.marks=d.marks||{};
+      if(d.scoreMarks)base.scoreMarks=d.scoreMarks;
+      base.questions=d.questions||[];
+      base.posts=d.posts||[];
+      base.logs=guestLogs();
+      localStorage.setItem('practice-studio-share',JSON.stringify(base));
+    }catch{}
+  }
+
+  function persistAccountStudioCache(uid){
+    const snapshot={};
+    STUDIO_SECTIONS.forEach(sec=>{snapshot[sec]=readSectionData(sec);});
+    localStorage.setItem(studioAccountKey(uid),JSON.stringify(snapshot));
+    persistLocalOnlyFields();
+  }
+
+  function saveStudioPending(uid){
+    try{
+      if(Object.keys(studioPending).length)localStorage.setItem(studioPendingKey(uid),JSON.stringify(studioPending));
+      else localStorage.removeItem(studioPendingKey(uid));
+    }catch{}
+  }
+
+  function updateStudioSyncUI(){
+    const el=select('account-studio-status');
+    if(!el)return;
+    const pendingCount=Object.keys(studioPending).length;
+    if(studioSyncMessage){el.textContent=studioSyncMessage;return;}
+    if(studioSyncState==='syncing'||pendingCount){el.textContent='正在同步帳號資料（剩餘 '+Math.max(1,pendingCount)+' 項）…';return;}
+    if(studioSyncState==='loading'){el.textContent='正在載入雲端帳號資料…';return;}
+    if(studioSyncState==='synced'){el.textContent='已同步（課表、目標、曲庫、行事曆、上課筆記、聽辨筆記與偏好設定）';return;}
+    el.textContent='等待同步。';
+  }
+
+  function safeStudioRender(prefsChanged=false){
+    if(prefsChanged){
+      const t=themes[d.theme]||themes[0];
+      document.body.dataset.theme=t[0].toLowerCase();
+      ['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));
+      drawFriends();drawChatHubList();drawWeekly();
+    }
+    if(page===2&&typeof hasPracticeDraft==='function'&&hasPracticeDraft())return;
+    render();
+  }
+
+  function scheduleStudioFlush(uid,epoch,delay=900){
+    clearTimeout(studioSyncTimer);
+    studioSyncTimer=setTimeout(()=>{
+      studioSyncTimer=null;
+      flushStudioSync(uid,epoch);
+    },delay);
+  }
+
+  async function flushStudioSync(uid,epoch){
+    if(!api||!user?.emailVerified||user.uid!==uid||epoch!==authEpoch||studioFlushing)return;
+    clearTimeout(studioSyncTimer);
+    studioSyncTimer=null;
+    const keys=Object.keys(studioPending).filter(sec=>STUDIO_SECTIONS.includes(sec));
+    if(!keys.length){
+      if(studioSyncState==='syncing'){studioSyncState='synced';studioSyncMessage='';updateStudioSyncUI();}
+      return;
+    }
+    studioFlushing=true;
+    studioSyncState='syncing';
+    studioSyncMessage='';
+    updateStudioSyncUI();
+    let failedError=null;
+    try{
+      for(const sec of keys){
+        if(epoch!==authEpoch||user?.uid!==uid)return;
+        const payload=studioPending[sec];
+        if(typeof payload!=='string'){delete studioPending[sec];continue;}
+        if(new Blob([payload]).size>195000){
+          studioSyncMessage='「'+sec+'」資料超過 200KB 雲端上限，已保留在本機。';
+          delete studioPending[sec];
+          continue;
+        }
+        try{
+          await api.setDoc(studioRef(uid,sec),{payload,updatedAt:api.serverTimestamp(),clientId:STUDIO_CLIENT_ID});
+          if(epoch!==authEpoch||user?.uid!==uid)return;
+          studioRemotePayload[sec]=payload;
+          if(studioPending[sec]===payload)delete studioPending[sec];
+        }catch(error){
+          failedError=error;
+          break;
+        }
+      }
+      saveStudioPending(uid);
+      if(failedError){
+        if(failedError?.code==='permission-denied'){
+          studioSyncState='permission-denied';
+          studioSyncMessage='雲端同步權限不足，請確認已在 Firebase Console 發布最新版 buddy-firestore.rules。資料已安全保存在本機。';
+        }else{
+          studioSyncState='error';
+          studioSyncMessage='部分帳號資料尚未同步（可能處於離線狀態），已暫存於本機，連線後會自動重試。';
+        }
+      }else if(!Object.keys(studioPending).length){
+        studioSyncState='synced';
+        if(!studioSyncMessage)studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、聽辨筆記與偏好設定）';
+      }
+    }finally{
+      studioFlushing=false;
+      updateStudioSyncUI();
+      if(!failedError&&epoch===authEpoch&&user?.uid===uid&&Object.keys(studioPending).length){
+        scheduleStudioFlush(uid,epoch,400);
+      }
+    }
+  }
+
+  function saveStudio(sectionHint){
+    if(!user?.emailVerified){
+      captureGuestStudioSnapshot();
+      return false;
+    }
+    const uid=user.uid;
+    persistAccountStudioCache(uid);
+    const list=sectionHint&&STUDIO_SECTIONS.includes(sectionHint)?[sectionHint]:STUDIO_SECTIONS;
+    let queued=false;
+    for(const sec of list){
+      const payload=JSON.stringify(readSectionData(sec));
+      if(payload!==studioLocalPayload[sec]){
+        studioLocalPayload[sec]=payload;
+        if(payload!==studioRemotePayload[sec]){
+          studioPending[sec]=payload;
+          queued=true;
+        }else if(studioPending[sec]){
+          delete studioPending[sec];
+        }
+      }
+    }
+    if(queued){
+      saveStudioPending(uid);
+      studioSyncState='syncing';
+      studioSyncMessage='';
+      updateStudioSyncUI();
+      scheduleStudioFlush(uid,authEpoch,900);
+    }
+    return true;
+  }
+
+  function studioChanged(section){
+    if(!user?.emailVerified)return;
+    try{saveStudio(section);}catch{}
+  }
+
+  function stopStudioSync(){
+    clearTimeout(studioSyncTimer);
+    studioSyncTimer=null;
+    studioStop?.();
+    studioStop=null;
+    studioPending={};
+    studioRemotePayload={};
+    studioLocalPayload={};
+    studioLoadedFromServer=false;
+    studioFlushing=false;
+    studioSyncState='idle';
+    studioSyncMessage='';
+  }
+
+  function startStudioSync(uid,epoch){
+    stopStudioSync();
+    if(!guestStudioSnapshot)captureGuestStudioSnapshot();
+    studioActiveUid=uid;
+    studioSyncState='loading';
+    studioSyncMessage='正在載入雲端帳號資料…';
+    try{friendPreferences=JSON.parse(localStorage.getItem('buddy-preferences:'+uid))||{};}catch{friendPreferences={};}
+    let cached=null;
+    try{cached=JSON.parse(localStorage.getItem(studioAccountKey(uid))||'null');}catch{}
+    try{studioPending=JSON.parse(localStorage.getItem(studioPendingKey(uid))||'{}')||{};}catch{studioPending={};}
+    const seededBy=localStorage.getItem(studioSeededKey);
+    const initialSource=cached||(seededBy?defaultStudioSections():guestStudioSnapshot);
+    STUDIO_SECTIONS.forEach(sec=>{
+      if(initialSource?.[sec])applySectionData(sec,initialSource[sec]);
+      if(typeof studioPending[sec]==='string'){
+        try{applySectionData(sec,JSON.parse(studioPending[sec]));}catch{}
+      }
+      studioLocalPayload[sec]=JSON.stringify(readSectionData(sec));
+    });
+    safeStudioRender(true);
+    updateStudioSyncUI();
+
+    studioStop=api.onSnapshot(studioCollectionRef(uid),{includeMetadataChanges:true},snapshot=>{
+      if(epoch!==authEpoch||user?.uid!==uid)return;
+      if(snapshot.metadata.fromCache&&snapshot.empty)return;
+      let remoteChanged=false, prefsChanged=false;
+      if(!studioLoadedFromServer&&!snapshot.metadata.fromCache){
+        studioLoadedFromServer=true;
+        if(!snapshot.empty){
+          try{localStorage.setItem(studioSeededKey,uid);}catch{}
+        }else if(!localStorage.getItem(studioSeededKey)){
+          STUDIO_SECTIONS.forEach(sec=>{
+            if(!studioPending[sec]&&guestStudioSnapshot?.[sec]){
+              const seedData=sec==='prefs'
+                ?{...guestStudioSnapshot.prefs,friendPreferences:Object.keys(friendPreferences).length?friendPreferences:(guestStudioSnapshot.prefs.friendPreferences||{})}
+                :guestStudioSnapshot[sec];
+              applySectionData(sec,seedData);
+              const payload=JSON.stringify(readSectionData(sec));
+              studioLocalPayload[sec]=payload;
+              studioPending[sec]=payload;
+            }
+          });
+          try{localStorage.setItem(studioSeededKey,uid);}catch{}
+          saveStudioPending(uid);
+          try{persistAccountStudioCache(uid);}catch{}
+          safeStudioRender(true);
+          flushStudioSync(uid,epoch);
+          return;
+        }
+      }
+      snapshot.docs.forEach(docSnap=>{
+        const sec=docSnap.id;
+        if(!STUDIO_SECTIONS.includes(sec))return;
+        const payload=docSnap.data()?.payload;
+        if(typeof payload!=='string')return;
+        studioRemotePayload[sec]=payload;
+        if(studioPending[sec]){
+          if(studioPending[sec]===payload)delete studioPending[sec];
+        }else if(payload!==studioLocalPayload[sec]){
+          try{
+            applySectionData(sec,JSON.parse(payload));
+            studioLocalPayload[sec]=payload;
+            remoteChanged=true;
+            if(sec==='prefs')prefsChanged=true;
+          }catch{}
+        }
+      });
+      saveStudioPending(uid);
+      try{persistAccountStudioCache(uid);}catch{}
+      if(remoteChanged)safeStudioRender(prefsChanged);
+      if(Object.keys(studioPending).length){
+        scheduleStudioFlush(uid,epoch,300);
+      }else if(studioLoadedFromServer){
+        studioSyncState='synced';
+        studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、聽辨筆記與偏好設定）';
+      }
+      updateStudioSyncUI();
+    },error=>{
+      if(epoch!==authEpoch||user?.uid!==uid)return;
+      if(error?.code==='permission-denied'){
+        studioSyncState='permission-denied';
+        studioSyncMessage='雲端同步權限不足，請確認已在 Firebase Console 發布最新版 buddy-firestore.rules。本機仍可正常使用。';
+      }else{
+        studioSyncState='error';
+        studioSyncMessage='目前無法連線同步帳號資料，變更已暫存在這台裝置。';
+      }
+      updateStudioSyncUI();
+    });
+  }
+
+  function importGuestStudioToAccount(){
+    if(!user?.emailVerified||!guestStudioSnapshot)return;
+    if(!window.confirm('要用這台裝置原本的訪客資料（課表、目標、曲目、行事曆、上課筆記與聽辨筆記）覆蓋目前帳號的雲端設定嗎？'))return;
+    const uid=user.uid;
+    STUDIO_SECTIONS.forEach(sec=>{
+      if(!guestStudioSnapshot[sec])return;
+      const merged=sec==='prefs'?{...guestStudioSnapshot.prefs,friendPreferences}:guestStudioSnapshot[sec];
+      applySectionData(sec,merged);
+      const payload=JSON.stringify(readSectionData(sec));
+      studioLocalPayload[sec]=payload;
+      studioPending[sec]=payload;
+    });
+    saveStudioPending(uid);
+    try{persistAccountStudioCache(uid);}catch{}
+    safeStudioRender(true);
+    flushStudioSync(uid,authEpoch);
+    notify('已將本機訪客資料加入雲端同步。');
+  }
+
   function clearListeners(){
+    stopStudioSync();
     clearTimeout(presenceStopTimer);
     presenceStopTimer=null;
     stopPresenceHeartbeat();
@@ -319,11 +693,18 @@ window.practiceBuddies = (() => {
     window.practiceClassroom?.accountChanged(api,user);
     if(page===9){lessonDraft=null;render();}
     if(!user||!user.emailVerified){
+      let restored=false;
+      if(studioActiveUid&&guestStudioSnapshot){
+        STUDIO_SECTIONS.forEach(sec=>applySectionData(sec,guestStudioSnapshot[sec]));
+        studioActiveUid=null;
+        restored=true;
+      }
       d.logs=visibleRecords(guestLogs());
-      if(page===0||page===6)render();
+      if(restored||page===0||page===6)render();
       draw();
       return;
     }
+    startStudioSync(user.uid,epoch);
     startSocialLoad(user.uid,epoch);
     startHistory(user.uid,epoch);
     await loadProfile(epoch);
@@ -339,7 +720,9 @@ window.practiceBuddies = (() => {
       profile=snap.data()||null;
       profileState='ready';
       updateAccountButton();
-      try{friendPreferences=JSON.parse(localStorage.getItem('buddy-preferences:'+user.uid))||{};}catch{friendPreferences={};}
+      if(!Object.keys(friendPreferences).length){
+        try{friendPreferences=JSON.parse(localStorage.getItem('buddy-preferences:'+user.uid))||{};}catch{friendPreferences={};}
+      }
       refreshWeekly();
       window.practiceClassroom?.setProfile(profile);
       draw();
@@ -463,11 +846,31 @@ window.practiceBuddies = (() => {
       });
     }else if(root.parentElement?.hasAttribute('data-account')){
       stopChatHubThread();
-      root.innerHTML=html+'<section id="account-social"></section><section><h2>練習紀錄</h2><p id="account-history-status" role="status">'+safe(historyStatus)+'</p>'
+      root.innerHTML=html+'<section id="account-social"></section>'+
+        '<section id="account-studio-sync"><h2>帳號雲端同步</h2><p id="account-studio-status" role="status"></p>'+
+        '<p><small>同步範圍：今日練習課表與範本、練習目標、已儲存曲目、樂器分類、行事曆、私人上課筆記、聽辨筆記、主題貼圖、複節奏組合與好友備註。（PDF 樂譜檔與畫記維持本機儲存）</small></p>'+
+        '<div class="buddy-buttons">'+action('立即同步','account-studio-retry')+
+        (guestStudioSnapshot?action('匯入本機訪客計畫與資料','account-studio-import-guest'):'')+'</div></section>'+
+        '<section><h2>練習紀錄</h2><p id="account-history-status" role="status">'+safe(historyStatus)+'</p>'
         +action('重試同步','account-sync')
         +(guestLogs().length?'<p>這台裝置有 '+guestLogs().length+' 筆訪客練習紀錄。匯入後，它們也能在其他裝置查看。</p>'+action('匯入這台裝置的紀錄','account-import'):'')
         +'</section>';
       drawSocialCard();
+      updateStudioSyncUI();
+      select('account-studio-retry').onclick=()=>{
+        if(studioSyncState==='permission-denied'||studioSyncState==='error'||!studioStop){
+          startStudioSync(user.uid,authEpoch);
+          return;
+        }
+        if(Object.keys(studioPending).length){
+          flushStudioSync(user.uid,authEpoch);
+        }else{
+          studioSyncMessage='目前已是最新同步狀態。';
+          updateStudioSyncUI();
+        }
+      };
+      const importGuestBtn=select('account-studio-import-guest');
+      if(importGuestBtn)importGuestBtn.onclick=importGuestStudioToAccount;
       select('account-sync').onclick=()=>syncHistory(user.uid,authEpoch);
       const importButton=select('account-import');
       if(importButton)importButton.onclick=()=>{
@@ -541,7 +944,10 @@ window.practiceBuddies = (() => {
       drawGroups();
       drawWeekly();
     }
-    select('buddy-signout').onclick=()=>tryAction(async()=>{try{await publishPresence(false);}finally{await api.signOut(api.auth);}});
+    select('buddy-signout').onclick=()=>tryAction(async()=>{
+      try{if(user?.emailVerified&&Object.keys(studioPending).length)await flushStudioSync(user.uid,authEpoch);}catch{}
+      try{await publishPresence(false);}finally{await api.signOut(api.auth);}
+    });
   }
 
   async function leaveVerification(destination){
@@ -1207,6 +1613,7 @@ window.practiceBuddies = (() => {
       try{
         localStorage.setItem('buddy-preferences:'+user.uid,JSON.stringify(next));
         friendPreferences=next;
+        studioChanged('prefs');
         drawFriends();drawChatHubList();drawWeekly();
         status.textContent='已儲存。';
       }catch{status.textContent='這個瀏覽器目前無法儲存設定。';}
@@ -1869,7 +2276,9 @@ window.practiceBuddies = (() => {
     }
   });
   window.addEventListener('resize',()=>{if(isChatHubMounted())syncChatHubThread();});
-  window.addEventListener('pagehide',()=>{clearTimeout(presenceStopTimer);stopPresenceHeartbeat();publishPresence(false).catch(()=>{});});
+  window.addEventListener('online',()=>{if(user?.emailVerified&&Object.keys(studioPending).length)flushStudioSync(user.uid,authEpoch);});
+  window.addEventListener('pagehide',()=>{if(user?.emailVerified&&Object.keys(studioPending).length)flushStudioSync(user.uid,authEpoch);clearTimeout(presenceStopTimer);stopPresenceHeartbeat();publishPresence(false).catch(()=>{});});
+  captureGuestStudioSnapshot();
   draw();
   guestLogs();
   d.logs=visibleRecords(guestLogs());
@@ -1887,6 +2296,8 @@ window.practiceBuddies = (() => {
       connect();
     },
     guestLogs,
+    saveStudio,
+    studioChanged,
     recordPractice,
     changePractice,
     deletedPractice,

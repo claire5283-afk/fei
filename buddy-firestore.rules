@@ -307,5 +307,18 @@ service cloud.firestore {
         && (!changed('progress') || !('progress' in request.resource.data) || request.resource.data.progress.sharedAt == request.time)
         && (!changed('presence') || !('presence' in request.resource.data) || request.resource.data.presence.updatedAt == request.time);
     }
+    match /userStudio/{uid}/sections/{section} {
+      allow get, list: if self(uid);
+      allow create, update: if self(uid)
+        && section in ['plan','calendar','notes','listening','prefs']
+        && request.resource.data.keys().hasOnly(['payload','updatedAt','clientId'])
+        && request.resource.data.keys().hasAll(['payload','updatedAt','clientId'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 200000
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.clientId is string
+        && request.resource.data.clientId.size() <= 64;
+      allow delete: if self(uid);
+    }
   }
 }
