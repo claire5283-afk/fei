@@ -293,11 +293,25 @@ function metronomeLogText(log){
 }
 
 let practiceLaps=[], lapStartedAt=0, lapDraft={}, nextPracticeReady=false;
-const lapFields=[
-  ['movement','樂章','例如第二樂章'],['page','頁數','例如 3–4'],['measures','小節','例如 24–32'],
-  ['left','左手練法'],['right','右手練法'],['together','雙手／其他練法'],
-  ['nextPage','下次練習頁數','例如 4'],['nextMeasures','下次要多練的小節','例如 28–30'],['nextNote','下次練習重點']
+const lapLocationFields=[
+  ['movement','樂章','例如第二樂章'],['page','頁數','例如 3–4'],['measures','小節','例如 24–32']
 ];
+const lapMethodFields=[['left','左手練法'],['right','右手練法'],['together','雙手／其他練法']];
+const lapDifficultyLocationFields=[
+  ['difficultyMovement','難點所在樂章','留空沿用本段樂章'],
+  ['difficultyPage','難點頁數','例如 4'],['difficultyMeasures','難點小節','例如 28–30']
+];
+const lapDifficultyNotes=[['difficultySpot','難在哪裡'],['difficultyReason','為什麼覺得困難']];
+const lapNextLocationFields=[
+  ['nextPage','下次練習頁數','例如 4'],['nextMeasures','下次要多練的小節','例如 28–30']
+];
+const lapNextNotes=[['nextNote','下次練習重點']];
+const lapDifficultyFields=[...lapDifficultyLocationFields,...lapDifficultyNotes];
+const lapFields=[...lapLocationFields,...lapMethodFields,...lapDifficultyFields,...lapNextLocationFields,...lapNextNotes];
+
+function hasLapFields(lap,fields){
+  return fields.some(([key])=>lap[key]?.trim());
+}
 
 function loggedPracticeSeconds(log){
   return log.durationSeconds??Number(log.minutes||0)*60;
@@ -333,18 +347,19 @@ function lapReminders(){
 }
 
 function practiceLapEditor(){
-  const title=lapDraft.movement?esc(lapDraft.movement):'目前分段';
-  const fields=(start,end)=>lapFields.slice(start,end).map(([key,label,hint])=>{
+  const fields=group=>group.map(([key,label,hint])=>{
     const value=esc(lapDraft[key]||'');
     return '<label>'+label+(hint?'<input maxlength="120" data-lap-field="'+key+'" placeholder="'+hint+'" value="'+value+'">':
       '<textarea rows="2" maxlength="600" data-lap-field="'+key+'">'+value+'</textarea>')+'</label>';
   }).join('');
   return '<div id="practice-reminders">'+lapReminders()+'</div><section class="journal-fields">'+
     '<h3>分段紀錄</h3><p>換樂章或練習位置時按「記一段」，總計時會繼續。</p>'+
-    (practiceLaps.length?'<ol>'+practiceLaps.map(lap=>'<li>'+esc(lap.movement||'未指定樂章')+' · '+practiceDuration(lap.seconds)+'</li>').join('')+'</ol>':'')+
-    '<fieldset class="journal-fields"><legend>'+title+' · <span id="lap-clock">'+practiceDuration(secs()-lapStartedAt)+'</span></legend>'+
-    '<div class="journal-location">'+fields(0,3)+'</div><details '+(lapDraft.left||lapDraft.right||lapDraft.together?'open':'')+'><summary>練法</summary>'+fields(3,6)+'</details>'+
-    '<details '+(nextLapGoal(lapDraft)?'open':'')+'><summary>下次練這一段</summary><div class="journal-location">'+fields(6,8)+'</div>'+fields(8,9)+
+    (practiceLaps.length?'<ul class="practice-lap-times" aria-label="已記分段時間">'+practiceLaps.map(lap=>'<li>'+practiceDuration(lap.seconds)+'</li>').join('')+'</ul>':'')+
+    '<fieldset class="journal-fields"><legend id="lap-clock" aria-label="目前分段時間">'+practiceDuration(secs()-lapStartedAt)+'</legend>'+
+    '<div class="journal-location">'+fields(lapLocationFields)+'</div><details '+(hasLapFields(lapDraft,lapMethodFields)?'open':'')+'><summary>練法</summary>'+fields(lapMethodFields)+'</details>'+
+    '<details '+(hasLapFields(lapDraft,lapDifficultyFields)?'open':'')+'><summary>困難的地方</summary>'+
+    '<div class="journal-location">'+fields(lapDifficultyLocationFields)+'</div>'+fields(lapDifficultyNotes)+'</details>'+
+    '<details '+(nextLapGoal(lapDraft)?'open':'')+'><summary>下次練這一段</summary><div class="journal-location">'+fields(lapNextLocationFields)+'</div>'+fields(lapNextNotes)+
     '<label><input type="checkbox" id="lap-add-goal" '+(lapDraft.addGoal?'checked':'')+'> 儲存時加入下次練習目標</label></details>'+
     '<div class="buddy-buttons">'+B('記一段','practice-lap')+'</div><p id="lap-status" role="status"></p></fieldset></section>';
 }
@@ -352,13 +367,13 @@ function practiceLapEditor(){
 function currentLap(total){
   const seconds=Math.max(0,total-lapStartedAt);
   const fields=Object.fromEntries(lapFields.map(([key])=>[key,(lapDraft[key]||'').trim()]));
-  if(!seconds&&!Object.entries(fields).some(([key,value])=>value&&(key!=='movement'||value!==practiceLaps.at(-1)?.movement)))return null;
+  if(!seconds&&!Object.values(fields).some(Boolean))return null;
   return {...fields,seconds,id:crypto.randomUUID(),addGoal:Boolean(lapDraft.addGoal)};
 }
 
 function canSwitchPractice(nextPiece,nextGoal){
   return (selectedPiece===nextPiece&&selected===nextGoal)||
-    (!running&&!secs()&&!practiceLaps.length&&!lapFields.some(([key])=>lapDraft[key]?.trim())&&
+    (!running&&!secs()&&!practiceLaps.length&&!hasLapFields(lapDraft,lapFields)&&
       !['minutes','improve','reflection','resume-page','resume-measure','resume-end','resume-note','body-note'].some(id=>V(id).trim()));
 }
 
@@ -367,7 +382,7 @@ function markPracticeLap(){
   if(!lap){$('#lap-status').textContent='請先計時，或填寫這一段的練習內容。';return;}
   practiceLaps.push(lap);
   lapStartedAt=total;
-  lapDraft={movement:lap.movement};
+  lapDraft={};
   $('#practice-lap-editor').innerHTML=practiceLapEditor();
   $('#practice-lap-editor [data-lap-field="movement"]').focus();
 }
@@ -398,8 +413,14 @@ function lapHistory(log,index){
     laps.map(({lap,i})=>{
       const rows=[['頁數',lap.page],['小節',lap.measures],['左手',lap.left],['右手',lap.right],
         ['雙手／其他',lap.together],['下次要練',nextLapGoal(lap)]];
-      return '<div class="analysis-session"><strong>第 '+(i+1)+' 段 · '+practiceDuration(lap.seconds)+'</strong>'+
-        rows.filter(([,value])=>value).map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')+
+      const difficulty=hasLapFields(lap,lapDifficultyFields)
+        ?'<h4>困難的地方</h4>'+[
+          ['樂章',lap.difficultyMovement||lap.movement],['頁數',lap.difficultyPage],['小節',lap.difficultyMeasures],
+          ['難在哪裡',lap.difficultySpot],['為什麼覺得困難',lap.difficultyReason]
+        ].filter(([,value])=>value).map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')
+        :'';
+      return '<div class="analysis-session"><strong>'+practiceDuration(lap.seconds)+'</strong>'+
+        rows.filter(([,value])=>value).map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')+difficulty+
         (nextLapGoal(lap)?(d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted)?'<small>已加入練習目標</small>':
           '<button type="button" data-a="lap-goal:'+index+':'+i+'">加入下次練習目標</button>'):'')+'</div>';
     }).join('')+'</details>').join('');
@@ -2167,7 +2188,7 @@ if(a==='lesson-homework'){addLessonHomework(i);return;}if(a==='home-goal'){page=
 if(a==='goal-edit'){openPracticeGoal(i);return;}
 if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if((a==='start-piece'||a==='start')&&!canSwitchPractice(a==='start-piece'?i:-1,a==='start'?i:-1)){
   page=2;journalOpen=true;render();$('#practice-piece-status').textContent='請先儲存目前曲目的練習，再切換曲目。';return;
-}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed+=(Date.now()-started)/1000;running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){if((practiceLaps.length||lapFields.some(([key])=>lapDraft[key]?.trim()))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=Date.now();resetPracticeLaps();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
+}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed+=(Date.now()-started)/1000;running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){if((practiceLaps.length||hasLapFields(lapDraft,lapFields))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=Date.now();resetPracticeLaps();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
 if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;

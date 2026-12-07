@@ -126,6 +126,7 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .studio-badge[hidden]{display:none}
 
 .journal-fields{border:0;padding:0;margin:1rem 0;min-width:0}
+.practice-lap-times{display:flex;flex-wrap:wrap;gap:.4rem 1rem;list-style:none;margin:.5rem 0;padding:0;font-variant-numeric:tabular-nums}
 .journal-fields legend{font-weight:700;margin-bottom:.45rem}
 .journal-location{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.65rem}
 .journal-location label,.journal-body>label,.analysis-body label{display:block}
