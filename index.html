@@ -2678,6 +2678,8 @@ function storeLessonGoal(note){
 
 
 const metronomeSounds={sine:'柔和',triangle:'木質',square:'電子',sawtooth:'明亮'};
+const metronomeClickSounds={...metronomeSounds,'voice-zh':'人聲數拍','voice-zh-click':'人聲＋點拍'};
+const isMetronomeVoiceWave=wave=>wave==='voice-zh'||wave==='voice-zh-click';
 
 let showMetronomePendulum=true;
 try{showMetronomePendulum=localStorage.getItem('practice-metronome-pendulum')!=='hidden';}catch{}
@@ -2701,14 +2703,160 @@ function syncMetronomeVolume(input,value){
 }
 
 function metronomeOutputTime(context){
-  return context.getOutputTimestamp?.().contextTime||context.currentTime;
+  if(!context)return 0;
+  const ts=context.getOutputTimestamp?.();
+  if(ts&&Number.isFinite(ts.contextTime)&&ts.contextTime>0&&Number.isFinite(ts.performanceTime)&&ts.performanceTime>0){
+    const estimated=ts.contextTime+(performance.now()-ts.performanceTime)/1000;
+    return Math.min(context.currentTime,Math.max(0,estimated));
+  }
+  const latency=(context.baseLatency||0)+(context.outputLatency||0);
+  return Math.max(0,context.currentTime-latency);
+}
+
+function createMetronomeTicker(callback,intervalMs=25){
+  try{
+    if(typeof Worker==='function'&&typeof Blob==='function'&&typeof URL?.createObjectURL==='function'){
+      const src='let id=0;onmessage=e=>{clearInterval(id);if(e.data>0)id=setInterval(()=>postMessage(0),e.data);};';
+      const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}));
+      const worker=new Worker(url);
+      let revoked=false, fallbackId=0;
+      const cleanupUrl=()=>{if(!revoked){revoked=true;URL.revokeObjectURL(url);}};
+      worker.onmessage=()=>{cleanupUrl();callback();};
+      worker.onerror=()=>{
+        cleanupUrl();
+        worker.terminate();
+        if(!fallbackId)fallbackId=setInterval(callback,intervalMs);
+      };
+      worker.postMessage(intervalMs);
+      return {stop(){cleanupUrl();try{worker.postMessage(0);worker.terminate();}catch{}if(fallbackId){clearInterval(fallbackId);fallbackId=0;}}};
+    }
+  }catch{}
+  const id=setInterval(callback,intervalMs);
+  return {stop(){clearInterval(id);}};
+}
+
+let metronomeClipCurve=null;
+function createLoudLimiter(context){
+  if(!metronomeClipCurve){
+    const n=4096;
+    metronomeClipCurve=new Float32Array(n);
+    const norm=Math.tanh(2.2);
+    for(let i=0;i<n;i++){
+      const x=(i*2)/(n-1)-1;
+      metronomeClipCurve[i]=Math.tanh(x*2.2)/norm;
+    }
+  }
+  const shaper=context.createWaveShaper();
+  shaper.curve=metronomeClipCurve;
+  shaper.oversample='2x';
+  return shaper;
+}
+
+function playMetronomeTone(ctx,dest,time,{freq,wave='sine',gain=1,strong=false}){
+  const t=Math.max(time,ctx.currentTime);
+  const peak=Math.max(0.001,gain);
+  const osc=ctx.createOscillator(), env=ctx.createGain();
+  osc.type=wave;
+  osc.frequency.setValueAtTime(freq,t);
+  env.gain.setValueAtTime(0.0001,t);
+  env.gain.linearRampToValueAtTime(peak,t+.0015);
+  env.gain.setValueAtTime(peak,t+.014);
+  env.gain.exponentialRampToValueAtTime(0.0001,t+.062);
+  osc.connect(env).connect(dest);
+  osc.onended=()=>{osc.disconnect();env.disconnect();};
+  osc.start(t);
+  osc.stop(t+.068);
+  const snapLevel=wave==='sine'?.44:wave==='triangle'?.68:.38;
+  const snapOsc=ctx.createOscillator(), snapEnv=ctx.createGain();
+  snapOsc.type='triangle';
+  snapOsc.frequency.setValueAtTime(Math.min(3600,freq*(strong?2.5:2.0)),t);
+  snapEnv.gain.setValueAtTime(0.0001,t);
+  snapEnv.gain.linearRampToValueAtTime(peak*snapLevel,t+.001);
+  snapEnv.gain.exponentialRampToValueAtTime(0.0001,t+.016);
+  snapOsc.connect(snapEnv).connect(dest);
+  snapOsc.onended=()=>{snapOsc.disconnect();snapEnv.disconnect();};
+  snapOsc.start(t);
+  snapOsc.stop(t+.02);
+}
+
+let mandarinVoiceRawPromise=null;
+const mandarinVoiceBuffers=new WeakMap();
+const mandarinVoiceLoading=new WeakMap();
+function fetchMandarinVoiceRaw(){
+  if(!mandarinVoiceRawPromise){
+    mandarinVoiceRawPromise=Promise.all(Array.from({length:12},(_,i)=>
+      fetch('audio/voice-zh/'+(i+1)+'.wav').then(r=>{
+        if(!r.ok)throw Error('Voice clip unavailable');
+        return r.arrayBuffer();
+      })
+    )).catch(err=>{mandarinVoiceRawPromise=null;throw err;});
+  }
+  return mandarinVoiceRawPromise;
+}
+
+async function ensureMandarinVoices(ctx){
+  if(!ctx)return null;
+  if(mandarinVoiceBuffers.has(ctx))return mandarinVoiceBuffers.get(ctx);
+  if(mandarinVoiceLoading.has(ctx))return mandarinVoiceLoading.get(ctx);
+  const promise=(async()=>{
+    try{
+      const raws=await fetchMandarinVoiceRaw();
+      const decoded=await Promise.all(raws.map(buf=>ctx.decodeAudioData(buf.slice(0))));
+      const map={};
+      decoded.forEach((audioBuf,idx)=>{map[idx+1]=audioBuf;});
+      mandarinVoiceBuffers.set(ctx,map);
+      return map;
+    }catch{
+      return null;
+    }finally{
+      mandarinVoiceLoading.delete(ctx);
+    }
+  })();
+  mandarinVoiceLoading.set(ctx,promise);
+  return promise;
+}
+
+function playMetronomeVoice(ctx,dest,time,count,{gain=1,strong=false,interval=.5,withClick=false,clickFreq=860}={}){
+  const t=Math.max(time,ctx.currentTime);
+  const buffers=mandarinVoiceBuffers.get(ctx);
+  const buffer=buffers?.[count];
+  if(!buffer){
+    playMetronomeTone(ctx,dest,t,{freq:clickFreq,wave:'triangle',gain:strong?1.2:0.95,strong});
+    return;
+  }
+  if(withClick){
+    playMetronomeTone(ctx,dest,t,{freq:clickFreq,wave:'triangle',gain:strong?.72:.48,strong});
+  }
+  const source=ctx.createBufferSource();
+  source.buffer=buffer;
+  const maxDur=Math.max(.14,interval*.92);
+  let rate=1;
+  if(buffer.duration>maxDur)rate=Math.min(1.48,buffer.duration/(interval*.84));
+  if(strong)rate=Math.min(1.52,rate*1.03);
+  source.playbackRate.setValueAtTime(rate,t);
+  const env=ctx.createGain();
+  const voiceGain=gain*(withClick?(strong?1.18:0.98):(strong?1.28:1.05));
+  const playDur=Math.min(buffer.duration/rate,maxDur);
+  env.gain.setValueAtTime(voiceGain,t);
+  if(playDur<buffer.duration/rate-.01){
+    const fadeStart=Math.max(t+.04,t+playDur-.015);
+    env.gain.setValueAtTime(voiceGain,fadeStart);
+    env.gain.linearRampToValueAtTime(0.0001,t+playDur);
+  }
+  source.connect(env).connect(dest);
+  source.onended=()=>{source.disconnect();env.disconnect();};
+  source.start(t);
+  if(playDur<buffer.duration/rate-.01)source.stop(t+playDur+.005);
 }
 
 function drawMetronomePendulum(node,beatPosition){
   if(!node)return;
   const position=(1-Math.cos(beatPosition*Math.PI))/2;
   node.style.setProperty('--beat-position',String(position));
-  node.dataset.endpoint=position<.025?'left':position>.975?'right':'';
+  const phase=((beatPosition%2)+2)%2;
+  const nearLeft=phase<.045||phase>1.955;
+  const nearRight=Math.abs(phase-1)<.045;
+  node.dataset.endpoint=nearLeft?'left':nearRight?'right':'';
 }
 
 document.addEventListener('change',event=>{
@@ -2719,15 +2867,16 @@ document.addEventListener('change',event=>{
   for(const pendulum of document.querySelectorAll('.beat-pendulum'))pendulum.hidden=!showMetronomePendulum;
 });
 
-let singleFrame=0,singleRequest=0,singleStarting=false,singleBus;
-let singleNextTime=0,singleScheduledCount=0,singleNextSide=0,singleLastBeat;
+let singleFrame=0,singleRequest=0,singleStarting=false,singleBus,singlePreBus,singleLimiter;
+let singleNextTime=0,singleLastScheduledTime=0,singleScheduledCount=0,singleNextSide=0,singleLastBeat;
 const singleBeatQueue=[];
 function animateSinglePendulum(){
   if(!metro)return;
   const now=metronomeOutputTime(audio);
+  if(singleBeatQueue.length>40)singleBeatQueue.splice(0,singleBeatQueue.length-4);
   while(singleBeatQueue.length&&singleBeatQueue[0].time<=now){
     singleLastBeat=singleBeatQueue.shift();
-    beat=singleLastBeat.count;
+    beat=((singleLastBeat.count-1)%singleRhythm.beats)+1;
     const pulses=$('#single-pulses');
     if(pulses){
       const offset=singlePulseOffset();
@@ -2740,13 +2889,15 @@ function animateSinglePendulum(){
     markMetronomeUsed('single',singleLastBeat.bpm);
   }
   if(singleLastBeat){
-    const fraction=Math.min(1,Math.max(0,(now-singleLastBeat.time)*bpm/60));
+    const nextBeat=singleBeatQueue[0];
+    const span=nextBeat&&nextBeat.time>singleLastBeat.time?(nextBeat.time-singleLastBeat.time):(singleLastBeat.interval||60/singleLastBeat.bpm);
+    const fraction=Math.min(1,Math.max(0,(now-singleLastBeat.time)/span));
     drawMetronomePendulum($('.single-metronome .beat-pendulum'),singleLastBeat.side+fraction);
   }
   singleFrame=requestAnimationFrame(animateSinglePendulum);
 }
 const singleMeters=['2/2','2/4','3/4','4/4','5/4','6/4','7/4','3/8','5/8','6/8','7/8','9/8','12/8'];
-const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:70,accent:false,accents:new Set([1])});
+const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:85,accent:false,accents:new Set([1])});
 let singleRhythm=defaultSingleRhythm();
 const singlePulseWindow=24;
 const singlePulseOffset=()=>beat>0?Math.floor((beat-1)/singlePulseWindow)*singlePulseWindow:0;
@@ -2780,7 +2931,7 @@ function singleRhythmFields(){
     '<div><label for="single-meter">拍號</label><select id="single-meter">'+options(singleMeters,meter)+
     '<option value="custom"'+(meter==='custom'?' selected':'')+'>自訂</option></select></div>'+
     '<div><label for="single-wave">音色</label><select id="single-wave">'+
-    Object.entries(metronomeSounds).map(([value,label])=>'<option value="'+value+'"'+(value===wave?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
+    Object.entries(metronomeClickSounds).map(([value,label])=>'<option value="'+value+'"'+(value===wave?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
     '</div><div id="single-custom-meter" class="single-settings-grid"'+(meter!=='custom'?' hidden':'')+'>'+
     '<div><label for="single-beats">每循環拍數</label><input type="number" inputmode="numeric" id="single-beats" min="1" step="1" value="'+beats+'"></div>'+
     '<div><label for="single-unit">拍號分母</label><input type="number" inputmode="numeric" id="single-unit" min="1" step="1" value="'+unit+'"></div></div>'+
@@ -2817,6 +2968,10 @@ function updateSingleRhythm(event){
     beat=singleScheduledCount=0;
   }else if(field.id==='single-wave'){
     singleRhythm.wave=field.value;
+    if(isMetronomeVoiceWave(field.value)){
+      fetchMandarinVoiceRaw().catch(()=>{});
+      if(audio)ensureMandarinVoices(audio);
+    }
     return;
   }else if(field.id==='single-accent-enabled'){
     singleRhythm.accent=field.checked;
@@ -2842,6 +2997,7 @@ document.addEventListener('input',event=>{
   if(event.target.id!=='single-volume')return;
   singleRhythm.volume=Number(event.target.value);
   syncMetronomeVolume(event.target,singleRhythm.volume);
+  if(singleBus&&audio)singleBus.gain.setTargetAtTime(singleRhythm.volume/100,audio.currentTime,.01);
 });
 
 function singleMetronome(){
@@ -2863,7 +3019,10 @@ function syncSinglePlayButtons(playing){
 }
 function setSingleTempo(value){
   const next=Math.min(220,Math.max(30,Number(value)||60));
-  if(next!==bpm&&metro)singleNextTime=Math.max(audio.currentTime+.025,singleNextTime-60/bpm+60/next);
+  if(next!==bpm&&metro&&audio){
+    const base=singleLastScheduledTime||audio.currentTime;
+    singleNextTime=Math.max(audio.currentTime+.04,base+60/next);
+  }
   bpm=next;
   if($('#tempo'))$('#tempo').value=bpm;
   if($('#tempoText'))$('#tempoText').textContent=bpm;
@@ -2890,35 +3049,47 @@ function tick(){
 setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 function scheduleSingle(){
-  if(!metro||audio.state!=='running')return;
-  const now=audio.currentTime, interval=60/bpm;
-  if(singleNextTime<now-.075){
-    singleNextTime=now+.025;
+  if(!metro||!audio||audio.state!=='running')return;
+  const now=audio.currentTime, interval=60/bpm, lookahead=.18;
+  if(singleNextTime<now-.5){
+    singleNextTime=now+.06;
     singleBeatQueue.length=0;
+  }else if(singleNextTime<now){
+    const missed=Math.ceil((now-singleNextTime)/interval);
+    singleNextTime+=missed*interval;
   }
-  while(singleNextTime<now+.075){
-    const time=Math.max(singleNextTime,now);
-    singleScheduledCount=singleScheduledCount%singleRhythm.beats+1;
+  while(singleNextTime<now+lookahead){
+    const time=singleNextTime;
+    singleScheduledCount=(singleScheduledCount%singleRhythm.beats)+1;
     scheduleSingleSound(time,singleScheduledCount);
-    singleBeatQueue.push({time,count:singleScheduledCount,side:singleNextSide,bpm});
+    singleBeatQueue.push({time,count:singleScheduledCount,side:singleNextSide,bpm,interval});
+    singleLastScheduledTime=time;
     singleNextSide=1-singleNextSide;
     singleNextTime+=interval;
   }
 }
 
 function scheduleSingleSound(time,count){
-  if(singleRhythm.volume===0)return;
-  const {accent,accents,wave,volume}=singleRhythm;
+  if(singleRhythm.volume===0||!singlePreBus)return;
+  const {accent,accents,wave}=singleRhythm;
   const strong=accent&&accents.has(count);
-  const oscillator=audio.createOscillator(), gain=audio.createGain();
-  oscillator.type=wave;
-  oscillator.frequency.value=strong?975:750;
-  gain.gain.setValueAtTime((strong ? .62 : .45)*volume/100,time);
-  gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
-  oscillator.connect(gain).connect(singleBus);
-  oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
-  oscillator.start(time);
-  oscillator.stop(time+.08);
+  const freq=strong?1120:820;
+  if(isMetronomeVoiceWave(wave)){
+    playMetronomeVoice(audio,singlePreBus,time,count,{
+      gain:1,
+      strong,
+      interval:60/bpm,
+      withClick:wave==='voice-zh-click',
+      clickFreq:freq
+    });
+    return;
+  }
+  playMetronomeTone(audio,singlePreBus,time,{
+    freq,
+    wave,
+    gain:strong?1.25:0.95,
+    strong
+  });
 }
 
 async function toggleSingleMetronome(){
@@ -2933,11 +3104,20 @@ async function toggleSingleMetronome(){
     await audio.resume();
     if(request!==singleRequest)return;
     if(audio.state!=='running')throw Error('Audio unavailable');
+    if(isMetronomeVoiceWave(singleRhythm.wave)){
+      await ensureMandarinVoices(audio);
+      if(request!==singleRequest)return;
+    }
     window.practiceAudio?.stopRhythm();
+    singlePreBus=audio.createGain();
+    singlePreBus.gain.value=1.15;
+    singleLimiter=createLoudLimiter(audio);
     singleBus=audio.createGain();
-    singleBus.connect(audio.destination);
-    singleNextTime=audio.currentTime+.04;
-    metro=setInterval(scheduleSingle,25);
+    singleBus.gain.value=singleRhythm.volume/100;
+    singlePreBus.connect(singleLimiter).connect(singleBus).connect(audio.destination);
+    singleNextTime=audio.currentTime+.1;
+    singleLastScheduledTime=0;
+    metro=createMetronomeTicker(scheduleSingle,25);
     singleStarting=false;
     window.practiceBuddies?.practiceActivityChanged('single',true);
     scheduleSingle();
@@ -3156,12 +3336,17 @@ function stop(){
   const had=Boolean(metro);
   singleRequest++;
   singleStarting=false;
+  singlePreBus?.disconnect();
+  singlePreBus=null;
+  singleLimiter?.disconnect();
+  singleLimiter=null;
   singleBus?.disconnect();
   singleBus=null;
   singleBeatQueue.length=0;
   singleLastBeat=null;
+  singleLastScheduledTime=0;
   singleScheduledCount=singleNextSide=0;
-  clearInterval(metro);
+  metro?.stop?.();
   metro=null;
   cancelAnimationFrame(singleFrame);
   singleFrame=0;
@@ -3591,4 +3776,4 @@ if((detachedPracticeItem&&hasPracticeDraft())||!canSwitchPractice(nextPiece,next
   return;
 }
 $('#practice-piece-status').textContent='';
-detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;x.querySelector('option[value=custom]')?.remove();setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;}if(x.id==='pdf'&&x.files[0])setScoreFile(x.files[0]);if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planMin!==undefined){updatePlanBlockMinutes(Number(x.dataset.planMin),x.value,x,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='minutes')x.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&timedPractice)syncPracticeSaveButtons();};removeDefaultListeningExample();render();resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=cloud-sync-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=cloud-sync-v1"></script></html>
+detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;x.querySelector('option[value=custom]')?.remove();setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;}if(x.id==='pdf'&&x.files[0])setScoreFile(x.files[0]);if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planMin!==undefined){updatePlanBlockMinutes(Number(x.dataset.planMin),x.value,x,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='minutes')x.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&timedPractice)syncPracticeSaveButtons();};removeDefaultListeningExample();render();resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=metronome-voice-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=cloud-sync-v1"></script></html>
