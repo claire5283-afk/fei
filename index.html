@@ -9,7 +9,7 @@
 .cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><b>Practice Studio.</b><small>音樂練習工作室</small><div class="studio-header-actions"><button id="studio-chat" type="button" data-a="go:11" aria-label="聊天室">聊天室<span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" type="button" data-a="go:10">登入</button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
+</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css?v=practice-analysis"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><b>Practice Studio.</b><small>音樂練習工作室</small><div class="studio-header-actions"><button id="studio-chat" type="button" data-a="go:11" aria-label="聊天室">聊天室<span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" type="button" data-a="go:10">登入</button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}function syncPageLocation(){try{sessionStorage.setItem('practice-studio-page',String(page));}catch{}const slug=pageSlugs[page];if(!slug)return;const target='#'+slug;if(location.hash!==target){try{history.replaceState(null,'',location.pathname+location.search+target);}catch{}}}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;let homeInstrument=null, journalOpen=false;window.addEventListener('hashchange',()=>{const next=pageFromHash();if(next>=0&&next!==page){page=next;render();}});
 const instrumentOf=task=>(task.instrument||'').trim();
 const activeTasks=()=>d.tasks.filter(task=>!task.deleted);
@@ -301,9 +301,9 @@ const lapDifficultyLocationFields=[
   ['difficultyMovement','難點所在樂章','留空沿用本段樂章'],
   ['difficultyPage','難點頁數','例如 4'],['difficultyMeasures','難點小節','例如 28–30']
 ];
-const lapDifficultyNotes=[['difficultySpot','難在哪裡'],['difficultyReason','為什麼覺得困難']];
+const lapDifficultyNotes=[['difficultyReason','為什麼覺得困難']];
 const lapNextLocationFields=[
-  ['nextPage','下次練習頁數','例如 4'],['nextMeasures','下次要多練的小節','例如 28–30']
+  ['nextMovement','下次練習樂章','留空沿用本段樂章'],['nextPage','下次練習頁數','例如 4'],['nextMeasures','下次要多練的小節','例如 28–30']
 ];
 const lapNextNotes=[['nextNote','下次練習重點']];
 const lapDifficultyFields=[...lapDifficultyLocationFields,...lapDifficultyNotes];
@@ -336,7 +336,34 @@ function followupMatches(goal,piece){
 }
 
 function nextLapGoal(lap){
-  return [lap.nextPage&&'第 '+lap.nextPage+' 頁',lap.nextMeasures&&'mm. '+lap.nextMeasures,lap.nextNote].filter(Boolean).join(' · ');
+  return [lap.nextMovement,lap.nextPage&&'第 '+lap.nextPage+' 頁',lap.nextMeasures&&'mm. '+lap.nextMeasures,lap.nextNote].filter(Boolean).join(' · ');
+}
+
+function difficultyNote(lap){
+  return [lap.difficultySpot,lap.difficultyReason].filter(Boolean).join('\n');
+}
+
+function difficultyFollowup(lap){
+  return {
+    nextMovement:(lap.difficultyMovement||'').trim(),
+    nextPage:(lap.difficultyPage||'').trim(),
+    nextMeasures:(lap.difficultyMeasures||'').trim(),
+    nextNote:difficultyNote(lap).trim()
+  };
+}
+
+function copyDifficultyToFollowup(){
+  const followup=difficultyFollowup(lapDraft);
+  const status=$('#lap-difficulty-status');
+  if(!nextLapGoal(followup)){status.textContent='請先填寫一項難點。';return;}
+  const replaces=Object.entries(followup).some(([key,value])=>lapDraft[key]?.trim()&&lapDraft[key].trim()!==value);
+  if(replaces&&!confirm('要用這個難點替換本段原有的下次練習內容嗎？'))return;
+  Object.assign(lapDraft,followup,{addGoal:true});
+  for(const [key,value] of Object.entries(followup))$('[data-lap-field="'+key+'"]').value=value;
+  $('#lap-add-goal').checked=true;
+  $('#lap-next').open=true;
+  status.textContent='已帶入下次練習，儲存紀錄時會加入練習計畫。';
+  $('[data-lap-field="nextNote"]').focus();
 }
 
 function lapReminders(){
@@ -358,8 +385,9 @@ function practiceLapEditor(){
     '<fieldset class="journal-fields"><legend id="lap-clock" aria-label="目前分段時間">'+practiceDuration(secs()-lapStartedAt)+'</legend>'+
     '<div class="journal-location">'+fields(lapLocationFields)+'</div><details '+(hasLapFields(lapDraft,lapMethodFields)?'open':'')+'><summary>練法</summary>'+fields(lapMethodFields)+'</details>'+
     '<details '+(hasLapFields(lapDraft,lapDifficultyFields)?'open':'')+'><summary>困難的地方</summary>'+
-    '<div class="journal-location">'+fields(lapDifficultyLocationFields)+'</div>'+fields(lapDifficultyNotes)+'</details>'+
-    '<details '+(nextLapGoal(lapDraft)?'open':'')+'><summary>下次練這一段</summary><div class="journal-location">'+fields(lapNextLocationFields)+'</div>'+fields(lapNextNotes)+
+    '<div class="journal-location">'+fields(lapDifficultyLocationFields)+'</div>'+fields(lapDifficultyNotes)+
+    '<div class="buddy-buttons">'+B('帶入下次練習','lap-copy-difficulty')+'</div><p id="lap-difficulty-status" role="status"></p></details>'+
+    '<details id="lap-next" '+(nextLapGoal(lapDraft)?'open':'')+'><summary>下次練這一段</summary><div class="journal-location">'+fields(lapNextLocationFields)+'</div>'+fields(lapNextNotes)+
     '<label><input type="checkbox" id="lap-add-goal" '+(lapDraft.addGoal?'checked':'')+'> 儲存時加入下次練習目標</label></details>'+
     '<div class="buddy-buttons">'+B('記一段','practice-lap')+'</div><p id="lap-status" role="status"></p></fieldset></section>';
 }
@@ -397,7 +425,7 @@ function resetPracticeLaps(){
 function goalFromLap(lap,entry){
   const bars=[lap.nextPage&&'第 '+lap.nextPage+' 頁',lap.nextMeasures&&'mm. '+lap.nextMeasures].filter(Boolean).join(' · ');
   return {name:entry.name,instrument:entry.instrument||'',composer:entry.composer||'',pieceId:entry.pieceId||'',
-    movement:lap.movement,bars,goal:lap.nextNote||'加強這一段',bpm:entry.bpm,done:false,lapGoalId:lap.id};
+    movement:lap.nextMovement||lap.movement,bars,goal:lap.nextNote||'加強這一段',bpm:entry.bpm,done:false,lapGoalId:lap.id};
 }
 
 function lapHistory(log,index){
@@ -413,16 +441,17 @@ function lapHistory(log,index){
     laps.map(({lap,i})=>{
       const rows=[['頁數',lap.page],['小節',lap.measures],['左手',lap.left],['右手',lap.right],
         ['雙手／其他',lap.together],['下次要練',nextLapGoal(lap)]];
-      const difficulty=hasLapFields(lap,lapDifficultyFields)
-        ?'<h4>困難的地方</h4>'+[
-          ['樂章',lap.difficultyMovement||lap.movement],['頁數',lap.difficultyPage],['小節',lap.difficultyMeasures],
-          ['難在哪裡',lap.difficultySpot],['為什麼覺得困難',lap.difficultyReason]
-        ].filter(([,value])=>value).map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')
-        :'';
+      const location=[lap.difficultyMovement||lap.movement,lap.difficultyPage&&'第 '+lap.difficultyPage+' 頁',
+        lap.difficultyMeasures&&'第 '+lap.difficultyMeasures+' 小節'].filter(Boolean).join(' · ');
+      const note=difficultyNote(lap);
+      const hasDifficulty=hasLapFields(lap,lapDifficultyFields)||Boolean(note);
+      const difficulty=hasDifficulty?'<div class="analysis-difficulty"><strong>困難的地方</strong>'+
+        (location?'<small>'+esc(location)+'</small>':'')+(note?'<p>'+esc(note)+'</p>':'')+'</div>':'';
+      const followup=nextLapGoal(lap)||nextLapGoal(difficultyFollowup(lap));
       return '<div class="analysis-session"><strong>'+practiceDuration(lap.seconds)+'</strong>'+
-        rows.filter(([,value])=>value).map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')+difficulty+
-        (nextLapGoal(lap)?(d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted)?'<small>已加入練習目標</small>':
-          '<button type="button" data-a="lap-goal:'+index+':'+i+'">加入下次練習目標</button>'):'')+'</div>';
+        rows.filter(([,value])=>value).map(([label,value])=>'<p><strong>'+label+'</strong> '+esc(value)+'</p>').join('')+difficulty+
+        (followup?(d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted)?'<small>已加入練習目標</small>':
+          '<button type="button" data-a="lap-goal:'+index+':'+i+'">'+(nextLapGoal(lap)?'加入下次練習目標':'將難點加入練習計畫')+'</button>'):'')+'</div>';
     }).join('')+'</details>').join('');
 }
 
@@ -534,6 +563,7 @@ function practiceAnalysisPage(){
     '</p>'+B(selectedPiece>=0||selected>=0?'前往下一首':'選擇曲目','next-practice')+'</section>':'';
   const groups=new Map();
   const openGroups=new Set([...document.querySelectorAll('.analysis-piece[open]')].map(node=>node.dataset.group));
+  const openEntries=new Set([...document.querySelectorAll('.analysis-entry[open]')].map(node=>node.dataset.entry));
   const bodyOpen=document.querySelector('.analysis-body>details')?.open;
   const trashOpen=document.querySelector('.analysis-trash>details')?.open;
   d.logs.forEach((log,index)=>{
@@ -546,23 +576,33 @@ function practiceAnalysisPage(){
     const seconds=entries.reduce((sum,{log})=>sum+loggedPracticeSeconds(log),0);
     const tracked=entries.filter(({log})=>Array.isArray(log.metronome));
     const used=tracked.filter(({log})=>log.metronome.length).length;
-    return `<details class="analysis-piece" data-group="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><strong>${esc(name)}</strong>
-      <small>${entries.length} 次 · ${practiceDuration(seconds)}${tracked.length?' · 節拍器 '+used+'/'+tracked.length+' 次':''}</small></summary>
-      ${entries.map(({log,index})=>{
+    const recent=entries.reduce((latest,{log})=>log.date>latest?log.date:latest,'');
+    const sorted=[...entries].sort((a,b)=>String(b.log.date||'').localeCompare(String(a.log.date||''))||a.index-b.index);
+    return `<details class="analysis-piece" data-group="${esc(key)}" ${openGroups.has(key)?'open':''}>
+      <summary><strong>${esc(name)}</strong> <small>${entries.length} 次 · ${practiceDuration(seconds)}${recent?' · 最近 '+esc(recent):''}</small></summary>
+      ${tracked.length?`<p class="analysis-piece-meta">節拍器使用 ${used}／${tracked.length} 次</p>`:''}
+      ${sorted.map(({log,index})=>{
         const rows=[
           ['今天的進步',log.improve],['練習心得與卡關',log.reflection],
           ['下次從這裡開始',log.next],['身體感受',bodyLogText(log)],['節拍器',metronomeLogText(log)]
         ];
-        return `<article class="analysis-session"><h3>${esc(log.date)} <small>${log.durationSeconds===undefined?esc(log.minutes)+' 分鐘':practiceDuration(log.durationSeconds)}${log.bpm?' · ♩ '+esc(log.bpm):''}</small></h3>
-          ${rows.filter(([,value])=>value).map(([label,value])=>`<p><strong>${label}</strong> ${esc(value)}</p>`).join('')}
-          ${lapHistory(log,index)}<div class="analysis-actions">${B('編輯','edit-record:'+index)}${B('刪除','delete-record:'+index)}
-          ${log.next?B('加入計畫','next:'+index):''}</div></article>`;
+        const entryKey=log.laps?.[0]?.id||log.createdAt||log.localId||log.date+'-'+index;
+        const notes=rows.filter(([,value])=>value).map(([label,value])=>`<p><strong>${label}</strong> ${esc(value)}</p>`).join('');
+        const movements=lapHistory(log,index);
+        return `<details class="analysis-entry" data-entry="${esc(entryKey)}" ${openEntries.has(String(entryKey))?'open':''}>
+          <summary><strong>${esc(log.date)}</strong> <small>${practiceDuration(loggedPracticeSeconds(log))}${log.laps?.length?' · '+log.laps.length+' 段':''}</small></summary>
+          <div class="analysis-entry-content">
+            ${movements?`<div class="analysis-movements"><h3>樂章與分段</h3>${movements}</div>`:''}
+            ${notes?`<details class="analysis-notes"><summary>練習心得與其他紀錄</summary>${notes}</details>`:''}
+            <div class="analysis-actions">${log.next?B('加入計畫','next:'+index):''}${B('編輯','edit-record:'+index)}${B('刪除','delete-record:'+index)}</div>
+          </div>
+        </details>`;
       }).join('')}
     </details>`;
   }).join('');
   const bodyEntries=d.logs.map((log,index)=>({log,index})).filter(({log})=>bodyLogText(log));
   const deleted=window.practiceBuddies?.deletedPractice()||[];
-  return `${nextPractice}<section class="analysis-history"><h2>曲目紀錄</h2><p>累計 ${practiceDuration(d.logs.reduce((sum,log)=>sum+loggedPracticeSeconds(log),0))} · ${d.logs.length} 次</p>
+  return `${nextPractice}<section class="analysis-history"><h2>曲目紀錄</h2><p class="analysis-overview">${groups.size} 首曲目 · ${d.logs.length} 次練習 · 累計 ${practiceDuration(d.logs.reduce((sum,log)=>sum+loggedPracticeSeconds(log),0))}</p>
     ${cards||'<p>儲存第一次練習後，紀錄會顯示在這裡。</p>'}</section>
     ${bodyEntries.length?`<section class="analysis-body"><details ${bodyOpen?'open':''}><summary><strong>身體感受紀錄</strong> · ${bodyEntries.length} 筆</summary>
       <label>搜尋部位、感受或曲目<input id="body-filter" type="search" placeholder="例如手腕"></label>
@@ -2169,11 +2209,14 @@ if(a==='single-accent'||a==='single-accent-at'){
   return;
 }
 if(a==='next-practice'){nextPracticeReady=false;journalOpen=true;page=2;render();$('#pick').focus();return;}
+if(a==='lap-copy-difficulty'){copyDifficultyToFollowup();return;}
 if(a==='practice-lap'){markPracticeLap();return;}
 if(a==='lap-goal'){
   const log=d.logs[i],lap=log?.laps?.[Number(b.dataset.a.split(':')[2])];
-  if(!lap||!nextLapGoal(lap)||d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted))return;
-  if(!storePracticeChanges({tasks:[...d.tasks,goalFromLap(lap,log)]})){
+  if(!lap||d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted))return;
+  const followup=nextLapGoal(lap)?lap:{...lap,...difficultyFollowup(lap)};
+  if(!nextLapGoal(followup))return;
+  if(!storePracticeChanges({tasks:[...d.tasks,goalFromLap(followup,log)]})){
     b.insertAdjacentText('afterend',' 無法儲存目標，請確認瀏覽器允許本機儲存。');
     return;
   }

@@ -140,14 +140,23 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .journal-choices span{display:flex;align-items:center;min-height:42px;padding:0 .85rem;border:1px solid var(--soft);border-radius:999px;cursor:pointer}
 .journal-choices input:checked+span{background:var(--accent);color:white;border-color:var(--accent)}
 .journal-choices input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.analysis-overview,.analysis-piece-meta{color:var(--ink);opacity:.8}
 .analysis-piece{border-top:1px solid var(--soft)}
-.analysis-piece summary{padding:.85rem 0}
-.analysis-piece summary small{display:inline-block;margin-inline-start:.6rem}
+.analysis-piece>summary,.analysis-entry>summary{cursor:pointer;padding:.8rem 0}
+.analysis-piece>summary small,.analysis-entry>summary small{display:block;margin:.2rem 0 0 1.15rem;font-weight:400}
+.analysis-piece-meta{margin:.1rem 0 .5rem;font-size:.85rem}
+.analysis-entry{margin:.5rem 0;padding:0 .85rem;border:1px solid var(--soft);border-radius:12px}
+.analysis-entry-content{padding:0 0 .85rem}
+.analysis-movements h3{font-size:1rem;margin:.2rem 0 .6rem}
+.analysis-movements .journal-fields,.analysis-notes{margin:.5rem 0;padding:.55rem .65rem;border-radius:8px;background:var(--bg)}
+.analysis-movements summary,.analysis-notes summary{cursor:pointer}
 .analysis-session,#bodyresults article{border-top:1px solid var(--soft);padding:.75rem 0}
-.analysis-session h3{margin:.2rem 0 .5rem}
-.analysis-session h3 small,#bodyresults small{font-weight:400;margin-inline-start:.5rem}
-.analysis-session p,#bodyresults p{white-space:pre-wrap;overflow-wrap:anywhere}
-.analysis-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#bodyresults small{font-weight:400;margin-inline-start:.5rem}
+.analysis-session:first-of-type{margin-top:.5rem}
+.analysis-session p,.analysis-notes p,#bodyresults p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0}
+.analysis-difficulty{border-inline-start:2px solid var(--accent);padding-inline-start:.65rem;margin:.6rem 0}
+.analysis-difficulty small{display:block;margin:.25rem 0}
+.analysis-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.65rem}
 .analysis-trash summary{cursor:pointer}
 .analysis-trash .row{margin-top:.65rem}
 .practice-record-editor label{display:block}
