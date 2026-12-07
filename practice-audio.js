@@ -2,9 +2,13 @@
   const panel = document.createElement('section');
   panel.className = 'audio-tools';
   const sounds = metronomeSounds;
+  const defaultMasterVolume=100;
+  const maxRhythmGain=1.5;
+  const masterVolumeIds=['poly-master-volume','gradual-master-volume'];
+  let masterVolume=defaultMasterVolume;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
   // Start frame and frame count for each spoken number in the 16 kHz audio file.
-  const countSegments=[[0,9040],[9040,7081],[16121,10455],[26576,13425]];
+  const countSegments=[[0,4800],[4800,4800],[9600,4800],[14400,4800]];
   const countBuffers=new WeakMap();
   let countBytes;
   async function prepareCount(context){
@@ -57,7 +61,7 @@
             <button id="poly-reset" type="button">恢復預設</button></div>
         </div>
         <div role="status" id="poly-status"></div>
-        <div class="audio-pendulum" id="poly-pendulum">${metronomePendulum()}</div>
+        <div class="audio-pendulum" id="poly-pendulum">${metronomePendulum(metronomeVolumeControl(masterVolumeIds[0],masterVolume))}</div>
         <p class="audio-rhythm-help">鐘擺到端點時是主拍。點軌道上的數字，可切換那一擊的空拍。</p>
         <div class="rhythm-heading"><h2>節奏軌道</h2><output class="audio-rhythm-summary" id="rhythm-summary"></output></div>
         <div id="rhythm-tracks"></div>
@@ -77,7 +81,7 @@
       </div><div class="audio-actions"><button class="primary">開始漸進練習</button><button id="tempo-stop" type="button">停止</button>
         <button id="tempo-reset" type="button">恢復預設</button></div></form>
       <div role="status" id="tempo-status"></div>
-      <div class="audio-pendulum" id="tempo-pendulum">${metronomePendulum()}</div>
+      <div class="audio-pendulum" id="tempo-pendulum">${metronomePendulum(metronomeVolumeControl(masterVolumeIds[1],masterVolume))}</div>
     </div>
     <div class="audio-view" id="audio-tuner" role="tabpanel" aria-labelledby="audio-tab-tuner" hidden>
       <p>開啟麥克風後，持續彈奏或唱出單音。音訊在此瀏覽器內分析。</p>
@@ -190,6 +194,15 @@
   };
 
   let audio, rhythm, rhythmRequest=0, rhythmEdit, ticker, frame, rhythmBus, limiter, visuals=[];
+  function setMasterVolume(value){
+    masterVolume=value;
+    for(const id of masterVolumeIds){
+      get(id).value=value;
+      status(id+'-value',value+'%');
+    }
+    if(rhythmBus)rhythmBus.gain.setTargetAtTime(masterVolume/100*maxRhythmGain,audio.currentTime,.012);
+  }
+  for(const id of masterVolumeIds)get(id).oninput=event=>setMasterVolume(Number(event.target.value));
   const audioReady = async () => {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if(!AudioContext)throw new Error('Web Audio unavailable');
@@ -235,6 +248,7 @@
     if(rhythm)rhythm.config.tracks[track].rests=[...set];
   };
   get('poly-settings').addEventListener('input',event=>{
+    if(event.target.id==='poly-master-volume'||event.target.matches('[data-metronome-visual]'))return;
     if(!rhythm)drawPulses();
     if(rhythm&&event.target.id.startsWith('accent-')){
       const i=Number(event.target.id.slice(7));
@@ -281,7 +295,7 @@
     const osc=audio.createOscillator(), envelope=audio.createGain();
     osc.type=track.wave==='voice'?'sine':track.wave;
     osc.frequency.value=[680,520,840,420,1010][index]*(accent?1.17:1);
-    envelope.gain.setValueAtTime(accent ? .32 : .23,time);
+    envelope.gain.setValueAtTime(accent ? .43 : .32,time);
     envelope.gain.exponentialRampToValueAtTime(.001,time+.045);
     osc.connect(envelope).connect(rhythm.gains[index]);
     osc.start(time);
@@ -329,7 +343,7 @@
       const row=get('pulses-'+beat.track);
       row.querySelector('.active')?.classList.remove('active');
       row.children[beat.step]?.classList.add('active');
-      if(beat.audible&&audio.state==='running'&&rhythm.gains[beat.track].gain.value>0
+      if(beat.audible&&masterVolume>0&&audio.state==='running'&&rhythm.gains[beat.track].gain.value>0
         && !isMuted(beat.track)){
         markMetronomeUsed(rhythm.plan?'gradual':'poly',beat.bpm);
       }
@@ -355,7 +369,7 @@
       window.practiceBuddies?.practiceActivityChanged('rhythm',true);
       stopSingleMetronome();
       rhythmBus=audio.createGain();
-      rhythmBus.gain.value=.9;
+      rhythmBus.gain.value=masterVolume/100*maxRhythmGain;
       limiter=audio.createDynamicsCompressor();
       limiter.threshold.value=-9;
       limiter.ratio.value=5;
@@ -389,6 +403,7 @@
   get('poly-reset').onclick=()=>{
     stopRhythm();
     get('poly-settings').reset();
+    setMasterVolume(defaultMasterVolume);
     rests.forEach(set=>set.clear());
     drawPulses();
     status('poly-status','已恢復 80 BPM 和預設軌道。');
@@ -396,6 +411,7 @@
   get('tempo-reset').onclick=()=>{
     stopRhythm();
     get('tempo-form').reset();
+    setMasterVolume(defaultMasterVolume);
     status('tempo-status','已恢復預設速度與加速間隔。');
   };
 
@@ -593,6 +609,7 @@
         if(single)get('audio-single').replaceChildren(single);
         host.append(panel);
       }else{
+        stopSingleMetronome();
         selectTool(tabs[0]);
         stopRhythm();
         stopTone();

@@ -47,7 +47,14 @@
 .beat-pendulum b{position:absolute;left:calc(var(--beat-position) * 100%);transform:translateX(-50%);width:.33rem;height:1.28rem;border-radius:5px;background:var(--accent)}
 .beat-pendulum[data-endpoint=left] i:first-child,.beat-pendulum[data-endpoint=right] i:last-child{background:var(--accent)}
 .beat-pendulum[hidden]{display:none}
-.beat-visual .beat-visual-toggle{display:flex;align-items:center;justify-content:center;gap:.4rem}
+.beat-visual{display:grid;gap:.45rem;text-align:left}
+.beat-visual-controls{display:flex;align-items:center;gap:.75rem;min-height:2rem}
+.beat-visual-controls .beat-pendulum{flex:1;margin:0}
+.beat-volume{min-width:0}
+.beat-volume label{display:flex;justify-content:space-between;gap:.35rem;margin:.35rem 0 .15rem}
+.beat-volume output{font-variant-numeric:tabular-nums}
+.beat-visual .beat-volume input[type=range]{margin:0}
+.beat-visual .beat-visual-toggle{display:flex;align-items:center;justify-content:flex-end;flex:none;gap:.4rem;margin:0 0 0 auto;white-space:nowrap}
 .beat-visual-toggle input{width:auto}
 .audio-pendulum{max-width:480px;margin:.35rem auto}
 .rhythm-off .rhythm-pulses{opacity:.48}

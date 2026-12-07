@@ -1375,10 +1375,17 @@ metronomeSounds.voice='人聲數拍（國語）';
 
 let showMetronomePendulum=true;
 try{showMetronomePendulum=localStorage.getItem('practice-metronome-pendulum')!=='hidden';}catch{}
-function metronomePendulum(){
-  return '<div class="beat-visual"><label class="beat-visual-toggle"><input type="checkbox" data-metronome-visual'+
-    (showMetronomePendulum?' checked':'')+'> 顯示鐘擺</label><div class="beat-pendulum" aria-hidden="true"'+
-    (showMetronomePendulum?'':' hidden')+'><i></i><b></b><i></i></div></div>';
+function metronomePendulum(volumeControl){
+  return '<div class="beat-visual">'+volumeControl+
+    '<div class="beat-visual-controls"><div class="beat-pendulum" aria-hidden="true"'+
+    (showMetronomePendulum?'':' hidden')+'><i></i><b></b><i></i></div>'+
+    '<label class="beat-visual-toggle"><input type="checkbox" data-metronome-visual'+
+    (showMetronomePendulum?' checked':'')+'> 顯示鐘擺</label></div></div>';
+}
+
+function metronomeVolumeControl(id,value){
+  return '<div class="beat-volume"><label for="'+id+'">總音量 <output id="'+id+'-value" for="'+id+'">'+value+'%</output></label>'+
+    '<input type="range" id="'+id+'" min="0" max="100" value="'+value+'"></div>';
 }
 
 function drawMetronomePendulum(node,beatPosition){
@@ -1396,15 +1403,33 @@ document.addEventListener('change',event=>{
   for(const pendulum of document.querySelectorAll('.beat-pendulum'))pendulum.hidden=!showMetronomePendulum;
 });
 
-let singleFrame=0,singleVisualStart=0,singleVisualBeat=0;
+let singleFrame=0,singleRequest=0,singleStarting=false,singleBus;
+let singleNextTime=0,singleScheduledCount=0,singleNextSide=0,singleLastBeat;
+const singleBeatQueue=[];
 function animateSinglePendulum(){
   if(!metro)return;
-  const fraction=Math.min(1,Math.max(0,(audio.currentTime-singleVisualStart)*bpm/60));
-  drawMetronomePendulum($('.single-metronome .beat-pendulum'),singleVisualBeat+fraction);
+  while(singleBeatQueue.length&&singleBeatQueue[0].time<=audio.currentTime){
+    singleLastBeat=singleBeatQueue.shift();
+    beat=singleLastBeat.count;
+    const pulses=$('#single-pulses');
+    if(pulses){
+      const offset=singlePulseOffset();
+      if(Number(pulses.dataset.offset)!==offset)drawSinglePulses();
+      else{
+        pulses.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        pulses.children[beat-offset-1]?.setAttribute('aria-current','step');
+      }
+    }
+    markMetronomeUsed('single',singleLastBeat.bpm);
+  }
+  if(singleLastBeat){
+    const fraction=Math.min(1,Math.max(0,(audio.currentTime-singleLastBeat.time)*bpm/60));
+    drawMetronomePendulum($('.single-metronome .beat-pendulum'),singleLastBeat.side+fraction);
+  }
   singleFrame=requestAnimationFrame(animateSinglePendulum);
 }
 const singleMeters=['2/2','2/4','3/4','4/4','5/4','6/4','7/4','3/8','5/8','6/8','7/8','9/8','12/8'];
-const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:75,accent:false,accents:new Set([1])});
+const defaultSingleRhythm=()=>({meter:'4/4',beats:4,unit:4,wave:'sine',volume:100,accent:false,accents:new Set([1])});
 let singleRhythm=defaultSingleRhythm();
 const singlePulseWindow=24;
 const singlePulseOffset=()=>beat>0?Math.floor((beat-1)/singlePulseWindow)*singlePulseWindow:0;
@@ -1432,7 +1457,7 @@ function drawSinglePulses(){
 }
 
 function singleRhythmFields(){
-  const {meter,beats,unit,wave,volume,accent}=singleRhythm;
+  const {meter,beats,unit,wave,accent}=singleRhythm;
   const options=(values,selected)=>values.map(value=>'<option value="'+value+'"'+(value===selected?' selected':'')+'>'+value+'</option>').join('');
   return '<div class="single-settings"><div class="single-settings-grid">'+
     '<div><label for="single-meter">拍號</label><select id="single-meter">'+options(singleMeters,meter)+
@@ -1442,8 +1467,6 @@ function singleRhythmFields(){
     '</div><div id="single-custom-meter" class="single-settings-grid"'+(meter!=='custom'?' hidden':'')+'>'+
     '<div><label for="single-beats">每循環拍數</label><input type="number" inputmode="numeric" id="single-beats" min="1" step="1" value="'+beats+'"></div>'+
     '<div><label for="single-unit">拍號分母</label><input type="number" inputmode="numeric" id="single-unit" min="1" step="1" value="'+unit+'"></div></div>'+
-    '<div><label for="single-volume">音量 <output id="single-volume-value">'+volume+'%</output></label>'+
-    '<input type="range" id="single-volume" min="0" max="100" value="'+volume+'"></div>'+
     '<label class="single-accent-toggle"><input type="checkbox" id="single-accent-enabled"'+(accent?' checked':'')+'> 開啟重音</label>'+
     '<p id="single-meter-help">'+singleMeterHelp()+'</p>'+
     '<div id="single-pulses" class="single-pulses" role="group" aria-label="每拍重音" data-offset="'+singlePulseOffset()+'">'+singlePulseButtons()+'</div>'+
@@ -1461,7 +1484,7 @@ function updateSingleRhythm(event){
       const [beats,unit]=field.value.split('/').map(Number);
       singleRhythm.beats=beats;
       singleRhythm.unit=unit;
-      beat=0;
+      beat=singleScheduledCount=0;
     }
   }else if(field.id==='single-beats'||field.id==='single-unit'){
     const value=Number(field.value);
@@ -1474,9 +1497,10 @@ function updateSingleRhythm(event){
     }
     singleRhythm[key]=value;
     $('#single-reset-status').textContent='';
-    beat=0;
+    beat=singleScheduledCount=0;
   }else if(field.id==='single-wave'){
     singleRhythm.wave=field.value;
+    if(metro&&field.value==='voice')void window.practiceAudio?.prepareCount?.(audio);
     return;
   }else if(field.id==='single-accent-enabled'){
     singleRhythm.accent=field.checked;
@@ -1509,7 +1533,7 @@ function singleMetronome(){
     '<button type="button" data-a="single-tempo:-1" aria-label="降低 1 BPM">−</button>'+
     '<div class="single-tempo-value"><output id="tempoText" for="tempo">'+bpm+'</output><small>BPM</small></div>'+
     '<button type="button" data-a="single-tempo:1" aria-label="提高 1 BPM">＋</button></div>'+
-    metronomePendulum()+
+    metronomePendulum(metronomeVolumeControl('single-volume',singleRhythm.volume))+
     '<label for="tempo" class="single-tempo-label">速度</label><input id="tempo" type="range" min="30" max="220" value="'+bpm+'">'+
     '<div class="single-actions"><button type="button" class="primary single-play" data-a="metro">'+(metro?'停止':'播放')+'</button>'+
     '<button type="button" data-a="single-reset">恢復預設</button></div>'+singleRhythmFields()+
@@ -1517,59 +1541,80 @@ function singleMetronome(){
 }
 function setSingleTempo(value){
   const next=Math.min(220,Math.max(30,Number(value)||60));
-  const changed=next!==bpm;
+  if(next!==bpm&&metro)singleNextTime=Math.max(audio.currentTime+.025,singleNextTime-60/bpm+60/next);
   bpm=next;
   if($('#tempo'))$('#tempo').value=bpm;
   if($('#tempoText'))$('#tempoText').textContent=bpm;
-  if(changed&&metro){clearInterval(metro);metro=setInterval(sound,60000/bpm);}
 }
 function stopSingleMetronome(){
-  if(!metro)return;
+  if(!metro&&!singleStarting)return;
   stop();
   const button=$('.single-play');
   if(button)button.textContent='播放';
 }
 
-function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)}function tick(){if($('#clock'))$('#clock').textContent=String(Math.floor(secs()/60)).padStart(2,'0')+':'+String(secs()%60).padStart(2,'0')}setInterval(tick,250);async function sound(){
+function secs(){return elapsed+(running?Math.floor((Date.now()-started)/1000):0)}function tick(){if($('#clock'))$('#clock').textContent=String(Math.floor(secs()/60)).padStart(2,'0')+':'+String(secs()%60).padStart(2,'0')}setInterval(tick,250);function scheduleSingle(){
+  if(!metro||audio.state!=='running')return;
+  const now=audio.currentTime, interval=60/bpm;
+  if(singleNextTime<now-.075){
+    singleNextTime=now+.025;
+    singleBeatQueue.length=0;
+  }
+  while(singleNextTime<now+.075){
+    const time=Math.max(singleNextTime,now);
+    singleScheduledCount=singleScheduledCount%singleRhythm.beats+1;
+    scheduleSingleSound(time,singleScheduledCount,interval);
+    singleBeatQueue.push({time,count:singleScheduledCount,side:singleNextSide,bpm});
+    singleNextSide=1-singleNextSide;
+    singleNextTime+=interval;
+  }
+}
+
+function scheduleSingleSound(time,count,interval){
+  if(singleRhythm.volume===0)return;
+  const {accent,accents,wave,volume}=singleRhythm;
+  const strong=accent&&accents.has(count);
+  if(wave==='voice'&&window.practiceAudio?.playCount?.(audio,singleBus,time,count,volume/100*(strong ? 1.12 : .96),interval))return;
+  const oscillator=audio.createOscillator(), gain=audio.createGain();
+  oscillator.type=wave==='voice'?'sine':wave;
+  oscillator.frequency.value=strong?975:750;
+  gain.gain.setValueAtTime((strong ? .55 : .39)*volume/100,time);
+  gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
+  oscillator.connect(gain).connect(singleBus);
+  oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+  oscillator.start(time);
+  oscillator.stop(time+.08);
+}
+
+async function toggleSingleMetronome(){
+  if(metro||singleStarting){stopSingleMetronome();return;}
+  const request=++singleRequest;
+  singleStarting=true;
+  $('.single-play').textContent='停止';
+  $('#single-reset-status').textContent='';
   try{
-    audio=audio||new AudioContext();
-    const activeInterval=metro;
-    if(audio.state!=='running')await audio.resume();
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    audio ||= new AudioContextClass();
+    await audio.resume();
     if(singleRhythm.wave==='voice')await window.practiceAudio?.prepareCount?.(audio);
-    if(metro!==activeInterval||!metro||audio.state!=='running')return;
-    beat=beat%singleRhythm.beats+1;
-    const count=beat;
-    singleVisualStart=audio.currentTime;
-    if(!singleFrame){singleVisualBeat=0;animateSinglePendulum();}
-    else singleVisualBeat=1-singleVisualBeat;
-    const pulses=$('#single-pulses');
-    if(pulses){
-      const offset=singlePulseOffset();
-      if(Number(pulses.dataset.offset)!==offset)drawSinglePulses();
-      else{
-        pulses.querySelector('[aria-current]')?.removeAttribute('aria-current');
-        pulses.children[count-offset-1]?.setAttribute('aria-current','step');
-      }
-    }
-    if(singleRhythm.volume>0){
-      const accented=singleRhythm.accent&&singleRhythm.accents.has(count);
-      const spoken=singleRhythm.wave==='voice'&&window.practiceAudio?.playCount?.(audio,audio.destination,audio.currentTime,count,singleRhythm.volume/100*(accented?1:.78),60/bpm);
-      if(!spoken){
-        const oscillator=audio.createOscillator(), gain=audio.createGain();
-        const time=audio.currentTime, level=(accented ? .36 : .24)*singleRhythm.volume/100;
-        oscillator.type=singleRhythm.wave==='voice'?'sine':singleRhythm.wave;
-        oscillator.frequency.value=accented?975:750;
-        gain.gain.setValueAtTime(level,time);
-        gain.gain.exponentialRampToValueAtTime(.0001,time+.07);
-        oscillator.connect(gain).connect(audio.destination);
-        oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
-        oscillator.start(time);
-        oscillator.stop(time+.08);
-      }
-    }
-    markMetronomeUsed('single',bpm);
-  }catch{}
-}function currentPracticeSnapshot(){
+    if(request!==singleRequest)return;
+    if(audio.state!=='running')throw Error('Audio unavailable');
+    window.practiceAudio?.stopRhythm();
+    singleBus=audio.createGain();
+    singleBus.connect(audio.destination);
+    singleNextTime=audio.currentTime+.04;
+    metro=setInterval(scheduleSingle,25);
+    singleStarting=false;
+    window.practiceBuddies?.practiceActivityChanged('single',true);
+    scheduleSingle();
+    singleFrame=requestAnimationFrame(animateSinglePendulum);
+  }catch{
+    if(request!==singleRequest)return;
+    stopSingleMetronome();
+    $('#single-reset-status').textContent='無法播放。請確認瀏覽器允許音訊。';
+  }
+}
+function currentPracticeSnapshot(){
   const title=(savedPieces()[selectedPiece]?.name||d.tasks[selected]?.name||'自由練習').trim();
   const seconds=secs();
   return {title:(title||'自由練習').slice(0,120),minutes:Math.min(1440,Math.floor(seconds/60)),seconds};
@@ -1602,6 +1647,13 @@ function saveCurrentPractice(){
 }
 function stop(){
   const had=Boolean(metro);
+  singleRequest++;
+  singleStarting=false;
+  singleBus?.disconnect();
+  singleBus=null;
+  singleBeatQueue.length=0;
+  singleLastBeat=null;
+  singleScheduledCount=singleNextSide=0;
   clearInterval(metro);
   metro=null;
   cancelAnimationFrame(singleFrame);
@@ -1908,6 +1960,8 @@ if(a==='single-reset'){
   stopSingleMetronome();
   singleRhythm=defaultSingleRhythm();
   setSingleTempo(60);
+  $('#single-volume').value=singleRhythm.volume;
+  $('#single-volume-value').textContent=singleRhythm.volume+'%';
   $('.single-settings').outerHTML=singleRhythmFields();
   $('#single-reset-status').textContent='已恢復 60 BPM、4/4 拍，重音已關閉。';
   return;
@@ -1933,7 +1987,7 @@ if(a==='lesson-share'){shareLessonNote(i);return;}
 if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
 if(a==='lesson-homework'){addLessonHomework(i);return;}if(a==='home-goal'){page=1;render();window.scrollTo(0,0);openPracticeGoal(-1,homeInstrument||'');return;}
 if(a==='goal-edit'){openPracticeGoal(i);return;}
-if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){if(metro){stop();b.textContent='播放'}else{metro=setInterval(sound,60000/bpm);window.practiceBuddies?.practiceActivityChanged('single',true);window.practiceAudio?.stopRhythm();sound();b.textContent='停止'}return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
+if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');return;}if(a==='add-repertoire'){openQuickRepertoire();return;}if(a==='edit-repertoire'){openQuickRepertoire(i);return;}if(a==='start-piece'){journalOpen=true;selectedPiece=i;selected=-1;page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){journalOpen=true;selectedPiece=-1;selected=i;setSingleTempo(d.tasks[i].bpm);page=2;window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){if(running){elapsed=secs();running=false}else{started=Date.now();running=true}b.textContent=running?'暫停':'開始計時';window.practiceBuddies?.timerChanged(running);return}if(a==='reset'){elapsed=0;started=Date.now();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
 if(a==='question'&&V('qq').trim())d.questions.push({name:V('qn'),bars:V('qb'),text:V('qq'),answer:''});if(a==='adopt'&&V('answer'+i).trim()){let q=d.questions[i];q.answer=V('answer'+i);d.tasks.push({name:q.name,bars:q.bars,goal:q.answer,bpm:60,done:false});page=1}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;
