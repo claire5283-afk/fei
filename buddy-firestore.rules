@@ -114,10 +114,12 @@ service cloud.firestore {
       return !('attachment' in data) || (!data.keys().hasAny(['audio','audioMime'])
         && file is map && file.keys().hasAll(['kind','name','bytes','count'])
         && file.keys().hasOnly(['kind','name','bytes','count'])
-        && file.kind in ['photo','pdf'] && file.name is string
+        && file.kind in ['photo','pdf','audio'] && file.name is string
         && file.name.size() > 0 && file.name.size() <= 120
-        && file.bytes is int && file.bytes > 0 && file.bytes <= 4194304
-        && file.count is int && file.count >= 1 && file.count <= 6
+        && file.bytes is int && file.bytes > 0
+        && file.bytes <= (file.kind == 'audio' ? 210000 : 4194304)
+        && file.count is int && file.count >= 1
+        && file.count <= (file.kind == 'audio' ? 1 : 6)
         && (file.count - 1) * 716800 < file.bytes && file.bytes <= file.count * 716800);
     }
     function isAttachmentExpired(parent) {
@@ -125,12 +127,24 @@ service cloud.firestore {
         && parent.sentAt is timestamp
         && request.time >= parent.sentAt + duration.value(15, 'd');
     }
+    function isVoiceExpired(parent) {
+      return parent.keys().hasAll(['audio','audioMime'])
+        && parent.sentAt is timestamp
+        && request.time >= parent.sentAt + duration.value(15, 'd');
+    }
     function validAttachmentExpiryMark(before, after) {
       return !('recalledAt' in before)
         && !('attachmentClearedAt' in before)
-        && isAttachmentExpired(before)
-        && after.diff(before).affectedKeys().hasOnly(['attachmentClearedAt'])
-        && after.attachmentClearedAt == request.time;
+        && (
+          (isAttachmentExpired(before)
+            && after.diff(before).affectedKeys().hasOnly(['attachmentClearedAt'])
+            && after.attachmentClearedAt == request.time)
+          ||
+          (isVoiceExpired(before)
+            && after.diff(before).affectedKeys().hasOnly(['audio','audioMime','attachmentClearedAt'])
+            && !after.keys().hasAny(['audio','audioMime'])
+            && after.attachmentClearedAt == request.time)
+        );
     }
     function validChatPart(data, part, parent) {
       return parent.from == request.auth.uid && parent.sentAt == request.time

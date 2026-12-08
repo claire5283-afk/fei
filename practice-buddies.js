@@ -15,7 +15,8 @@ window.practiceBuddies = (() => {
     return Boolean(t&&presence.active&&Date.now()-t<PRESENCE_TTL_MS);
   };
   let authEntry='login', focusAuthEntry=false;
-  let stops=[], friendStops=new Map(), codeStops=new Map(), invites=new Map(), friends=new Map();
+  let stops=[], friendStops=new Map(), updateStops=new Map(), codeLoaded=new Set(), invites=new Map(), friends=new Map();
+  let friendUpdatesActive=false;
   let socialProfile, socialEditor, activeThread, shareDialog, chatDetails;
   let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor;
   const sentMemberCards=new Map();
@@ -43,6 +44,7 @@ window.practiceBuddies = (() => {
   let socialLoadState='loading', stopSocialLoad, socialLoadTimer, socialLoadVersion=0;
   let weeklyOptIn=false;
   let weeklyStart='', weeklyReady=false, weeklyFailed=false, weeklyTotals=new Map(), weeklyStops=new Map();
+  let weeklySelfActive=false, weeklyFriendsActive=false;
   const weeklyUnavailable=new Set();
   let localGuest, pendingRecords={}, savedRecords={}, historyStatus='', syncProblem=false;
   const accountButton=()=>document.querySelector('#studio-account');
@@ -68,6 +70,11 @@ window.practiceBuddies = (() => {
   }
   const guestLogs=()=>localGuest??=d.logs;
   const historyKey=uid=>'practice-history-pending:'+uid;
+  const historyCacheKey=uid=>'practice-history-cache:'+uid;
+  const HISTORY_RECENT_LIMIT=60;
+  const HISTORY_FULL_SYNC_TTL_MS=24*60*60*1000;
+  let historyCacheMeta={fullLoaded:false,fullSyncedAt:0};
+  let historyRecentHasMore=false, historyOldestRecentDoc=null, historyFullLoading=false, historyFullSyncedThisSession=false;
   const historyRef=uid=>api.collection(api.db,'practiceHistory',uid,'entries');
   const writeInProgress=new Set();
   const recordIds=new WeakMap();
@@ -154,6 +161,7 @@ window.practiceBuddies = (() => {
       writePractice(uid,collection,id,entry).then(()=>{
         if(epoch!==authEpoch)return;
         savedRecords[id]=entry;
+        saveHistoryCache(uid);
         if(pendingRecords[id]===entry)delete pendingRecords[id];
         savePending(uid);
         if(!Object.keys(pendingRecords).length)setHistoryStatus('練習紀錄已同步。');
@@ -212,16 +220,108 @@ window.practiceBuddies = (() => {
     });
   }
 
+  function loadHistoryCache(uid){
+    try{
+      const raw=localStorage.getItem(historyCacheKey(uid));
+      if(!raw)return {records:{},fullLoaded:false,fullSyncedAt:0};
+      const parsed=JSON.parse(raw);
+      if(!parsed||typeof parsed!=='object'||!parsed.records||typeof parsed.records!=='object'||Array.isArray(parsed.records)){
+        return {records:{},fullLoaded:false,fullSyncedAt:0};
+      }
+      return {
+        records:parsed.records,
+        fullLoaded:Boolean(parsed.fullLoaded),
+        fullSyncedAt:typeof parsed.fullSyncedAt==='number'?parsed.fullSyncedAt:0
+      };
+    }catch{
+      return {records:{},fullLoaded:false,fullSyncedAt:0};
+    }
+  }
+
+  function saveHistoryCache(uid){
+    try{
+      localStorage.setItem(historyCacheKey(uid),JSON.stringify({
+        v:1,
+        fullLoaded:Boolean(historyCacheMeta.fullLoaded),
+        fullSyncedAt:Number(historyCacheMeta.fullSyncedAt)||0,
+        records:savedRecords
+      }));
+    }catch{}
+  }
+
+  async function ensureFullHistory(uid,epoch,force=false){
+    if(!user?.emailVerified||user.uid!==uid||epoch!==authEpoch||!api||historyFullLoading)return;
+    if(!force&&!historyRecentHasMore)return;
+    if(!force&&historyFullSyncedThisSession)return;
+    if(!force&&historyCacheMeta.fullLoaded&&(Date.now()-historyCacheMeta.fullSyncedAt<HISTORY_FULL_SYNC_TTL_MS))return;
+    historyFullLoading=true;
+    setHistoryStatus('正在載入較早的練習紀錄…');
+    try{
+      if(!force&&!historyCacheMeta.fullLoaded&&historyOldestRecentDoc){
+        const snap=await api.getDocs(api.query(historyRef(uid),api.orderBy('createdAt','desc'),api.startAfter(historyOldestRecentDoc)));
+        if(epoch!==authEpoch)return;
+        const next={...savedRecords};
+        snap.docs.forEach(doc=>{next[doc.id]=unpackPracticeDetails(doc.data());});
+        savedRecords=next;
+      }else{
+        const snap=await api.getDocs(historyRef(uid));
+        if(epoch!==authEpoch)return;
+        savedRecords=Object.fromEntries(snap.docs.map(doc=>[doc.id,unpackPracticeDetails(doc.data())]));
+      }
+      historyCacheMeta={fullLoaded:true,fullSyncedAt:Date.now()};
+      historyFullSyncedThisSession=true;
+      saveHistoryCache(uid);
+      showHistory();
+      if(!syncProblem&&!Object.keys(pendingRecords).length)setHistoryStatus('練習紀錄已同步。');
+    }catch{
+      if(epoch===authEpoch)setHistoryStatus('部分較早的練習紀錄暫時無法同步。');
+    }finally{
+      if(epoch===authEpoch)historyFullLoading=false;
+    }
+  }
+
   function startHistory(uid,epoch){
     try{pendingRecords=JSON.parse(localStorage.getItem(historyKey(uid))||'{}');}
     catch{pendingRecords={};}
-    setHistoryStatus('正在載入練習紀錄…');
+    const cached=loadHistoryCache(uid);
+    savedRecords=cached.records;
+    historyCacheMeta={fullLoaded:cached.fullLoaded,fullSyncedAt:cached.fullSyncedAt};
+    setHistoryStatus(Object.keys(savedRecords).length?'已載入快取紀錄，正在同步最新變更…':'正在載入練習紀錄…');
     showHistory();
-    stops.push(api.onSnapshot(historyRef(uid),snapshot=>{
+    const recentQuery=api.query(historyRef(uid),api.orderBy('createdAt','desc'),api.limit(HISTORY_RECENT_LIMIT));
+    stops.push(api.onSnapshot(recentQuery,snapshot=>{
       if(epoch!==authEpoch)return;
-      savedRecords=Object.fromEntries(snapshot.docs.map(doc=>[doc.id,unpackPracticeDetails(doc.data())]));
+      if(snapshot.docs.length<HISTORY_RECENT_LIMIT){
+        savedRecords=Object.fromEntries(snapshot.docs.map(doc=>[doc.id,unpackPracticeDetails(doc.data())]));
+        historyRecentHasMore=false;
+        historyOldestRecentDoc=null;
+        historyCacheMeta={fullLoaded:true,fullSyncedAt:Date.now()};
+        historyFullSyncedThisSession=true;
+      }else{
+        const next={...savedRecords};
+        const recentIds=new Set();
+        let minRecentCreatedAt=Infinity;
+        snapshot.docs.forEach(doc=>{
+          recentIds.add(doc.id);
+          const rec=unpackPracticeDetails(doc.data());
+          next[doc.id]=rec;
+          if(typeof rec.createdAt==='number'&&rec.createdAt<minRecentCreatedAt)minRecentCreatedAt=rec.createdAt;
+        });
+        if(Number.isFinite(minRecentCreatedAt)){
+          for(const [id,rec] of Object.entries(next)){
+            if(!recentIds.has(id)&&typeof rec?.createdAt==='number'&&rec.createdAt>=minRecentCreatedAt){
+              delete next[id];
+            }
+          }
+        }
+        savedRecords=next;
+        historyRecentHasMore=true;
+        historyOldestRecentDoc=snapshot.docs[snapshot.docs.length-1]||null;
+      }
+      saveHistoryCache(uid);
       showHistory();
       if(!syncProblem&&!Object.keys(pendingRecords).length)setHistoryStatus('練習紀錄已同步。');
+      if(page===6)void ensureFullHistory(uid,epoch,false);
     },()=>{if(epoch===authEpoch)setHistoryStatus('目前無法載入雲端練習紀錄。');}));
     syncHistory(uid,epoch);
   }
@@ -249,6 +349,8 @@ window.practiceBuddies = (() => {
   function errorMessage(error){
     const messages={
       'auth/invalid-credential':'電子郵件或密碼不正確。',
+      'auth/user-not-found':'找不到這個信箱對應的帳號，請確認輸入或先建立帳號。',
+      'auth/missing-email':'請先輸入電子郵件地址。',
       'auth/email-already-in-use':'這個信箱已有帳號，請直接登入。',
       'auth/invalid-email':'電子郵件格式不正確，請檢查後再試。',
       'auth/too-many-requests':'嘗試次數過多，請稍後再試。',
@@ -267,7 +369,15 @@ window.practiceBuddies = (() => {
         import(cdn+'firebase-app.js'),import(cdn+'firebase-auth.js'),import(cdn+'firebase-firestore.js')
       ]);
       const firebase=app.initializeApp(config,'practice-buddies');
-      api={...auth,...db,auth:auth.getAuth(firebase),db:db.getFirestore(firebase)};
+      let firestoreDb;
+      try{
+        firestoreDb=db.initializeFirestore(firebase,{
+          localCache:db.persistentLocalCache({tabManager:db.persistentMultipleTabManager()})
+        });
+      }catch{
+        firestoreDb=db.getFirestore(firebase);
+      }
+      api={...auth,...db,auth:auth.getAuth(firebase),db:firestoreDb};
       api.onAuthStateChanged(api.auth,account=>accountChanged(account).catch(error=>notify(errorMessage(error))));
     })().catch(()=>{setup=null;root.innerHTML='<section><p>目前無法連到帳號服務。</p>'+action('再試一次','buddy-retry')+'</section>';select('buddy-retry').onclick=connect;});
     return setup;
@@ -824,26 +934,46 @@ window.practiceBuddies = (() => {
     weeklyStops.clear();weeklyTotals.clear();
     weeklyUnavailable.clear();
     weeklyStart='';weeklyReady=false;weeklyFailed=false;
+    weeklySelfActive=false;weeklyFriendsActive=false;friendUpdatesActive=false;
     stops.forEach(stop=>stop());
     stops=[];
     friendStops.forEach(stop=>stop());
     friendStops=new Map();
-    codeStops.forEach(stop=>stop());
-    codeStops=new Map();
+    updateStops.forEach(stop=>stop());
+    updateStops=new Map();
+    codeLoaded.clear();
     invites=new Map();
     friends=new Map();
+  }
+
+  function syncActiveViewSubscriptions(){
+    const host=document.querySelector('#practice-buddies');
+    if(document.querySelector('#practice-weekly'))weeklySelfActive=true;
+    if(host&&!host.hasAttribute('data-account')){
+      friendUpdatesActive=true;
+      if(!host.hasAttribute('data-chat-hub')){
+        weeklySelfActive=true;
+        weeklyFriendsActive=true;
+      }
+    }
   }
 
   async function accountChanged(account){
     guestLogs();
     const epoch=++authEpoch;
     clearListeners();
+    syncActiveViewSubscriptions();
     user=account;
     profile=null;
     profileState='idle';
     ownPresence=false;
     savedRecords={};
     pendingRecords={};
+    historyCacheMeta={fullLoaded:false,fullSyncedAt:0};
+    historyRecentHasMore=false;
+    historyOldestRecentDoc=null;
+    historyFullLoading=false;
+    historyFullSyncedThisSession=false;
     lastHistorySignature='';
     syncProblem=false;
     updateAccountButton();
@@ -953,7 +1083,11 @@ window.practiceBuddies = (() => {
     if(!api){root.innerHTML=html+'<p>正在連接帳號服務…</p>';return;}
     if(!user){
       root.innerHTML=html+'<section><h2>登入</h2><form id="buddy-login">'+field('電子郵件','login-email','email','required autocomplete="username"')+
-        passwordField('密碼','login-pass','required autocomplete="current-password"')+submit('登入')+'</form></section>'+
+        passwordField('密碼','login-pass','required autocomplete="current-password"')+submit('登入')+'</form>'+
+        '<details class="auth-reset-details" id="buddy-reset-details"><summary>忘記密碼？</summary><form id="buddy-reset">'+
+        '<p class="auth-reset-hint">輸入註冊時的電子郵件，系統會寄送密碼重設連結到你的信箱。</p>'+
+        field('電子郵件','reset-email','email','required autocomplete="email"')+
+        submit('寄送密碼重設信')+'</form></details></section>'+
         '<details class="listen-options" '+(authEntry==='signup'?'open':'')+'><summary>建立帳號</summary><form id="buddy-signup">'+
         field('電子郵件','signup-email','email','required autocomplete="email"')+
         passwordField('密碼（至少 8 個字元）','signup-pass','minlength="8" required autocomplete="new-password"')+
@@ -970,7 +1104,22 @@ window.practiceBuddies = (() => {
           input.focus();
         };
       });
+      const resetDetails=select('buddy-reset-details');
+      if(resetDetails){
+        resetDetails.ontoggle=()=>{
+          if(resetDetails.open&&!clean(value('reset-email'))&&clean(value('login-email'))){
+            select('reset-email').value=clean(value('login-email'));
+          }
+        };
+      }
       handle('buddy-login',()=>api.signInWithEmailAndPassword(api.auth,clean(value('login-email')),value('login-pass')));
+      handle('buddy-reset',async()=>{
+        const email=clean(value('reset-email'));
+        if(!email)throw fail('請先輸入電子郵件地址。');
+        await api.sendPasswordResetEmail(api.auth,email);
+        notify('已寄送密碼重設信至 '+email+'。請點開信中連結設定新密碼（若未收到請查看垃圾郵件或「其他」收件匣）。');
+        if(resetDetails)resetDetails.open=false;
+      });
       handle('buddy-signup',async()=>{
         const result=await api.createUserWithEmailAndPassword(api.auth,clean(value('signup-email')),value('signup-pass'));
         await api.sendEmailVerification(result.user);
@@ -1015,7 +1164,11 @@ window.practiceBuddies = (() => {
         '<section><h2>練習紀錄</h2><p id="account-history-status" role="status">'+safe(historyStatus)+'</p>'
         +action('重試同步','account-sync')
         +(guestLogs().length?'<p>這台裝置有 '+guestLogs().length+' 筆訪客練習紀錄。匯入後，它們也能在其他裝置查看。</p>'+action('匯入這台裝置的紀錄','account-import'):'')
-        +'</section>';
+        +'</section>'+
+        '<section id="account-security"><h2>帳號安全</h2>'+
+        '<p><small>如需更換密碼，可寄送重設連結至 '+safe(user.email)+'，點開信件即可設定新密碼。</small></p>'+
+        '<div class="buddy-buttons">'+action('寄送密碼重設信','account-reset-password')+'</div>'+
+        '<p id="account-security-status" role="status"></p></section>';
       drawSocialCard();
       updateStudioSyncUI();
       select('account-studio-retry').onclick=()=>{
@@ -1032,7 +1185,7 @@ window.practiceBuddies = (() => {
       };
       const importGuestBtn=select('account-studio-import-guest');
       if(importGuestBtn)importGuestBtn.onclick=importGuestStudioToAccount;
-      select('account-sync').onclick=()=>syncHistory(user.uid,authEpoch);
+      select('account-sync').onclick=()=>{syncHistory(user.uid,authEpoch);void ensureFullHistory(user.uid,authEpoch,true);};
       const importButton=select('account-import');
       if(importButton)importButton.onclick=()=>{
         const uid=user.uid;
@@ -1053,6 +1206,22 @@ window.practiceBuddies = (() => {
         showHistory();
         syncHistory(uid,authEpoch);
         notify('已加入同步佇列。');
+      };
+      const resetPwBtn=select('account-reset-password');
+      if(resetPwBtn)resetPwBtn.onclick=async()=>{
+        const email=user?.email, epoch=authEpoch;
+        if(!email||!window.confirm('要寄送密碼重設信到 '+email+' 嗎？'))return;
+        const status=select('account-security-status');
+        resetPwBtn.disabled=true;
+        if(status)status.textContent='';
+        try{
+          await api.sendPasswordResetEmail(api.auth,email);
+          if(epoch===authEpoch&&status?.isConnected)status.textContent='已寄送密碼重設信至 '+email+'，請查看信箱（含垃圾郵件匣）。';
+        }catch(error){
+          if(epoch===authEpoch&&status?.isConnected)status.textContent=errorMessage(error);
+        }finally{
+          if(resetPwBtn.isConnected)resetPwBtn.disabled=false;
+        }
       };
     }else if(profileState==='loading'){
       stopChatHubThread();
@@ -1188,6 +1357,40 @@ window.practiceBuddies = (() => {
     }
   }
 
+  function loadBuddyCodeName(other,code,entry,epoch){
+    if(!code||codeLoaded.has(other))return;
+    codeLoaded.add(other);
+    api.getDoc(ref('buddyCodes',code)).then(snap=>{
+      if(epoch!==authEpoch||friends.get(other)!==entry)return;
+      const name=snap.data()?.name;
+      if(name){entry.name=name;drawFriends();drawChatHubList();drawWeekly();}
+    }).catch(()=>{if(epoch===authEpoch)codeLoaded.delete(other);});
+  }
+
+  function refreshFriendUpdates(epoch){
+    if(!friendUpdatesActive||!user?.emailVerified||!profile)return;
+    for(const [other,stop] of updateStops){
+      if(!friendStops.has(other)){stop();updateStops.delete(other);}
+    }
+    for(const other of friendStops.keys()){
+      if(updateStops.has(other))continue;
+      const entry=friends.get(other);
+      if(!entry)continue;
+      const stop=api.onSnapshot(updateRef(other),snap=>{
+        if(epoch===authEpoch&&friends.get(other)===entry){
+          entry.updates=snap.data();
+          drawFriends();drawChatHubList();drawWeekly();
+        }
+      },()=>{
+        if(epoch===authEpoch&&friends.get(other)===entry){
+          entry.updates=null;
+          drawFriends();drawChatHubList();drawWeekly();
+        }
+      });
+      updateStops.set(other,stop);
+    }
+  }
+
   function refreshFriends(epoch){
     const known=new Set();
     invites.forEach(edge=>{
@@ -1198,49 +1401,45 @@ window.practiceBuddies = (() => {
       if(!entry){
         entry={code,name:code,updates:null};
         friends.set(other,entry);
-        const stopCode=api.onSnapshot(ref('buddyCodes',code),snap=>{
-          if(epoch!==authEpoch||friends.get(other)!==entry)return;
-          entry.name=snap.data()?.name||code;
-          drawFriends();
-          drawChatHubList();
-          drawWeekly();
-        },()=>{});
-        codeStops.set(other,stopCode);
       }
       if(edge.state==='accepted'&&!friendStops.has(other)){
-        const stopUpdates=api.onSnapshot(updateRef(other),snap=>{
-          if(epoch===authEpoch&&friends.get(other)===entry){entry.updates=snap.data();drawFriends();drawChatHubList();drawWeekly();}
-        },()=>{if(epoch===authEpoch){entry.updates=null;drawFriends();drawChatHubList();drawWeekly();}});
         const stopProfile=api.onSnapshot(ref('buddySocialProfiles',other),snap=>{
           if(epoch===authEpoch&&friends.get(other)===entry){
             entry.social=snap.data();
+            if(!entry.social?.name)loadBuddyCodeName(other,code,entry,epoch);
             drawFriends();drawChatHubList();drawWeekly();
             if(chatDetails?.dataset.groupId)chatDetails.dispatchEvent(new Event('group-change'));
             window.practiceClassroom?.refreshNames?.();
           }
-        },()=>{});
+        },()=>{if(epoch===authEpoch&&friends.get(other)===entry)loadBuddyCodeName(other,code,entry,epoch);});
         const latest=api.query(friendMessages(edge.id),api.orderBy('sentAt','desc'),api.limit(1));
         const stopMessages=api.onSnapshot(latest,snap=>{
           if(epoch!==authEpoch||friends.get(other)!==entry)return;
           trackChatMessage(entry,edge.id,snap.docs[0],entry.social?.name||entry.name,()=>openFriendThread(invites.get(edge.id)));
           drawFriends();updateMessageBadge();
         },()=>{});
-        friendStops.set(other,()=>{stopUpdates();stopProfile();stopMessages();});
+        friendStops.set(other,()=>{stopProfile();stopMessages();});
       }
-      if(edge.state!=='accepted'&&friendStops.has(other)){
-        friendStops.get(other)();
-        friendStops.delete(other);
-        entry.updates=null;
-        entry.social=null;
-        entry.unread=false;
+      if(edge.state!=='accepted'){
+        loadBuddyCodeName(other,code,entry,epoch);
+        if(friendStops.has(other)){
+          friendStops.get(other)();
+          friendStops.delete(other);
+          updateStops.get(other)?.();
+          updateStops.delete(other);
+          entry.updates=null;
+          entry.social=null;
+          entry.unread=false;
+        }
       }
     });
     friends.forEach((_,id)=>{
       if(known.has(id))return;
       friendStops.get(id)?.();
       friendStops.delete(id);
-      codeStops.get(id)?.();
-      codeStops.delete(id);
+      updateStops.get(id)?.();
+      updateStops.delete(id);
+      codeLoaded.delete(id);
       friends.delete(id);
     });
     if(activeThread&&!activeThread.dataset.edge.startsWith('group:')&&!invites.has(activeThread.dataset.edge))activeThread.close();
@@ -1249,6 +1448,7 @@ window.practiceBuddies = (() => {
     if(page===3)window.triggerScoreRepliesSync?.();
     syncChatHubThread();
     updateMessageBadge();
+    refreshFriendUpdates(epoch);
     refreshWeekly();
   }
 
@@ -1266,7 +1466,7 @@ window.practiceBuddies = (() => {
   }
 
   function refreshWeekly(){
-    if(!user?.emailVerified||!profile){
+    if(!user?.emailVerified||!profile||(!weeklySelfActive&&!weeklyFriendsActive)){
       updateWeeklyOptIn();
       return;
     }
@@ -1278,7 +1478,7 @@ window.practiceBuddies = (() => {
       weeklyReady=false;weeklyFailed=false;
       weeklyStart=current;
     }
-    const roster=new Set([user.uid,...friendStops.keys()]);
+    const roster=weeklyFriendsActive?new Set([user.uid,...friendStops.keys()]):new Set([user.uid]);
     for(const [uid,stop] of weeklyStops){
       if(roster.has(uid))continue;
       stop();weeklyStops.delete(uid);weeklyTotals.delete(uid);
@@ -1336,7 +1536,7 @@ window.practiceBuddies = (() => {
         (pending?'<p role="status">'+(syncProblem?'排行時數尚未同步，請到「我的帳號」重試。':'正在同步排行時數…')+'</p>':''))+
       (weeklyUnavailable.size?'<p role="status">部分排行資料無法讀取。<button type="button" data-weekly-retry>重新載入排行</button></p>':'');
     const retry=host.querySelector('[data-weekly-retry]');
-    if(retry)retry.onclick=()=>{weeklyUnavailable.clear();weeklyFailed=false;refreshWeekly();};
+    if(retry)retry.onclick=()=>{weeklyUnavailable.clear();weeklyFailed=false;weeklySelfActive=true;weeklyFriendsActive=true;refreshWeekly();};
   }
 
   function drawFriends(){
@@ -1490,7 +1690,7 @@ window.practiceBuddies = (() => {
     const viewing=isViewingThread(key);
     if(incoming&&viewing)markThreadRead(key,message.id);
     entry.unread=Boolean(incoming&&!hasReadThread(key,message.id)&&!viewing);
-    entry.lastText=data?.recalledAt?'已收回訊息':data?.audio?'語音訊息':data?.text||'';
+    entry.lastText=data?.recalledAt?'已收回訊息':(data?.audio||data?.attachment?.kind==='audio')?'語音訊息':data?.text||'';
     entry.lastFrom=data?.from||'';
     entry.lastSender=data?.name||'';
     entry.lastTime=data?.sentAt?.toMillis?.()||0;
@@ -1546,7 +1746,8 @@ window.practiceBuddies = (() => {
         groups.set(id,group);
         if(activeThread?.dataset.edge==='group:'+id)activeThread.querySelector('#friend-thread-title').textContent=group.name;
         if(groupStops.has(id))continue;
-        const recent=api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.limit(20));
+        const previewBatch=3, fallbackBatch=10;
+        const recent=api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.limit(previewBatch));
         let previewRevision=0;
         groupStops.set(id,api.onSnapshot(recent,async snapshot=>{
           const revision=++previewRevision;
@@ -1554,9 +1755,11 @@ window.practiceBuddies = (() => {
           if(!current())return;
           let page=snapshot;
           let message=page.docs.find(doc=>!isGroupMemberNotice(doc));
+          let expectedSize=previewBatch;
           try{
-            while(!message&&page.size===20){
-              page=await api.getDocs(api.query(recent,api.startAfter(page.docs.at(-1))));
+            while(!message&&page.size===expectedSize){
+              page=await api.getDocs(api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.startAfter(page.docs.at(-1)),api.limit(fallbackBatch)));
+              expectedSize=fallbackBatch;
               if(!current())return;
               message=page.docs.find(doc=>!isGroupMemberNotice(doc));
             }
@@ -2308,6 +2511,18 @@ window.practiceBuddies = (() => {
     }
   }
 
+  const chatSvg=(path,size=18)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+  const chatIcons={
+    smile:chatSvg('<circle cx="12" cy="12" r="9.5"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',18),
+    mic:chatSvg('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',18),
+    stop:chatSvg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',15),
+    image:chatSvg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',18),
+    send:chatSvg('<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',17),
+    more:chatSvg('<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',16),
+    download:chatSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',15),
+    down:chatSvg('<polyline points="6 9 12 15 18 9"/>',15)
+  };
+
   const chatEmojiGroups=[
     ['音符',['🎵','🎶']],
     ['樂器',['🎹','🎻','🪉','🎸','🎷','🎺','🪈','🥁']],
@@ -2316,7 +2531,7 @@ window.practiceBuddies = (() => {
   ];
 
   function chatEmojiPicker(){
-    return '<details class="chat-emoji"><summary aria-label="表情符號">☺</summary>'+
+    return '<details class="chat-emoji"><summary aria-label="表情符號" title="表情符號">'+chatIcons.smile+'</summary>'+
       '<div class="chat-emoji-panel" aria-label="選擇表情符號">'+chatEmojiGroups.map(([label,emojis])=>
         '<div class="chat-emoji-group" role="group" aria-label="'+label+'"><h3>'+label+'</h3>'+
         '<div class="chat-emoji-grid">'+emojis.map(emoji=>'<button type="button" data-emoji="'+emoji+'">'+emoji+'</button>').join('')+'</div></div>'
@@ -2346,6 +2561,11 @@ window.practiceBuddies = (() => {
         picker.querySelector('summary').focus();
       }
     };
+    const onOutside=event=>{
+      if(picker.open&&!picker.contains(event.target))picker.open=false;
+    };
+    document.addEventListener('pointerdown',onOutside);
+    return ()=>document.removeEventListener('pointerdown',onOutside);
   }
 
   const chatVoiceTypes=['audio/webm','audio/ogg','audio/mp4'];
@@ -2353,7 +2573,7 @@ window.practiceBuddies = (() => {
   let cleanupChatThreadControls=null;
 
   function chatVoiceControls(){
-    return '<button type="button" class="chat-mic" data-record aria-label="錄製語音訊息">🎙️</button>';
+    return '<button type="button" class="chat-mic" data-record aria-label="錄製語音訊息" title="錄製語音訊息">'+chatIcons.mic+'</button>';
   }
 
   function chatVoicePlayer(id,label='語音訊息'){
@@ -2361,7 +2581,8 @@ window.practiceBuddies = (() => {
       '<button type="button" data-voice-play aria-label="播放'+label+'"><span aria-hidden="true">▶</span></button>'+
       '<div class="chat-voice-track"><span>'+label+'</span>'+
       '<input type="range" class="chat-voice-scrubber" data-voice-seek min="0" max="1" step="any" value="0" aria-label="播放位置" disabled>'+
-      '<small data-voice-time>0:00</small></div></div>';
+      '<small data-voice-time>0:00</small></div>'+
+      '<button type="button" class="chat-voice-speed" data-voice-speed title="切換播放速度" aria-label="播放速度 1 倍">1×</button></div>';
   }
 
   function chatVoiceSource(data){
@@ -2375,8 +2596,10 @@ window.practiceBuddies = (() => {
     audio.preload='metadata';
     const durations=new Map();
     const decoding=new Map();
-    let clips=new Map(), preview='', active=null, activePlayer=null, progressFrame=0, decoder=null, disposed=false;
+    let clips=new Map(), preview='', active=null, activePlayer=null, progressFrame=0, decoder=null, disposed=false, playbackRate=1, playSeq=0;
+    const objectUrls=new Map(), loadingIds=new Set();
     const source=id=>id==='preview'?preview:clips.get(id);
+    const resolvedUrl=id=>id==='preview'?preview:(typeof clips.get(id)==='string'?clips.get(id):(objectUrls.get(id)||''));
     const seconds=time=>{
       const whole=Math.floor(Math.max(time||0,0));
       return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
@@ -2413,7 +2636,7 @@ window.practiceBuddies = (() => {
           decoder ||= new Context();
           const response=await fetch(url);
           const sample=await decoder.decodeAudioData(await response.arrayBuffer());
-          if(!disposed&&source(id)===url&&sample.duration>0){
+          if(!disposed&&resolvedUrl(id)===url&&sample.duration>0){
             if(active!==id||!Number.isFinite(audio.duration))durations.set(id,sample.duration);
             syncPlayback();
           }
@@ -2431,6 +2654,12 @@ window.practiceBuddies = (() => {
         const label=id==='preview'?'錄音預覽':'語音訊息';
         button.setAttribute('aria-label',(playing?'暫停':'播放')+label);
         button.firstElementChild.textContent=playing?'❚❚':'▶';
+        const speedBtn=player.querySelector('[data-voice-speed]');
+        if(speedBtn){
+          speedBtn.textContent=playbackRate===1.5?'1.5×':'1×';
+          speedBtn.classList.toggle('is-fast',playbackRate>1);
+          speedBtn.setAttribute('aria-label','播放速度 '+playbackRate+' 倍');
+        }
         paintProgress(player,selected?audio.currentTime:0,durations.get(id));
       }
     }
@@ -2455,11 +2684,41 @@ window.practiceBuddies = (() => {
       syncPlayback();
     }
     const click=async event=>{
+      const speedBtn=event.target.closest('[data-voice-speed]');
+      if(speedBtn){
+        playbackRate=playbackRate===1?1.5:1;
+        audio.playbackRate=playbackRate;
+        paint();
+        return;
+      }
       const button=event.target.closest('[data-voice-play]');
       if(!button)return;
-      const id=button.closest('[data-voice-id]').dataset.voiceId, url=source(id);
-      if(!url)return;
+      const id=button.closest('[data-voice-id]').dataset.voiceId, entry=source(id);
+      if(!entry)return;
       if(active===id&&!audio.paused){audio.pause();return;}
+      let url=resolvedUrl(id);
+      if(!url&&typeof entry?.load==='function'){
+        if(loadingIds.has(id))return;
+        const seq=++playSeq;
+        loadingIds.add(id);
+        button.disabled=true;
+        status.textContent='正在載入語音…';
+        try{
+          const blob=await entry.load();
+          if(disposed)return;
+          url=URL.createObjectURL(blob);
+          objectUrls.set(id,url);
+        }catch(err){
+          if(!disposed)status.textContent=err?.messageZh||'無法載入語音訊息，請稍後再試。';
+          return;
+        }finally{
+          loadingIds.delete(id);
+          if(button.isConnected)button.disabled=false;
+        }
+        if(disposed||seq!==playSeq)return;
+        status.textContent='';
+      }
+      if(!url)return;
       if(active!==id){
         stop();
         audio.src=url;
@@ -2467,7 +2726,7 @@ window.practiceBuddies = (() => {
         loadDuration(id,url);
       }
       if(audio.ended)audio.currentTime=0;
-      audio.playbackRate=1;
+      audio.playbackRate=playbackRate;
       status.textContent='';
       try{await audio.play();}
       catch(error){if(active===id&&error.name!=='AbortError')status.textContent='這段語音無法播放。';}
@@ -2489,7 +2748,13 @@ window.practiceBuddies = (() => {
     for(const event of ['loadedmetadata','playing','pause','ended','durationchange','seeked'])audio.addEventListener(event,syncPlayback);
     return {
       setMessages(next){
-        if(active&&active!=='preview'&&clips.get(active)!==next.get(active))stop();
+        if(active&&active!=='preview'){
+          const cur=clips.get(active), nxt=next.get(active);
+          if(!next.has(active)||(typeof cur==='string'&&cur!==nxt))stop();
+        }
+        for(const [id,url] of objectUrls){
+          if(!next.has(id)){URL.revokeObjectURL(url);objectUrls.delete(id);}
+        }
         for(const id of durations.keys())if(id!=='preview'&&!next.has(id))durations.delete(id);
         clips=next;
         syncPlayback();
@@ -2506,12 +2771,14 @@ window.practiceBuddies = (() => {
         host.removeEventListener('click',click);
         host.removeEventListener('input',seek);
         stop();
+        for(const url of objectUrls.values())URL.revokeObjectURL(url);
+        objectUrls.clear();
         if(decoder)void decoder.close().catch(()=>{});
       }
     };
   }
 
-  function bindChatVoice(form,status,send,player){
+  function bindChatVoice(form,status,send,player,sendVoice){
     const button=form.querySelector('[data-record]');
     const preview=form.querySelector('[data-voice-preview]');
     const sendButton=preview.querySelector('[data-voice-send]');
@@ -2536,8 +2803,10 @@ window.practiceBuddies = (() => {
       url=null;clip=null;preview.hidden=true;
     };
     function setRecording(active){
-      button.textContent=active?'■':'🎙️';
-      button.setAttribute('aria-label',active?'停止錄音':'錄製語音訊息');
+      button.innerHTML=active?chatIcons.stop:chatIcons.mic;
+      const label=active?'停止錄音':'錄製語音訊息';
+      button.setAttribute('aria-label',label);
+      button.title=label;
       button.setAttribute('aria-pressed',String(active));
     }
     const stopRecording=()=>{
@@ -2610,14 +2879,19 @@ window.practiceBuddies = (() => {
       preview.querySelector('[data-voice-clear]').disabled=true;
       try{
         const recording=clip;
-        const data=await new Promise((resolve,reject)=>{
-          const reader=new FileReader();
-          reader.onload=()=>resolve(String(reader.result).split(',')[1]);
-          reader.onerror=()=>reject(reader.error);
-          reader.readAsDataURL(recording);
-        });
+        if(typeof sendVoice==='function'){
+          await sendVoice(recording);
+        }else{
+          const data=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+            reader.onerror=()=>reject(reader.error);
+            reader.readAsDataURL(recording);
+          });
+          if(closed)return;
+          await send({text:'語音訊息',audio:data,audioMime:recording.type});
+        }
         if(closed)return;
-        await send({text:'語音訊息',audio:data,audioMime:recording.type});
         clear();
         status.textContent='';
       }catch{status.textContent='語音未送出，錄音已保留，可再試一次。';}
@@ -2635,10 +2909,12 @@ window.practiceBuddies = (() => {
     };
   }
 
-  function bindChatMessageActions(box,dialog,recall){
+  function bindChatMessageActions(box,dialog,getMeta,handlers){
+    const copyBtn=dialog.querySelector('[data-copy-msg]');
+    const goalBtn=dialog.querySelector('[data-goal-msg]');
     const confirm=dialog.querySelector('[data-confirm-recall]');
     const feedback=dialog.querySelector('[role=status]');
-    let press, active;
+    let press, active, closeTimer=0;
     const findMessage=event=>{
       if(event.target.closest('audio,button,a,input'))return null;
       return event.target.closest('[data-message-actions]');
@@ -2646,10 +2922,27 @@ window.practiceBuddies = (() => {
     const cancelPress=()=>{clearTimeout(press?.timer);press=null;};
     const open=target=>{
       cancelPress();
+      clearTimeout(closeTimer);
       if(dialog.open||!target?.isConnected)return;
+      const id=target.dataset.messageActions;
+      const meta=getMeta?.(id);
+      if(!meta)return;
       active=target;
-      confirm.disabled=false;
       feedback.textContent='';
+      if(copyBtn){
+        copyBtn.hidden=!meta.copyText;
+        copyBtn.disabled=false;
+      }
+      if(goalBtn){
+        goalBtn.hidden=!meta.goalText;
+        const already=Boolean(meta.goalAdopted);
+        goalBtn.disabled=already;
+        goalBtn.textContent=already?'已加入練習目標':'加入練習目標';
+      }
+      if(confirm){
+        confirm.hidden=!meta.canRecall;
+        confirm.disabled=false;
+      }
       dialog.showModal();
     };
     box.onpointerdown=event=>{
@@ -2676,13 +2969,30 @@ window.practiceBuddies = (() => {
       event.preventDefault();
       open(target);
     };
-    dialog.onclose=()=>{active?.focus({preventScroll:true});active=null;};
+    dialog.onclose=()=>{clearTimeout(closeTimer);active?.focus({preventScroll:true});active=null;};
     dialog.querySelector('[data-dismiss-recall]').onclick=()=>dialog.close();
+    if(copyBtn)copyBtn.onclick=async()=>{
+      if(!active)return;
+      const ok=await handlers.copy?.(active.dataset.messageActions);
+      feedback.textContent=ok?'已複製訊息文字。':'無法複製到剪貼簿，請手動選取。';
+      if(ok)closeTimer=setTimeout(()=>{if(dialog.open)dialog.close();},550);
+    };
+    if(goalBtn)goalBtn.onclick=()=>{
+      if(!active)return;
+      const ok=handlers.addGoal?.(active.dataset.messageActions);
+      if(ok){
+        goalBtn.disabled=true;
+        goalBtn.textContent='已加入練習目標';
+        feedback.textContent='已加入「練習計畫」目標。';
+      }else{
+        feedback.textContent='無法加入練習目標，請確認瀏覽器允許儲存。';
+      }
+    };
     confirm.onclick=async()=>{
       if(!active)return;
       confirm.disabled=true;
       const id=active.dataset.messageActions;
-      try{await recall(id);if(dialog.open)dialog.close();}
+      try{await handlers.recall(id);if(dialog.open)dialog.close();}
       catch(error){
         if(!dialog.open||active?.dataset.messageActions!==id)return;
         feedback.textContent=error.code==='permission-denied'
@@ -2691,12 +3001,23 @@ window.practiceBuddies = (() => {
         confirm.disabled=false;
       }
     };
-    return cancelPress;
+    return {openByTarget:open,cancel:()=>{cancelPress();clearTimeout(closeTimer);}};
   }
 
   const chatAttachmentPartSize=700*1024;
   const chatAttachmentMax=4*1024*1024;
-  const chatAttachmentMimes={photo:'image/jpeg',pdf:'application/pdf'};
+  const chatAttachmentMimes={photo:'image/jpeg',pdf:'application/pdf',audio:'audio/webm'};
+  function chatAudioMimeFromName(name=''){
+    const lower=String(name).toLowerCase();
+    if(lower.endsWith('.ogg'))return 'audio/ogg';
+    if(lower.endsWith('.mp4')||lower.endsWith('.m4a'))return 'audio/mp4';
+    return 'audio/webm';
+  }
+  function chatAudioNameFromMime(mime=''){
+    if(mime==='audio/ogg')return 'voice.ogg';
+    if(mime==='audio/mp4')return 'voice.m4a';
+    return 'voice.webm';
+  }
   const CHAT_ATTACHMENT_TTL_DAYS=15;
   const CHAT_ATTACHMENT_TTL_MS=CHAT_ATTACHMENT_TTL_DAYS*24*60*60*1000;
   const CHAT_MEDIA_DB='practice-studio-chat-media-cache';
@@ -2812,6 +3133,15 @@ window.practiceBuddies = (() => {
       await batch.commit();
     }catch{}
   }
+  async function cleanupExpiredInlineVoice(collectionRef,messageId){
+    const msgRef=api.doc(collectionRef,messageId);
+    const cacheKey=msgRef.path;
+    if(!cacheKey||expiryCleanupAttempted.has(cacheKey))return;
+    expiryCleanupAttempted.add(cacheKey);
+    try{
+      await api.updateDoc(msgRef,{audio:api.deleteField(),audioMime:api.deleteField(),attachmentClearedAt:api.serverTimestamp()});
+    }catch{}
+  }
   async function loadChatAttachmentBlob(message,file,sentMs=0){
     const key=message?.path||'';
     const expiresAtMs=sentMs?sentMs+CHAT_ATTACHMENT_TTL_MS:(Date.now()+CHAT_ATTACHMENT_TTL_MS);
@@ -2836,7 +3166,8 @@ window.practiceBuddies = (() => {
     const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
     const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
     if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
-    const blob=new Blob(bytes,{type:chatAttachmentMimes[file.kind]||'application/octet-stream'});
+    const mime=file.kind==='audio'?chatAudioMimeFromName(file.name):(chatAttachmentMimes[file.kind]||'application/octet-stream');
+    const blob=new Blob(bytes,{type:mime});
     if(key){
       putChatMediaMem(key,blob,file.bytes,expiresAtMs);
       void chatMediaCachePut({key,blob,bytes:file.bytes,kind:file.kind,expiresAtMs,lastAccessAt:Date.now()}).catch(()=>{});
@@ -3027,11 +3358,19 @@ window.practiceBuddies = (() => {
         const blob=await loadChatAttachmentBlob(message,file,meta.sentMs||0);
         if(!dialog.open)return;
         url=URL.createObjectURL(blob);
+        const bar=document.createElement('div');
+        bar.className='chat-photo-preview-bar';
+        const dl=document.createElement('a');
+        dl.className='chat-preview-download';
+        dl.href=url;
+        dl.download=file.name||'photo.jpg';
+        dl.innerHTML=chatIcons.download+'<span>下載照片</span>';
+        bar.append(dl);
         const photo=document.createElement('img');
         photo.className='chat-attachment-preview';
         photo.alt=file.name;
         photo.src=url;
-        preview.append(photo);
+        preview.append(bar,photo);
         status.textContent='';
       }catch(error){if(dialog.open)status.textContent=error?.messageZh||'無法載入附件。訊息可能已收回或已過期，或目前無法連線。';}
       return;
@@ -3054,13 +3393,16 @@ window.practiceBuddies = (() => {
         '</details></div>'+
       '</div></div>';
     const dialog=openChatDetails(ctx.title||'求助搭子 · PDF 樂譜',body);
+    let pdfDownloadUrl='';
+    dialog.addEventListener('close',()=>{if(pdfDownloadUrl)URL.revokeObjectURL(pdfDownloadUrl);},{once:true});
     bindScoreChatReplies(dialog,message,{...meta,ctx});
     const status=dialog.querySelector('[data-pdf-status]'), preview=dialog.querySelector('[data-file-preview]');
     try{
       const blob=await loadChatAttachmentBlob(message,file,meta.sentMs||0);
       if(!dialog.open)return;
+      pdfDownloadUrl=URL.createObjectURL(blob);
       const fileBytes=await blob.arrayBuffer();
-      if(dialog.open)await renderChatPdf(dialog,preview,status,fileBytes,ctx.page);
+      if(dialog.open)await renderChatPdf(dialog,preview,status,fileBytes,ctx.page,{downloadUrl:pdfDownloadUrl,downloadName:file.name});
     }catch(error){if(dialog.open)status.textContent=error?.messageZh||'無法載入附件。訊息可能已收回或已過期，或目前無法連線。';}
   }
 
@@ -3208,7 +3550,7 @@ window.practiceBuddies = (() => {
     };
   }
 
-  async function renderChatPdf(dialog,preview,status,bytes,initialPage=1){
+  async function renderChatPdf(dialog,preview,status,bytes,initialPage=1,opts={}){
     dialog.classList.add('chat-pdf-dialog');
     status.textContent='正在載入 PDF 預覽…';
     let task, rendering;
@@ -3231,13 +3573,16 @@ window.practiceBuddies = (() => {
       });
       const pdf=await task.promise;
       if(!dialog.open)return;
+      const downloadHtml=opts.downloadUrl
+        ?'<span class="chat-pdf-sep" aria-hidden="true"></span><a class="chat-pdf-icon-btn chat-pdf-download-link" href="'+safe(opts.downloadUrl)+'" download="'+safe(opts.downloadName||'score.pdf')+'" title="下載 PDF" aria-label="下載 PDF">'+chatIcons.download+'</a>'
+        :'';
       preview.innerHTML='<div class="chat-pdf-pages">'+
         '<div class="chat-pdf-page-ctrl" data-page-ctrl><button type="button" class="chat-pdf-icon-btn" data-prev aria-label="上一頁" title="上一頁">'+prevSvg+'</button>'+
         '<output aria-live="polite"></output><button type="button" class="chat-pdf-icon-btn" data-next aria-label="下一頁" title="下一頁">'+nextSvg+'</button></div>'+
         '<span class="chat-pdf-sep" data-page-sep aria-hidden="true"></span>'+
         '<div class="chat-pdf-zoom-ctrl" role="group" aria-label="縮放"><button type="button" class="chat-pdf-icon-btn" data-zoom-out aria-label="縮小" title="縮小">'+minusSvg+'</button>'+
         '<button type="button" class="chat-pdf-zoom-pill" data-zoom-reset title="重設為 100%">100%</button>'+
-        '<button type="button" class="chat-pdf-icon-btn" data-zoom-in aria-label="放大" title="放大">'+plusSvg+'</button></div></div>'+
+        '<button type="button" class="chat-pdf-icon-btn" data-zoom-in aria-label="放大" title="放大">'+plusSvg+'</button></div>'+downloadHtml+'</div>'+
         '<div class="chat-pdf-sheet"><canvas role="img" aria-label="PDF 樂譜"></canvas></div>';
       const canvas=preview.querySelector('canvas'), output=preview.querySelector('output');
       const sheetWrap=preview.querySelector('.chat-pdf-sheet');
@@ -3299,6 +3644,52 @@ window.practiceBuddies = (() => {
     }
   }
 
+  function linkifyChatText(raw){
+    const text=String(raw||'');
+    const urlRe=/https?:\/\/[^\s<>"'`]+/gi;
+    let out='', last=0, m;
+    while((m=urlRe.exec(text))!==null){
+      if(m.index>last)out+=safe(text.slice(last,m.index));
+      let url=m[0], trail='';
+      while(url.length>8&&/[.,!?;:)\]}）)」』】、。，！？]$/.test(url)){
+        trail=url.slice(-1)+trail;
+        url=url.slice(0,-1);
+      }
+      out+='<a class="chat-link" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(url)+'</a>'+safe(trail);
+      last=m.index+m[0].length;
+    }
+    if(last<text.length)out+=safe(text.slice(last));
+    return out;
+  }
+
+  function extractChatGoalMeta(text,threadTitle){
+    const raw=String(text||'').trim();
+    if(!raw)return null;
+    if(/^(?:求助搭子|小節求助)\s*·/.test(raw)){
+      const parsed=parseScoreHelpContext(raw,'');
+      const goalText=(parsed.question||raw).trim();
+      return {
+        goalName:(parsed.title||threadTitle||'練習筆記').slice(0,120),
+        goalBars:[parsed.page?'第 '+parsed.page+' 頁':'',parsed.measures||''].filter(Boolean).join(' · '),
+        goalText
+      };
+    }
+    const replyMatch=raw.match(/^💬\s*回覆樂譜求助（([^）]+)）：([\s\S]+)$/);
+    if(replyMatch){
+      const parts=replyMatch[1].split(/\s*·\s*/);
+      return {
+        goalName:(parts[0]||threadTitle||'練習目標').slice(0,120),
+        goalBars:parts.slice(1).join(' · '),
+        goalText:replyMatch[2].trim()
+      };
+    }
+    return {
+      goalName:(threadTitle||'聊天練琴建議').slice(0,120),
+      goalBars:'',
+      goalText:raw
+    };
+  }
+
   function syncChatHubThread(){
     if(!isChatHubMounted())return;
     const host=select('chat-hub-thread');
@@ -3328,23 +3719,40 @@ window.practiceBuddies = (() => {
       ?'<button type="button" id="chat-hub-group-options" aria-haspopup="dialog"><span id="chat-thread-title">'+safe(thread.title)+'</span><span aria-hidden="true">⌄</span></button>'
       :'<span id="chat-thread-title">'+safe(thread.title)+'</span>';
     host.innerHTML='<header class="chat-thread-header">'+
+      '<button type="button" id="chat-thread-back-btn" class="chat-back-btn chat-thread-back-btn" aria-label="返回對話列表" title="返回對話列表">←</button>'+
       '<div class="chat-thread-identity"><span id="chat-thread-avatar">'+avatar+'</span><div class="chat-thread-meta"><h2>'+title+'</h2><small id="chat-thread-sub">'+(thread.active?presenceHtml(thread.subtitle):safe(thread.subtitle))+'</small></div></div>'+
       (thread.type==='group'?'':'<div class="chat-thread-actions"><button type="button" id="chat-hub-profile">個人資料</button></div>')+'</header>'+
-      '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
+      '<div class="chat-messages-wrap"><div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
+      '<button type="button" id="chat-jump-bottom" class="chat-jump-bottom" hidden>'+chatIcons.down+'<span data-jump-label>回到最新</span></button></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="訊息…" aria-label="輸入訊息" required></textarea>'+
-        chatEmojiPicker()+chatVoiceControls()+'<button type="button" data-chat-photo aria-label="上傳照片">📷</button>'+
+        chatEmojiPicker()+chatVoiceControls()+'<button type="button" data-chat-photo aria-label="上傳照片" title="上傳照片">'+chatIcons.image+'</button>'+
         '<input type="file" data-chat-photo-file accept="image/*" hidden>'+
-        '<button class="primary" type="submit">送出</button></div>'+
+        '<button class="primary chat-send-btn" type="submit" aria-label="送出" title="送出">'+chatIcons.send+'</button></div>'+
+        '<small id="chat-char-count" class="chat-char-count" hidden></small>'+
         '<p class="chat-recording-clock" data-recording-clock hidden></p>'+
         '<div class="chat-voice-preview" data-voice-preview hidden>'+chatVoicePlayer('preview','錄音預覽')+
         '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
         '<p id="chat-hub-send-status" role="status"></p></form>'+
         '<dialog class="chat-message-actions" id="chat-message-actions" aria-labelledby="chat-message-actions-title">'+
         '<h3 id="chat-message-actions-title">訊息選項</h3><p role="status"></p><div class="buddy-buttons">'+
-        '<button type="button" data-dismiss-recall>取消</button><button type="button" data-confirm-recall>收回這則訊息</button></div></dialog>';
+        '<button type="button" data-copy-msg>複製文字</button>'+
+        '<button type="button" data-goal-msg>加入練習目標</button>'+
+        '<button type="button" data-confirm-recall>收回這則訊息</button>'+
+        '<button type="button" data-dismiss-recall>取消</button></div></dialog>';
+    const threadBackBtn=select('chat-thread-back-btn');
+    if(threadBackBtn)threadBackBtn.onclick=handleChatHubBack;
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
-    bindChatEmojiPicker(form,input,status);
+    const charCount=select('chat-char-count');
+    const syncCharCount=()=>{
+      if(!charCount)return;
+      const len=input.value.length;
+      if(len<420){charCount.hidden=true;charCount.textContent='';return;}
+      charCount.hidden=false;
+      charCount.classList.toggle('is-near-limit',len>=480);
+      charCount.textContent=len+' / '+input.maxLength;
+    };
+    const stopEmojiOutside=bindChatEmojiPicker(form,input,status);
     const sendMessage=fields=>{
       if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)throw Error('Conversation changed');
       const msg={from:uid,...fields,sentAt:api.serverTimestamp()};
@@ -3352,8 +3760,276 @@ window.practiceBuddies = (() => {
       return api.addDoc(thread.collection,msg);
     };
     const attachments=new Map();
+    const messageMetaMap=new Map();
     const messageBox=select('chat-hub-messages');
+    const jumpBtn=select('chat-jump-bottom'), jumpLabel=jumpBtn?.querySelector('[data-jump-label]');
+    const voicePlayer=bindChatVoicePlayer(host,status);
+    const stopVoice=bindChatVoice(form,status,sendMessage,voicePlayer,async recording=>{
+      try{
+        await sendChatAttachment(thread,'audio',recording,chatAudioNameFromMime(recording.type),'語音訊息',epoch);
+      }catch(error){
+        if(error?.code!=='permission-denied')throw error;
+        const data=await readChatAttachmentPart(recording);
+        if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
+        await sendMessage({text:'語音訊息',audio:data,audioMime:recording.type});
+      }
+    });
+    const actionsDialog=select('chat-message-actions');
+    const msgActions=bindChatMessageActions(
+      messageBox,
+      actionsDialog,
+      id=>{
+        const item=messageMetaMap.get(id);
+        if(!item)return null;
+        const chatGoalId='chat:'+thread.key+':'+id;
+        return {
+          copyText:item.copyText,
+          goalText:item.goal?.goalText||'',
+          goalAdopted:Boolean(item.goal?.goalText&&d.tasks.some(t=>t.chatGoalId===chatGoalId&&!t.deleted)),
+          canRecall:item.canRecall
+        };
+      },
+      {
+        async copy(id){
+          const text=messageMetaMap.get(id)?.copyText;
+          if(!text)return false;
+          try{await navigator.clipboard.writeText(text);return true;}
+          catch{
+            try{
+              const ta=document.createElement('textarea');
+              ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+              document.body.append(ta);ta.select();
+              const ok=document.execCommand('copy');
+              ta.remove();
+              return ok;
+            }catch{return false;}
+          }
+        },
+        addGoal(id){
+          const item=messageMetaMap.get(id);
+          if(!item?.goal?.goalText||typeof storePracticeChanges!=='function')return false;
+          const chatGoalId='chat:'+thread.key+':'+id;
+          if(d.tasks.some(t=>t.chatGoalId===chatGoalId&&!t.deleted))return true;
+          return storePracticeChanges({tasks:[...d.tasks,{
+            name:item.goal.goalName,
+            bars:item.goal.goalBars||'',
+            goal:item.goal.goalText.slice(0,240),
+            method:'',
+            bpm:60,
+            done:false,
+            chatGoalId
+          }]});
+        },
+        async recall(id){
+          if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
+          const message=api.doc(thread.collection,id);
+          const updates={text:'已收回訊息',recalledAt:api.serverTimestamp(),
+            audio:api.deleteField(),audioMime:api.deleteField(),attachment:api.deleteField()};
+          const attachmentInfo=attachments.get(id);
+          const attachment=attachmentInfo?.file;
+          void chatMediaCacheDelete(message.path);
+          if(!attachment||attachmentInfo.cleared){await api.updateDoc(message,updates);return;}
+          const batch=api.writeBatch(api.db);
+          batch.update(message,updates);
+          for(let i=0;i<attachment.count;i++)batch.delete(api.doc(message,'parts',String(i)));
+          await batch.commit();
+        }
+      }
+    );
+
+    let liveDocs=[], olderDocs=[], hasMoreOlder=false, loadingOlder=false, liveInitialized=false, lastLiveId='';
+    const mergeDescendingDocs=()=>{
+      const seen=new Set(), merged=[];
+      for(const doc of liveDocs){
+        if(!seen.has(doc.id)){seen.add(doc.id);merged.push(doc);}
+      }
+      for(const doc of olderDocs){
+        if(!seen.has(doc.id)){seen.add(doc.id);merged.push(doc);}
+      }
+      return merged;
+    };
+    const syncJumpPill=(forceVisible=false)=>{
+      if(!jumpBtn)return;
+      const dist=messageBox.scrollHeight-messageBox.scrollTop-messageBox.clientHeight;
+      if(dist<=60){
+        jumpBtn.hidden=true;
+        jumpBtn.classList.remove('has-new');
+        if(jumpLabel)jumpLabel.textContent='回到最新';
+      }else if(forceVisible||dist>180){
+        jumpBtn.hidden=false;
+      }
+    };
+    if(jumpBtn){
+      jumpBtn.onclick=()=>{
+        messageBox.scrollTo({top:messageBox.scrollHeight,behavior:'smooth'});
+        jumpBtn.hidden=true;
+        jumpBtn.classList.remove('has-new');
+        if(jumpLabel)jumpLabel.textContent='回到最新';
+      };
+    }
+    messageBox.onscroll=()=>syncJumpPill(false);
+
+    const renderMessages=(scrollMode='auto',newIncoming=false)=>{
+      const prevHeight=messageBox.scrollHeight;
+      const wasEmpty=messageBox.querySelector('.chat-loading')!==null;
+      const nearBottom=wasEmpty||messageBox.scrollHeight-messageBox.scrollTop-messageBox.clientHeight<60;
+      const desc=mergeDescendingDocs();
+      const docs=desc.slice().reverse();
+      const voiceMessages=new Map();
+      attachments.clear();
+      messageMetaMap.clear();
+      if(!docs.length){
+        voicePlayer.setMessages(voiceMessages);
+        messageBox.innerHTML='<div class="chat-hub-empty"><p>還沒有訊息，傳第一則訊息打聲招呼吧！</p></div>';
+        syncJumpPill(false);
+        return;
+      }
+      const olderBar=hasMoreOlder
+        ?'<div class="chat-load-older-wrap"><button type="button" class="chat-load-older-btn" data-load-older'+(loadingOlder?' disabled':'')+'>'+(loadingOlder?'正在載入…':'載入更早訊息')+'</button></div>'
+        :'';
+      let lastDay='';
+      const meta=docs.map(item=>{
+        const data=item.data();
+        const ms=data.sentAt?.toMillis?.()||0;
+        const dayLabel=ms?formatDayDivider(ms):'';
+        const isNotice=thread.type==='group'&&Boolean(data.joinedMember||data.removedMember);
+        const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+        return {item,data,ms,dayLabel,isNotice,time};
+      });
+      messageBox.innerHTML=olderBar+meta.map((cur,idx)=>{
+        const {item,data,ms,dayLabel,isNotice,time}=cur;
+        const divider=dayLabel&&dayLabel!==lastDay?(lastDay=dayLabel,'<div class="chat-day-divider"><span>'+safe(dayLabel)+'</span></div>'):'';
+        if(isNotice){
+          const member=data.joinedMember||data.removedMember;
+          const label=member===uid?'你':(friends.get(member)?.social?.name||friends.get(member)?.name||
+            (data.removedMember?'一位成員':'新成員'));
+          const action=data.removedMember?'已被移出群組':'已加入群組';
+          return divider+'<p class="chat-group-join-notice">'+safe(label+action)+'</p>';
+        }
+        const prev=idx>0?meta[idx-1]:null;
+        const next=idx<meta.length-1?meta[idx+1]:null;
+        const samePrev=Boolean(prev&&!prev.isNotice&&!divider&&prev.data.from===data.from&&(!ms||!prev.ms||Math.abs(ms-prev.ms)<=180000));
+        const sameNext=Boolean(next&&!next.isNotice&&(!next.dayLabel||next.dayLabel===dayLabel)&&next.data.from===data.from&&(!ms||!next.ms||Math.abs(next.ms-ms)<=180000));
+        const hideTime=sameNext&&Boolean(time&&next.time===time);
+        const mine=data.from===uid;
+        const senderName=thread.nameFor(data);
+        const sender=!mine&&!samePrev&&thread.type==='group'?'<small class="chat-bubble-sender">'+safe(senderName)+'</small>':'';
+        const groupAvatar=(!mine&&thread.type==='group')
+          ?('<span class="chat-msg-avatar">'+(samePrev?'':avatarHtml(friends.get(data.from)?.social?.avatar||'',senderName))+'</span>')
+          :'';
+        const rawAttachment=!data.recalledAt&&chatAttachmentValid(data.attachment)?data.attachment:null;
+        const audioAttachment=rawAttachment?.kind==='audio'?rawAttachment:null;
+        const attachment=rawAttachment&&rawAttachment.kind!=='audio'?rawAttachment:null;
+        const voice=chatVoiceSource(data);
+        const voiceExp=audioAttachment||voice?chatAttachmentExpiryInfo(data):null;
+        const clearedVoice=Boolean(!data.recalledAt&&data.attachmentClearedAt&&(audioAttachment||voice||data.text==='語音訊息'));
+        const voiceExpired=Boolean(voiceExp?.expired||clearedVoice);
+        if(audioAttachment){
+          const cleared=Boolean(data.attachmentClearedAt);
+          attachments.set(item.id,{file:audioAttachment,text:data.text||'',from:data.from||'',expired:voiceExp.expired,cleared,sentMs:ms});
+          if(voiceExp.expired){
+            if(!cleared)void cleanupExpiredChatAttachment(thread.collection,item.id,audioAttachment);
+          }else{
+            const msgRef=api.doc(thread.collection,item.id);
+            voiceMessages.set(item.id,{load:()=>loadChatAttachmentBlob(msgRef,audioAttachment,ms)});
+          }
+        }else if(voice){
+          if(voiceExp.expired){
+            void cleanupExpiredInlineVoice(thread.collection,item.id);
+          }else{
+            voiceMessages.set(item.id,voice);
+          }
+        }
+        const isVoiceMessage=Boolean(audioAttachment||voice||clearedVoice);
+        const rawCopyText=(!data.recalledAt&&!isVoiceMessage&&attachment?.kind!=='photo'&&typeof data.text==='string')?data.text.trim():'';
+        const goal=rawCopyText?extractChatGoalMeta(rawCopyText,thread.title):null;
+        const canRecall=mine&&!data.recalledAt;
+        if(rawCopyText||canRecall)messageMetaMap.set(item.id,{copyText:rawCopyText,goal,canRecall});
+        const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
+          isVoiceMessage?(voiceExpired?'<div class="chat-attachment-expired"><span>🎤 語音訊息已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span></div>':chatVoicePlayer(item.id)):
+          '<p>'+linkifyChatText(data.text)+'</p>';
+        let attachmentButton='';
+        let hidePhotoText=false;
+        if(attachment){
+          const exp=chatAttachmentExpiryInfo(data);
+          const cleared=Boolean(data.attachmentClearedAt);
+          attachments.set(item.id,{file:attachment,text:data.text||'',from:data.from||'',expired:exp.expired,cleared,sentMs:ms});
+          if(exp.expired){
+            if(!cleared)void cleanupExpiredChatAttachment(thread.collection,item.id,attachment);
+            if(attachment.kind==='photo'){
+              hidePhotoText=true;
+              attachmentButton='<div class="chat-attachment-expired"><span>🖼 照片已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span><small>'+safe(attachment.name)+'</small></div>';
+            }else{
+              attachmentButton='<div class="chat-attachment-expired"><span>📄 PDF 已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span><small>'+safe(attachment.name)+'</small><button type="button" class="chat-expired-replies-btn" data-chat-expired-replies="'+safe(item.id)+'">查看好友回覆</button></div>';
+            }
+          }else{
+            hidePhotoText=attachment.kind==='photo';
+            const ttlNote=exp.remainingDays<=1?'即將到期':'剩 '+exp.remainingDays+' 天';
+            attachmentButton='<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
+              (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF 與回覆')+'<small>'+safe(attachment.name)+' · '+ttlNote+'</small></button>';
+          }
+        }
+        const actionable=(rawCopyText||canRecall)?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
+        const moreBtn=(rawCopyText||canRecall)?'<button type="button" class="chat-msg-more-btn" data-msg-more="'+safe(item.id)+'" aria-label="訊息選項" title="訊息選項">'+chatIcons.more+'</button>':'';
+        const rowCls='chat-bubble-row'+(mine?' mine':'')+(samePrev?' is-cont':'')+(sameNext?' has-next':'');
+        return divider+'<article class="'+rowCls+'">'+groupAvatar+
+          (mine?moreBtn:'')+
+          '<div class="chat-bubble"'+actionable+'>'+sender+
+          (hidePhotoText?'':body)+attachmentButton+
+          (hideTime?'':'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div>')+
+          '</div>'+(!mine?moreBtn:'')+'</article>';
+      }).join('');
+      voicePlayer.setMessages(voiceMessages);
+      if(scrollMode==='preserve'){
+        messageBox.scrollTop+=messageBox.scrollHeight-prevHeight;
+        syncJumpPill(false);
+        return;
+      }
+      const latest=thread.type==='group'?liveDocs.find(doc=>!isGroupMemberNotice(doc)):liveDocs[0];
+      if(nearBottom||latest?.data().from===uid){
+        messageBox.scrollTop=messageBox.scrollHeight;
+        syncJumpPill(false);
+      }else if(newIncoming&&jumpBtn){
+        jumpBtn.classList.add('has-new');
+        if(jumpLabel)jumpLabel.textContent='有新訊息';
+        syncJumpPill(true);
+      }else{
+        syncJumpPill(false);
+      }
+    };
+
+    const loadOlderMessages=async()=>{
+      if(loadingOlder||!hasMoreOlder||epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
+      const desc=mergeDescendingDocs();
+      const oldest=desc[desc.length-1];
+      if(!oldest){hasMoreOlder=false;return;}
+      loadingOlder=true;
+      const btn=messageBox.querySelector('[data-load-older]');
+      if(btn){btn.disabled=true;btn.textContent='正在載入…';}
+      try{
+        const snap=await api.getDocs(api.query(thread.collection,api.orderBy('sentAt','desc'),api.startAfter(oldest),api.limit(60)));
+        if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
+        olderDocs=olderDocs.concat(snap.docs);
+        hasMoreOlder=snap.docs.length>=60;
+        loadingOlder=false;
+        renderMessages('preserve');
+      }catch{
+        loadingOlder=false;
+        if(btn){btn.disabled=false;btn.textContent='載入更早訊息';}
+      }
+    };
+
     messageBox.addEventListener('click',event=>{
+      if(event.target.closest('[data-load-older]')){
+        void loadOlderMessages();
+        return;
+      }
+      const moreBtn=event.target.closest('[data-msg-more]');
+      if(moreBtn){
+        const bubble=moreBtn.closest('.chat-bubble-row')?.querySelector('[data-message-actions]');
+        if(bubble)msgActions.openByTarget(bubble);
+        return;
+      }
       const replyId=event.target.closest('[data-chat-expired-replies]')?.dataset.chatExpiredReplies;
       if(replyId){
         const item=attachments.get(replyId);
@@ -3386,24 +4062,7 @@ window.practiceBuddies = (() => {
       }catch(error){status.textContent=error.messageZh||'無法傳送照片，請換一張或稍後再試。';}
       finally{photoButton.disabled=false;}
     };
-    const voicePlayer=bindChatVoicePlayer(host,status);
-    const stopVoice=bindChatVoice(form,status,sendMessage,voicePlayer);
-    const actionsDialog=select('chat-message-actions');
-    const stopMessageActions=bindChatMessageActions(select('chat-hub-messages'),actionsDialog,async id=>{
-      if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
-      const message=api.doc(thread.collection,id);
-      const updates={text:'已收回訊息',recalledAt:api.serverTimestamp(),
-        audio:api.deleteField(),audioMime:api.deleteField(),attachment:api.deleteField()};
-      const attachmentInfo=attachments.get(id);
-      const attachment=attachmentInfo?.file;
-      void chatMediaCacheDelete(message.path);
-      if(!attachment||attachmentInfo.cleared){await api.updateDoc(message,updates);return;}
-      const batch=api.writeBatch(api.db);
-      batch.update(message,updates);
-      for(let i=0;i<attachment.count;i++)batch.delete(api.doc(message,'parts',String(i)));
-      await batch.commit();
-    });
-    cleanupChatThreadControls=()=>{voicePlayer.cleanup();stopVoice();stopMessageActions();if(actionsDialog.open)actionsDialog.close();};
+    cleanupChatThreadControls=()=>{voicePlayer.cleanup();stopVoice();stopEmojiOutside();msgActions.cancel();if(actionsDialog.open)actionsDialog.close();};
     const resizeInput=()=>{
       if(!input.value){input.style.height='';input.style.overflowY='hidden';return;}
       const minH=parseFloat(getComputedStyle(input).minHeight)||42;
@@ -3415,11 +4074,13 @@ window.practiceBuddies = (() => {
     };
     input.value=chatDrafts.get(thread.key)||'';
     resizeInput();
+    syncCharCount();
     input.oninput=()=>{
       if(input.value)chatDrafts.set(thread.key,input.value);
       else chatDrafts.delete(thread.key);
       saveChatDrafts();
       resizeInput();
+      syncCharCount();
     };
     const profileButton=select('chat-hub-profile');
     if(profileButton)profileButton.onclick=()=>openFriendProfile(invites.get(thread.key));
@@ -3455,66 +4116,15 @@ window.practiceBuddies = (() => {
         if(thread.entry)thread.entry.unread=false;
         drawFriends();drawGroups();drawChatHubList();updateMessageBadge();
       }
-      const box=select('chat-hub-messages');
-      if(!box)return;
-      const wasEmpty=box.querySelector('.chat-loading')!==null;
-      const nearBottom=wasEmpty||box.scrollHeight-box.scrollTop-box.clientHeight<60;
-      const docs=snapshot.docs.slice().reverse();
-      const voiceMessages=new Map();
-      attachments.clear();
-      if(!docs.length){
-        voicePlayer.setMessages(voiceMessages);
-        box.innerHTML='<div class="chat-hub-empty"><p>還沒有訊息，傳第一則訊息打聲招呼吧！</p></div>';
-        return;
+      const latestId=latest?.id||'';
+      const newIncoming=Boolean(liveInitialized&&latestId&&latestId!==lastLiveId&&latest?.data().from!==uid);
+      if(!liveInitialized){
+        liveInitialized=true;
+        hasMoreOlder=snapshot.docs.length>=60;
       }
-      let lastDay='';
-      box.innerHTML=docs.map(item=>{
-        const data=item.data();
-        const ms=data.sentAt?.toMillis?.()||0;
-        const dayLabel=ms?formatDayDivider(ms):'';
-        const divider=dayLabel&&dayLabel!==lastDay?(lastDay=dayLabel,'<div class="chat-day-divider"><span>'+safe(dayLabel)+'</span></div>'):'';
-        if(thread.type==='group'&&(data.joinedMember||data.removedMember)){
-          const member=data.joinedMember||data.removedMember;
-          const label=member===uid?'你':(friends.get(member)?.social?.name||friends.get(member)?.name||
-            (data.removedMember?'一位成員':'新成員'));
-          const action=data.removedMember?'已被移出群組':'已加入群組';
-          return divider+'<p class="chat-group-join-notice">'+safe(label+action)+'</p>';
-        }
-        const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
-        const mine=data.from===uid;
-        const sender=!mine&&thread.type==='group'?'<small class="chat-bubble-sender">'+safe(thread.nameFor(data))+'</small>':'';
-        const voice=chatVoiceSource(data);
-        if(voice)voiceMessages.set(item.id,voice);
-        const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
-          voice?chatVoicePlayer(item.id):'<p>'+safe(data.text)+'</p>';
-        const attachment=!data.recalledAt&&chatAttachmentValid(data.attachment)?data.attachment:null;
-        let attachmentButton='';
-        let hidePhotoText=false;
-        if(attachment){
-          const exp=chatAttachmentExpiryInfo(data);
-          const cleared=Boolean(data.attachmentClearedAt);
-          attachments.set(item.id,{file:attachment,text:data.text||'',from:data.from||'',expired:exp.expired,cleared,sentMs:ms});
-          if(exp.expired){
-            if(!cleared)void cleanupExpiredChatAttachment(thread.collection,item.id,attachment);
-            if(attachment.kind==='photo'){
-              hidePhotoText=true;
-              attachmentButton='<div class="chat-attachment-expired"><span>🖼 照片已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span><small>'+safe(attachment.name)+'</small></div>';
-            }else{
-              attachmentButton='<div class="chat-attachment-expired"><span>📄 PDF 已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span><small>'+safe(attachment.name)+'</small><button type="button" class="chat-expired-replies-btn" data-chat-expired-replies="'+safe(item.id)+'">查看好友回覆</button></div>';
-            }
-          }else{
-            hidePhotoText=attachment.kind==='photo';
-            const ttlNote=exp.remainingDays<=1?'即將到期':'剩 '+exp.remainingDays+' 天';
-            attachmentButton='<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
-              (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF 與回覆')+'<small>'+safe(attachment.name)+' · '+ttlNote+'</small></button>';
-          }
-        }
-        const actionable=mine&&!data.recalledAt?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
-        return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble"'+actionable+'>'+sender+
-          (hidePhotoText?'':body)+attachmentButton+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';
-      }).join('');
-      voicePlayer.setMessages(voiceMessages);
-      if(nearBottom||latest?.data().from===uid)box.scrollTop=box.scrollHeight;
+      lastLiveId=latestId;
+      liveDocs=snapshot.docs.slice();
+      renderMessages('auto',newIncoming);
     },()=>{if(status)status.textContent='目前無法載入訊息。';});
     form.onsubmit=async event=>{
       event.preventDefault();
@@ -3524,12 +4134,13 @@ window.practiceBuddies = (() => {
       status.textContent='';submitBtn.disabled=true;input.readOnly=true;
       try{
         await sendMessage({text});
-        input.value='';chatDrafts.delete(thread.key);saveChatDrafts();resizeInput();input.focus();
+        input.value='';chatDrafts.delete(thread.key);saveChatDrafts();resizeInput();syncCharCount();input.focus();
       }catch{status.textContent='訊息未送出，請確認你仍有這個聊天室的使用權限。';}
       finally{submitBtn.disabled=false;input.readOnly=false;}
     };
     input.onkeydown=event=>{
-      if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!form.querySelector('[type=submit]').disabled){
+      const isCoarse=Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+      if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!isCoarse&&!form.querySelector('[type=submit]').disabled){
         event.preventDefault();
         form.requestSubmit();
       }
@@ -3834,6 +4445,10 @@ window.practiceBuddies = (() => {
       if(!host?.hasAttribute('data-chat-hub')){stopChatHubThread();chatMobileThread=false;}
       if(host){host.append(root);draw();}
       window.practiceClassroom?.mount(document.querySelector('#classroom'));
+      syncActiveViewSubscriptions();
+      if(friendUpdatesActive)refreshFriendUpdates(authEpoch);
+      if(weeklySelfActive||weeklyFriendsActive)refreshWeekly();
+      if(page===6&&user?.emailVerified&&api)void ensureFullHistory(user.uid,authEpoch,false);
       updateAccountButton();
       updateWeeklyOptIn();
       updateMessageBadge();
@@ -3871,7 +4486,7 @@ window.practiceClassroom = (() => {
   const readSession=(key,fallback)=>{try{return sessionStorage.getItem(key)??fallback;}catch{return fallback;}};
   const writeSession=(key,value)=>{try{sessionStorage.setItem(key,value);}catch{}};
   let host, api, user, profile, displayName='', listeners=[], selected='', mode=readSession('classroom-mode','teacher')==='student'?'student':'teacher', opened=readSession('classroom-open','0')==='1', message='';
-  let outgoing=[], incoming=[], sent=[], received=[], draft={}, sending=false, accountVersion=0;
+  let outgoing=[], incoming=[], sent=[], received=[], draft={}, sending=false, accountVersion=0, subscribed=false;
   let localAliases={}, aliasEditor;
   const safe=value=>esc(value??'');
   const doc=(collection,id)=>api.doc(api.db,collection,id);
@@ -3961,19 +4576,9 @@ window.practiceClassroom = (() => {
     },()=>{if(version===accountVersion)notice('目前無法載入師生資料，請稍後重新整理。');}));
   }
 
-  function accountChanged(service,account){
-    accountVersion++;
-    aliasEditor?.close();
-    listeners.forEach(stop=>stop());
-    listeners=[];
-    outgoing=[];incoming=[];sent=[];received=[];
-    localAliases={};
-    selected='';draft={};sending=false;message='';
-    api=service;user=account;profile=null;displayName='';
-    draw();
-    refreshForms();
-    if(!user?.emailVerified)return;
-    loadLocalAliases();
+  function ensureSubscribed(){
+    if(subscribed||!user?.emailVerified||!api)return;
+    subscribed=true;
     listen('lessonConnections','teacherUid',items=>{
       outgoing=items;
       let cleaned=false;
@@ -3988,6 +4593,23 @@ window.practiceClassroom = (() => {
     listen('lessonConnections','studentUid',items=>{incoming=items;});
     listen('classroomNotes','teacherUid',items=>{sent=items;});
     listen('classroomNotes','studentUid',items=>{received=items;});
+  }
+
+  function accountChanged(service,account){
+    accountVersion++;
+    subscribed=false;
+    aliasEditor?.close();
+    listeners.forEach(stop=>stop());
+    listeners=[];
+    outgoing=[];incoming=[];sent=[];received=[];
+    localAliases={};
+    selected='';draft={};sending=false;message='';
+    api=service;user=account;profile=null;displayName='';
+    draw();
+    refreshForms();
+    if(!user?.emailVerified)return;
+    loadLocalAliases();
+    if(host&&host.isConnected)ensureSubscribed();
   }
 
   function card(item,showTeacher){
@@ -4234,7 +4856,7 @@ window.practiceClassroom = (() => {
   }
 
   return {
-    mount(element){host=element;draw();},
+    mount(element){host=element;if(element)ensureSubscribed();draw();},
     accountChanged,
     setProfile(value){profile=value;draw();refreshForms();},
     setDisplayName(value){displayName=value||'';refreshForms();},
