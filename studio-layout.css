@@ -688,7 +688,7 @@ body.has-floating-timer footer{padding-bottom:88px}
 .chat-emoji{position:relative;flex:none}
 .chat-emoji summary{cursor:pointer;list-style:none;display:grid;place-items:center;width:42px;min-height:42px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:1.35rem}
 .chat-emoji summary::-webkit-details-marker{display:none}
-.chat-emoji-panel{position:absolute;z-index:5;right:0;bottom:calc(100% + 8px);display:grid;gap:.5rem;width:min(260px,70vw);max-height:min(52dvh,340px);overflow:auto;padding:.65rem;border:1px solid var(--soft);border-radius:12px;background:var(--paper);box-shadow:0 4px 16px #0002}
+.chat-emoji-panel{position:absolute;z-index:5;right:0;bottom:calc(100% + 8px);display:grid;gap:.5rem;box-sizing:border-box;width:min(280px,78vw);max-height:min(52dvh,340px);overflow:auto;padding:.65rem;border:1px solid var(--soft);border-radius:12px;background:var(--paper);box-shadow:0 4px 16px #0002}
 .chat-emoji-panel button{min-width:0;min-height:34px;padding:2px;font-size:1.15rem;background:transparent}
 .chat-emoji-panel button:hover,.chat-emoji-panel button:focus-visible{background:var(--soft)}
 
@@ -700,8 +700,10 @@ body.has-floating-timer footer{padding-bottom:88px}
 .chat-bubble-footer{display:flex;align-items:center;justify-content:flex-end;gap:.45rem}
 .chat-emoji-group{margin:0;padding:0;border:0;background:none;box-shadow:none}
 .chat-emoji-group h3{margin:0 0 .2rem;font-size:.78rem;font-weight:600}
-.chat-emoji-group>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
-.chat-emoji-group button{white-space:nowrap}
+.chat-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:4px}
+.chat-emoji-group.is-paired .chat-emoji-grid{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+.chat-emoji-group button{width:100%;white-space:nowrap}
+.chat-message-actions [role=status]:empty{display:none}
 .chat-bubble[data-message-actions]{-webkit-touch-callout:none}
 .chat-message-actions{padding:1rem;border:1px solid var(--soft);border-radius:14px;background:var(--paper);color:var(--ink);max-width:calc(100% - 2rem)}
 .chat-message-actions h3{margin:0 0 .65rem}

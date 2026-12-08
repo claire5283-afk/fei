@@ -1941,17 +1941,18 @@ window.practiceBuddies = (() => {
   }
 
   const chatEmojiGroups=[
-    ['音符',['🎵','🎶','🎼','✨','🎀🎶','🫶🎵']],
-    ['樂器',['🎹','🎻','🪉','🎸','🎷','🎺','🪈','🥁','🎤','🎧','💿']],
-    ['動物演奏',['🐱🎹','🐻🥁','🐰🎻','🐥🎵']],
-    ['心情',['😊','👏','🩷']]
+    ['音符',['🎵','🎶']],
+    ['樂器',['🎹','🎻','🪉','🎸','🎷','🎺','🪈','🥁']],
+    ['音樂用品',['🎼','🎤','🎧','💿']],
+    ['可愛組合',['🐱🎹','🐻🥁','🐰🎻','🐥🎵','🎀🎶','🫶🎵']],
+    ['心情',['😊','👏','🩷','✨']]
   ];
 
   function chatEmojiPicker(){
     return '<details class="chat-emoji"><summary aria-label="表情符號">☺</summary>'+
       '<div class="chat-emoji-panel" aria-label="選擇表情符號">'+chatEmojiGroups.map(([label,emojis])=>
-        '<section class="chat-emoji-group" role="group" aria-label="'+label+'"><h3>'+label+'</h3>'+
-        '<div>'+emojis.map(emoji=>'<button type="button" data-emoji="'+emoji+'">'+emoji+'</button>').join('')+'</div></section>'
+        '<div class="chat-emoji-group'+(label==='可愛組合'?' is-paired':'')+'" role="group" aria-label="'+label+'"><h3>'+label+'</h3>'+
+        '<div class="chat-emoji-grid">'+emojis.map(emoji=>'<button type="button" data-emoji="'+emoji+'">'+emoji+'</button>').join('')+'</div></div>'
       ).join('')+'</div></details>';
   }
 
@@ -2106,6 +2107,7 @@ window.practiceBuddies = (() => {
 
   function bindChatMessageActions(box,dialog,recall){
     const confirm=dialog.querySelector('[data-confirm-recall]');
+    const feedback=dialog.querySelector('[role=status]');
     let press, active;
     const findMessage=event=>{
       if(event.target.closest('audio,button,a'))return null;
@@ -2117,6 +2119,7 @@ window.practiceBuddies = (() => {
       if(dialog.open||!target?.isConnected)return;
       active=target;
       confirm.disabled=false;
+      feedback.textContent='';
       dialog.showModal();
     };
     box.onpointerdown=event=>{
@@ -2149,8 +2152,14 @@ window.practiceBuddies = (() => {
       if(!active)return;
       confirm.disabled=true;
       const id=active.dataset.messageActions;
-      try{await recall(id);dialog.close();}
-      catch{if(dialog.open)dialog.close();}
+      try{await recall(id);if(dialog.open)dialog.close();}
+      catch(error){
+        if(!dialog.open||active?.dataset.messageActions!==id)return;
+        feedback.textContent=error.code==='permission-denied'
+          ?'目前無法收回。請確認你仍在聊天室，且 Firebase 已發布新版規則。'
+          :'無法收回訊息，請稍後再試。';
+        confirm.disabled=false;
+      }
     };
     return cancelPress;
   }
@@ -2195,7 +2204,7 @@ window.practiceBuddies = (() => {
         '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
         '<p id="chat-hub-send-status" role="status"></p></form>'+
         '<dialog class="chat-message-actions" id="chat-message-actions" aria-labelledby="chat-message-actions-title">'+
-        '<h3 id="chat-message-actions-title">訊息選項</h3><div class="buddy-buttons">'+
+        '<h3 id="chat-message-actions-title">訊息選項</h3><p role="status"></p><div class="buddy-buttons">'+
         '<button type="button" data-dismiss-recall>取消</button><button type="button" data-confirm-recall>收回這則訊息</button></div></dialog>';
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
     bindChatEmojiPicker(form,input,status);
@@ -2209,12 +2218,10 @@ window.practiceBuddies = (() => {
     const actionsDialog=select('chat-message-actions');
     const stopMessageActions=bindChatMessageActions(select('chat-hub-messages'),actionsDialog,async id=>{
       if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
-      try{
-        await api.updateDoc(api.doc(thread.collection,id),{
-          text:'已收回訊息',recalledAt:api.serverTimestamp(),
-          audio:api.deleteField(),audioMime:api.deleteField()
-        });
-      }catch(error){status.textContent='無法收回訊息，請稍後再試。';throw error;}
+      await api.updateDoc(api.doc(thread.collection,id),{
+        text:'已收回訊息',recalledAt:api.serverTimestamp(),
+        audio:api.deleteField(),audioMime:api.deleteField()
+      });
     });
     cleanupChatThreadControls=()=>{stopVoice();stopMessageActions();if(actionsDialog.open)actionsDialog.close();};
     const resizeInput=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';};
