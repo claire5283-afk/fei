@@ -1351,6 +1351,11 @@ window.practiceBuddies = (() => {
     return isChatHubMounted()&&chatThreadKey===key&&(!isMobileChat()||chatMobileThread);
   }
 
+  function isGroupMemberNotice(message){
+    const data=message.data();
+    return Boolean(data.joinedMember||data.removedMember);
+  }
+
   function trackChatMessage(entry,key,message,title,open){
     const data=message?.data?.();
     const incoming=Boolean(message&&data?.from!==user.uid);
@@ -1413,10 +1418,23 @@ window.practiceBuddies = (() => {
         groups.set(id,group);
         if(activeThread?.dataset.edge==='group:'+id)activeThread.querySelector('#friend-thread-title').textContent=group.name;
         if(groupStops.has(id))continue;
-        const latest=api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.limit(1));
-        groupStops.set(id,api.onSnapshot(latest,snapshot=>{
-          if(epoch!==authEpoch||groups.get(id)!==group)return;
-          trackChatMessage(group,'group:'+id,snapshot.docs[0],group.name,()=>openGroup(group));
+        const recent=api.query(groupMessages(id),api.orderBy('sentAt','desc'),api.limit(20));
+        let previewRevision=0;
+        groupStops.set(id,api.onSnapshot(recent,async snapshot=>{
+          const revision=++previewRevision;
+          const current=()=>revision===previewRevision&&epoch===authEpoch&&groups.get(id)===group;
+          if(!current())return;
+          let page=snapshot;
+          let message=page.docs.find(doc=>!isGroupMemberNotice(doc));
+          try{
+            while(!message&&page.size===20){
+              page=await api.getDocs(api.query(recent,api.startAfter(page.docs.at(-1))));
+              if(!current())return;
+              message=page.docs.find(doc=>!isGroupMemberNotice(doc));
+            }
+          }catch{return;}
+          if(!current())return;
+          trackChatMessage(group,'group:'+id,message,group.name,()=>openGroup(group));
           drawGroups();updateMessageBadge();
         },()=>{}));
       }
@@ -1725,7 +1743,17 @@ window.practiceBuddies = (() => {
       remove.disabled=true;
       status.textContent='正在移除…';
       try{
-        await api.updateDoc(ref('buddyGroups',groupId),{members:api.arrayRemove(uid)});
+        const groupRef=ref('buddyGroups',groupId), changes={members:api.arrayRemove(uid)};
+        const batch=api.writeBatch(api.db);
+        batch.update(groupRef,changes);
+        batch.set(api.doc(groupMessages(groupId)),{
+          from:actor,removedMember:uid,sentAt:api.serverTimestamp()
+        });
+        try{await batch.commit();}
+        catch(error){
+          if(error.code!=='permission-denied')throw error;
+          await api.updateDoc(groupRef,changes);
+        }
         if(epoch===authEpoch&&(!chatDetails||chatDetails===dialog)){dialog.close();back?.();}
       }catch{
         status.textContent='無法移除成員。請確認你仍是群主，且 Firebase 已發布新版群組權限。';
@@ -1762,7 +1790,7 @@ window.practiceBuddies = (() => {
     if(!group?.members.includes(uid))return;
     const epoch=authEpoch;
     const dialog=openChatDetails(group.name+' · 群組成員','<ul class="chat-member-list"></ul>'+
-      '<details><summary>＋ 新增成員</summary><form data-group-add-member>'+
+      '<details><summary>新增成員</summary><form data-group-add-member>'+
       '<label>選擇好友<select name="member" required></select></label>'+
       '<p><small>新成員可以看到群組內原有的訊息和附件。</small></p>'+
       '<p role="status"></p><button type="submit" class="primary">加入群組</button></form></details>',back);
@@ -3105,7 +3133,7 @@ window.practiceBuddies = (() => {
     const query=api.query(thread.collection,api.orderBy('sentAt','desc'),api.limit(60));
     chatThreadStop=api.onSnapshot(query,snapshot=>{
       if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
-      const latest=snapshot.docs[0];
+      const latest=thread.type==='group'?snapshot.docs.find(doc=>!isGroupMemberNotice(doc)):snapshot.docs[0];
       if(latest&&latest.data().from!==uid&&isViewingThread(thread.key)){
         markThreadRead(thread.key,latest.id);
         if(thread.entry)thread.entry.unread=false;
@@ -3129,10 +3157,12 @@ window.practiceBuddies = (() => {
         const ms=data.sentAt?.toMillis?.()||0;
         const dayLabel=ms?formatDayDivider(ms):'';
         const divider=dayLabel&&dayLabel!==lastDay?(lastDay=dayLabel,'<div class="chat-day-divider"><span>'+safe(dayLabel)+'</span></div>'):'';
-        if(thread.type==='group'&&data.joinedMember){
-          const member=data.joinedMember;
-          const label=member===uid?'你':(friends.get(member)?.social?.name||friends.get(member)?.name||'新成員');
-          return divider+'<p class="chat-group-join-notice">'+safe(label)+'已加入群組</p>';
+        if(thread.type==='group'&&(data.joinedMember||data.removedMember)){
+          const member=data.joinedMember||data.removedMember;
+          const label=member===uid?'你':(friends.get(member)?.social?.name||friends.get(member)?.name||
+            (data.removedMember?'一位成員':'新成員'));
+          const action=data.removedMember?'已被移出群組':'已加入群組';
+          return divider+'<p class="chat-group-join-notice">'+safe(label+action)+'</p>';
         }
         const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
         const mine=data.from===uid;

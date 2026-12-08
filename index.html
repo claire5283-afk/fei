@@ -9,7 +9,7 @@
 .cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><link rel="stylesheet" href="practice-audio.css?v=audio-size-v4"><link rel="stylesheet" href="studio-layout.css?v=chat-group-profile-v3"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
+</style><link rel="stylesheet" href="practice-audio.css?v=audio-size-v4"><link rel="stylesheet" href="studio-layout.css?v=measure-notes-v1"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;const TOOLS_TAB_KEY='practice-studio-tools-tab';function readInitialToolsTab(){try{const saved=sessionStorage.getItem(TOOLS_TAB_KEY);if(saved==='audio'||saved==='session')return saved;}catch{}return 'session';}function saveToolsTab(){try{sessionStorage.setItem(TOOLS_TAB_KEY,toolsTab);}catch{}}let homeInstrument=null, toolsTab=readInitialToolsTab();
 const NAV_HISTORY_KEY='practice-studio-nav-history';
 function readPageHistory(initialPage){try{const arr=JSON.parse(sessionStorage.getItem(NAV_HISTORY_KEY)||'[]');if(!Array.isArray(arr))return [];const valid=arr.filter(n=>Number.isInteger(n)&&n>=0&&n<names.length);while(valid.length&&valid[valid.length-1]===initialPage)valid.pop();return valid.slice(-25);}catch{return [];}}
@@ -565,8 +565,67 @@ const lapNextNotes=[['nextNote','下次練習重點']];
 const lapDifficultyFields=[...lapDifficultyLocationFields,...lapDifficultyNotes];
 const lapFields=[...lapLocationFields,...lapMethodFields,...lapDifficultyFields,...lapNextLocationFields,...lapNextNotes];
 
+function lapMeasureNotes(lap){
+  if(Array.isArray(lap.measureNotes))return lap.measureNotes;
+  return lap.measures||lap.segmentNote?[{measures:lap.measures||'',note:lap.segmentNote||''}]:[];
+}
+
+function measureNoteRow({measures='',note=''}={}){
+  return `<div class="journal-measure-note-row" data-measure-note-row>
+    <div class="journal-measure-note-heading">
+      <label>小節<input data-measure-range maxlength="80" placeholder="如 24–32" value="${esc(measures)}"></label>
+      <button type="button" data-measure-remove aria-label="移除這筆小節筆記">移除</button>
+    </div>
+    <label>筆記<textarea data-measure-note rows="2" maxlength="600" placeholder="記下這幾小節的練習重點…">${esc(note)}</textarea></label>
+  </div>`;
+}
+
+function measureNoteEditor(lap){
+  const rows=lapMeasureNotes(lap);
+  return `<div class="journal-measure-notes" data-measure-editor>
+    <div data-measure-rows>${rows.length?rows.map(measureNoteRow).join(''):measureNoteRow()}</div>
+    <button type="button" data-measure-add>＋ 新增小節</button>
+  </div>`;
+}
+
+function readMeasureNotes(editor){
+  return [...editor.querySelectorAll('[data-measure-note-row]')].map(row=>({
+    measures:row.querySelector('[data-measure-range]').value.trim(),
+    note:row.querySelector('[data-measure-note]').value.trim()
+  })).filter(row=>row.measures||row.note);
+}
+
+function syncDraftMeasureNotes(editor){
+  if(!editor?.closest('#practice-journal-section'))return;
+  lapDraft={...lapDraft,measures:'',segmentNote:'',measureNotes:readMeasureNotes(editor)};
+  scheduleLiveSessionSave();
+  syncDiscardDraftButton();
+  if(timedPractice)syncPracticeSaveButtons();
+}
+
+function refreshDraftMeasureNotes(){
+  const editor=$('#journal-pos-details [data-measure-editor]');
+  if(editor)editor.outerHTML=measureNoteEditor(lapDraft);
+}
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-measure-add],[data-measure-remove]');
+  if(!button)return;
+  const editor=button.closest('[data-measure-editor]');
+  const rows=editor.querySelector('[data-measure-rows]');
+  if(button.hasAttribute('data-measure-add')){
+    rows.insertAdjacentHTML('beforeend',measureNoteRow());
+    rows.lastElementChild.querySelector('input').focus();
+  }else{
+    button.closest('[data-measure-note-row]').remove();
+    if(!rows.children.length)rows.innerHTML=measureNoteRow();
+    rows.querySelector('input').focus();
+  }
+  syncDraftMeasureNotes(editor);
+});
+
 function hasLapFields(lap,fields){
-  return fields.some(([key])=>lap[key]?.trim());
+  return fields.some(([key])=>lap[key]?.trim())||(fields===lapFields&&lapMeasureNotes(lap).some(row=>row.measures||row.note));
 }
 
 function loggedPracticeSeconds(log){
@@ -641,10 +700,11 @@ function recordedLapsHtml(){
   if(!practiceLaps.length)return '';
   const pi=planIcons();
   return '<ul class="recorded-laps-list" aria-label="已記錄的樂章分段">'+practiceLaps.map((lap,idx)=>{
-    const loc=[lap.page&&'第 '+lap.page+' 頁',lap.measures&&'mm. '+lap.measures].filter(Boolean).join(' · ');
+    const loc=[lap.page&&'第 '+lap.page+' 頁'].filter(Boolean).join(' · ');
     const methods=[lap.left&&'左：'+lap.left,lap.right&&'右：'+lap.right,lap.together&&'雙手：'+lap.together].filter(Boolean).join(' / ');
     const nextTxt=nextLapGoal(lap);
     const notes=[
+      ...lapMeasureNotes(lap).map(row=>[row.measures&&'小節 '+row.measures,row.note].filter(Boolean).join('：')),
       lap.improve&&'進步：'+lap.improve,
       lap.reflection&&'心得：'+lap.reflection,
       methods&&'練法：'+methods,
@@ -674,6 +734,7 @@ function syncRecordedLapsUI(){
 }
 
 function clearSegmentEditorInputs(){
+  refreshDraftMeasureNotes();
   document.querySelectorAll('#practice-journal-section [data-lap-field]').forEach(el=>{el.value='';});
   ['reflection','resume-page','resume-measure','resume-end','resume-note'].forEach(id=>{
     const el=$('#'+id);if(el){el.value='';el.setCustomValidity?.('');}
@@ -702,7 +763,7 @@ function hasJournalFormContent(){
   if(practiceLaps.length>0||hasLapFields(lapDraft,lapFields)||Boolean(lapDraft.addGoal))return true;
   if($('#reflection')){
     return Boolean(
-      ['reflection','lap-movement','lap-page','lap-measures','lap-left','lap-right','lap-together',
+      ['reflection','lap-movement','lap-page','lap-left','lap-right','lap-together',
        'resume-page','resume-measure','resume-end','resume-note','body-note','body-part-other','body-feeling-other'].some(id=>V(id).trim())||
       $('#lap-add-goal')?.checked||
       document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked')
@@ -717,7 +778,7 @@ function syncJournalUI(){
   if(!root)return;
   const hasAny=ids=>ids.some(id=>Boolean($('#'+id)?.value.trim()));
   const has={
-    pos:hasAny(['lap-movement','lap-page','lap-measures'])||hasLapFields(lapDraft,lapLocationFields),
+    pos:hasAny(['lap-movement','lap-page'])||hasLapFields(lapDraft,lapLocationFields)||lapMeasureNotes(lapDraft).length>0,
     methods:hasAny(['lap-left','lap-right','lap-together'])||hasLapFields(lapDraft,lapMethodFields),
     next:hasAny(['resume-page','resume-measure','resume-end','resume-note'])||Boolean($('#lap-add-goal')?.checked||lapDraft.addGoal),
     body:Boolean(
@@ -754,7 +815,8 @@ function resetPracticeJournal(){
   practiceLaps=[];
   lapStartedAt=0;
   lapDraft={};
-  ['reflection','lap-movement','lap-page','lap-measures','lap-left','lap-right','lap-together',
+  refreshDraftMeasureNotes();
+  ['reflection','lap-movement','lap-page','lap-left','lap-right','lap-together',
    'resume-page','resume-measure','resume-end','resume-note','body-note','body-part-other','body-feeling-other'].forEach(id=>{
     const el=$('#'+id);if(el){el.value='';el.setCustomValidity?.('');}
   });
@@ -789,8 +851,8 @@ function openEditLapDialog(index){
     <div class="journal-location">
       <label>樂章<input name="movement" maxlength="120" placeholder="如 第一樂章" value="${esc(lap.movement||'')}"></label>
       <label>頁碼<input name="page" maxlength="60" placeholder="如 3–4" value="${esc(lap.page||'')}"></label>
-      <label>小節<input name="measures" maxlength="80" placeholder="如 24–32" value="${esc(lap.measures||'')}"></label>
     </div>
+    ${measureNoteEditor(lap)}
     <label>本段進步<textarea name="improve" rows="2" maxlength="600">${esc(lap.improve||'')}</textarea></label>
     <label>心得與卡關<textarea name="reflection" rows="2" maxlength="600">${esc(lap.reflection||'')}</textarea></label>
     <details class="journal-sub-details" ${hasMethods?'open':''}><summary>練法筆記（左手／右手／雙手）</summary>
@@ -817,7 +879,9 @@ function openEditLapDialog(index){
       ...lap,
       movement,
       page:val('page'),
-      measures:val('measures'),
+      measures:'',
+      segmentNote:'',
+      measureNotes:readMeasureNotes(form.querySelector('[data-measure-editor]')),
       improve:val('improve'),
       reflection:val('reflection'),
       left:val('left'),
@@ -872,7 +936,7 @@ function markPracticeLap(){
   const lap={
     movement,
     page:(lapDraft.page||'').trim(),
-    measures:(lapDraft.measures||'').trim(),
+    measureNotes:lapMeasureNotes(lapDraft),
     left:(lapDraft.left||'').trim(),
     right:(lapDraft.right||'').trim(),
     together:(lapDraft.together||'').trim(),
@@ -911,6 +975,7 @@ function resetPracticeLaps(){
   practiceLaps=[];
   lapStartedAt=0;
   lapDraft={};
+  refreshDraftMeasureNotes();
   syncRecordedLapsUI();
   document.querySelectorAll('#practice-journal-section [data-lap-field]').forEach(el=>{el.value='';});
   const addGoal=$('#lap-add-goal');
@@ -944,7 +1009,7 @@ function goalFromLap(lap,entry){
 function lapHistory(log,index){
   if(!log.laps?.length)return '';
   const multi=log.laps.length>1;
-  const hasRich=multi||log.laps.some(lap=>lap.movement||lap.page||lap.measures||hasLapFields(lap,lapMethodFields)||hasLapFields(lap,lapDifficultyFields)||Boolean(lap.difficultySpot));
+  const hasRich=multi||log.laps.some(lap=>lap.movement||lap.page||lapMeasureNotes(lap).length||hasLapFields(lap,lapMethodFields)||hasLapFields(lap,lapDifficultyFields)||Boolean(lap.difficultySpot));
   if(!hasRich)return '';
   const movements=new Map();
   log.laps.forEach((lap,i)=>{
@@ -955,7 +1020,7 @@ function lapHistory(log,index){
   return [...movements].map(([name,laps])=>'<details class="journal-fields"><summary>'+esc(name)+' · '+
     practiceDuration(laps.reduce((total,{lap})=>total+lap.seconds,0))+'</summary>'+
     laps.map(({lap,i})=>{
-      const rows=[['頁數',lap.page],['小節',lap.measures],
+      const rows=[['頁數',lap.page],...lapMeasureNotes(lap).map(row=>[row.measures?'小節 '+row.measures:'段落筆記',row.note||(row.measures?'已記錄':'')]),
         ...(multi?[['進步',lap.improve],['心得與卡關',lap.reflection]]:[]),
         ['左手',lap.left],['右手',lap.right],['雙手／其他',lap.together],['下次要練',nextLapGoal(lap)]];
       const location=[lap.difficultyMovement||lap.movement,lap.difficultyPage&&'第 '+lap.difficultyPage+' 頁',
@@ -1955,6 +2020,7 @@ function captureJournalFormIntoDraft(draft){
 
 function restoreJournalFormFromDraft(draft){
   if(!draft||!$('#reflection'))return;
+  refreshDraftMeasureNotes();
   const set=(id,val)=>{const el=$('#'+id);if(el)el.value=val||'';};
   set('reflection',[draft.improve,draft.reflection].filter(Boolean).join('\n'));
   set('resume-page',draft.resumePage);
@@ -3135,8 +3201,8 @@ function toolsPage(){
           <div class="journal-location journal-pos-row">
             <label>樂章<input id="lap-movement" data-lap-field="movement" maxlength="120" placeholder="如 第一樂章" value="${esc(lapDraft.movement||'')}"></label>
             <label>頁碼<input id="lap-page" data-lap-field="page" maxlength="60" placeholder="3–4" value="${esc(lapDraft.page||'')}"></label>
-            <label>小節<input id="lap-measures" data-lap-field="measures" maxlength="80" placeholder="24–32" value="${esc(lapDraft.measures||'')}"></label>
           </div>
+          ${measureNoteEditor(lapDraft)}
         </details>
         <details id="lap-methods-details" class="journal-body journal-compact-details journal-opt-panel" data-journal-panel="methods">
           <summary>練法筆記（左手／右手／雙手）</summary>
@@ -4359,7 +4425,7 @@ function assemblePracticeSessionData(dr,durationSeconds){
   const activeLap={
     movement,
     page:(dr.lapDraft?.page||'').trim(),
-    measures:(dr.lapDraft?.measures||'').trim(),
+    measureNotes:lapMeasureNotes(dr.lapDraft||{}),
     left:(dr.lapDraft?.left||'').trim(),
     right:(dr.lapDraft?.right||'').trim(),
     together:(dr.lapDraft?.together||'').trim(),
@@ -6255,4 +6321,4 @@ if(timedPractice){
   return;
 }
 const hadDraft=hasPracticeDraft();
-detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){if(x.classList?.contains('journal-autogrow'))resizeJournalInputs();scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=audio-nav-v4"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-group-profile-v3"></script></html>
+detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.matches('[data-measure-range],[data-measure-note]')){syncDraftMeasureNotes(x.closest('[data-measure-editor]'));return;}if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){if(x.classList?.contains('journal-autogrow'))resizeJournalInputs();scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=audio-nav-v4"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-group-preview-v2"></script></html>

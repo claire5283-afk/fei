@@ -280,7 +280,7 @@ service cloud.firestore {
           && validName(request.resource.data.name) && sender(request.resource.data.name)
           && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
           && request.resource.data.sentAt == request.time;
-        allow create: if verified() && member() && validJoinNotice(request.resource.data);
+        allow create: if verified() && member() && (validJoinNotice(request.resource.data) || validRemovalNotice(request.resource.data));
         function validJoinNotice(data) {
           let path = /databases/$(database)/documents/buddyGroups/$(groupId);
           return data.keys().hasOnly(['from','joinedMember','sentAt'])
@@ -288,6 +288,16 @@ service cloud.firestore {
             && data.joinedMember is string
             && !(data.joinedMember in get(path).data.members)
             && data.joinedMember in getAfter(path).data.members;
+        }
+        function validRemovalNotice(data) {
+          let path = /databases/$(database)/documents/buddyGroups/$(groupId);
+          let before = get(path).data;
+          return data.keys().hasOnly(['from','removedMember','sentAt'])
+            && data.from == request.auth.uid && data.sentAt == request.time
+            && before.owner == request.auth.uid && data.removedMember is string
+            && data.removedMember != request.auth.uid
+            && data.removedMember in before.members
+            && !(data.removedMember in getAfter(path).data.members);
         }
         allow update: if verified() && member() && validChatRecall(resource.data,request.resource.data);
         match /scoreReplies/{replyId} {

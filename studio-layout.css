@@ -545,6 +545,13 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .journal-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:.84rem;font-weight:650;opacity:.82}
 #studio-main .journal-panel-close{display:inline-grid;place-items:center;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;margin:0;border-radius:999px;background:transparent;color:var(--ink);opacity:.6}
 #studio-main .journal-panel-close:hover{opacity:1;background:var(--soft)}
+.journal-measure-notes{display:grid;justify-items:start;gap:.65rem;margin-top:.5rem}
+.journal-measure-notes [data-measure-rows]{display:grid;gap:.65rem;width:100%}
+.journal-measure-note-row{display:grid;gap:.45rem;padding:.65rem;border:1px solid var(--line);border-radius:10px}
+.journal-measure-note-heading{display:flex;align-items:end;gap:.5rem}
+.journal-measure-note-heading label{flex:1;min-width:0}
+.journal-measure-note-heading button{flex:none}
+.journal-measure-note-row label{margin:0}
 .journal-pos-row{margin:4px 0 2px}
 .journal-pos-row label{margin:4px 0}
 .journal-sub-details{margin:10px 0;padding:10px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--soft)}
