@@ -1992,7 +1992,7 @@ window.practiceBuddies = (() => {
     return '<div class="chat-voice-player" data-voice-id="'+safe(id)+'">'+
       '<button type="button" data-voice-play aria-label="播放'+label+'"><span aria-hidden="true">▶</span></button>'+
       '<div class="chat-voice-track"><span>'+label+'</span>'+
-      '<progress max="1" value="0" aria-label="播放進度"></progress>'+
+      '<input type="range" class="chat-voice-scrubber" data-voice-seek min="0" max="1" step="any" value="0" aria-label="播放位置" disabled>'+
       '<small data-voice-time>0:00</small></div></div>';
   }
 
@@ -2012,17 +2012,26 @@ window.practiceBuddies = (() => {
       const whole=Math.floor(Math.max(time||0,0));
       return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
     };
-    function paintProgress(player,elapsed,duration,playing){
-      const progress=player.querySelector('progress');
-      if(duration>0){progress.max=duration;progress.value=elapsed;}
-      else if(playing)progress.removeAttribute('value');
-      else{progress.max=1;progress.value=0;}
+    function paintProgress(player,elapsed,duration){
+      const slider=player.querySelector('[data-voice-seek]');
+      slider.disabled=!(duration>0)||player!==activePlayer;
+      if(!slider.matches(':active')){
+        slider.max=duration||1;
+        slider.value=duration?elapsed:0;
+        slider.style.setProperty('--voice-position',(duration?Math.min(elapsed/duration*100,100):0)+'%');
+      }
       const clock=player.querySelector('[data-voice-time]');
       const time=seconds(elapsed)+(duration?' / '+seconds(duration):'');
-      if(clock.textContent!==time)clock.textContent=time;
+      if(clock.textContent!==time){
+        clock.textContent=time;
+        slider.setAttribute('aria-valuetext',time);
+      }
     }
     function paint(){
-      if(active&&Number.isFinite(audio.duration))durations.set(active,audio.duration);
+      const seekable=audio.seekable;
+      const duration=Number.isFinite(audio.duration)?audio.duration:
+        audio.ended?audio.currentTime:seekable.length?seekable.end(seekable.length-1):0;
+      if(active&&Number.isFinite(duration)&&duration>0)durations.set(active,duration);
       activePlayer=null;
       for(const player of host.querySelectorAll('[data-voice-id]')){
         const id=player.dataset.voiceId, selected=id===active;
@@ -2032,13 +2041,13 @@ window.practiceBuddies = (() => {
         const label=id==='preview'?'錄音預覽':'語音訊息';
         button.setAttribute('aria-label',(playing?'暫停':'播放')+label);
         button.firstElementChild.textContent=playing?'❚❚':'▶';
-        paintProgress(player,selected?audio.currentTime:0,durations.get(id),playing);
+        paintProgress(player,selected?audio.currentTime:0,durations.get(id));
       }
     }
     function updateProgress(){
       progressFrame=0;
       if(!activePlayer||audio.paused||audio.ended)return;
-      paintProgress(activePlayer,audio.currentTime,durations.get(active),true);
+      paintProgress(activePlayer,audio.currentTime,durations.get(active));
       progressFrame=requestAnimationFrame(updateProgress);
     }
     function syncPlayback(){
@@ -2071,8 +2080,21 @@ window.practiceBuddies = (() => {
       try{await audio.play();}
       catch(error){if(active===id&&error.name!=='AbortError')status.textContent='這段語音無法播放。';}
     };
+    const seek=event=>{
+      const slider=event.target.closest('[data-voice-seek]');
+      if(!slider||slider.disabled||!activePlayer?.contains(slider))return;
+      const position=slider.valueAsNumber, duration=durations.get(active);
+      if(!Number.isFinite(position)||!duration)return;
+      try{
+        audio.currentTime=position;
+        slider.style.setProperty('--voice-position',position/duration*100+'%');
+        slider.setAttribute('aria-valuetext',seconds(position)+' / '+seconds(duration));
+        activePlayer.querySelector('[data-voice-time]').textContent=seconds(position)+' / '+seconds(duration);
+      }catch{syncPlayback();}
+    };
     host.addEventListener('click',click);
-    for(const event of ['playing','pause','ended','durationchange'])audio.addEventListener(event,syncPlayback);
+    host.addEventListener('input',seek);
+    for(const event of ['playing','pause','ended','durationchange','seeked'])audio.addEventListener(event,syncPlayback);
     return {
       setMessages(next){
         if(active&&active!=='preview'&&clips.get(active)!==next.get(active))stop();
@@ -2086,7 +2108,7 @@ window.practiceBuddies = (() => {
         preview=url;
         syncPlayback();
       },
-      cleanup(){host.removeEventListener('click',click);stop();}
+      cleanup(){host.removeEventListener('click',click);host.removeEventListener('input',seek);stop();}
     };
   }
 
@@ -2200,7 +2222,7 @@ window.practiceBuddies = (() => {
     const feedback=dialog.querySelector('[role=status]');
     let press, active;
     const findMessage=event=>{
-      if(event.target.closest('audio,button,a'))return null;
+      if(event.target.closest('audio,button,a,input'))return null;
       return event.target.closest('[data-message-actions]');
     };
     const cancelPress=()=>{clearTimeout(press?.timer);press=null;};
