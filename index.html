@@ -9,7 +9,7 @@
 .cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css?v=score-draft-layout-v2"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
+</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css?v=score-shelf-v4"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;let homeInstrument=null, toolsTab='session';
 const NAV_HISTORY_KEY='practice-studio-nav-history';
 function readPageHistory(initialPage){try{const arr=JSON.parse(sessionStorage.getItem(NAV_HISTORY_KEY)||'[]');if(!Array.isArray(arr))return [];const valid=arr.filter(n=>Number.isInteger(n)&&n>=0&&n<names.length);while(valid.length&&valid[valid.length-1]===initialPage)valid.pop();return valid.slice(-25);}catch{return [];}}
@@ -26,6 +26,7 @@ window.studioNav={
   pushChatThread(chatKey){if(page!==11||!chatKey)return;const cur=navStack[navPos];if(cur?.page===11&&cur.chatView==='thread'){cur.chatKey=chatKey;try{history.replaceState({studioNav:true,sid:navSessionId,navPos,page:11,chatView:'thread',chatKey},'',navUrlFor(11));}catch{}return;}navStack=navStack.slice(0,navPos+1);navStack.push({page:11,chatView:'thread',chatKey});navPos=navStack.length-1;try{history.pushState({studioNav:true,sid:navSessionId,navPos,page:11,chatView:'thread',chatKey},'',navUrlFor(11));}catch{}},
   openChatWithThread(chatKey,pushMobileThread=false){page=11;render();if(pushMobileThread&&chatKey)window.studioNav.pushChatThread(chatKey);$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);},
   closeChatThread(){const cur=navStack[navPos], prev=navStack[navPos-1];if(navPos>0&&cur?.page===11&&cur.chatView==='thread'&&prev?.page===11&&prev.chatView==='list'){history.back();return true;}return false;},
+  replaceChatList(){if(page!==11)return;const cur=navStack[navPos];if(cur?.page===11){cur.chatView='list';cur.chatKey='';try{history.replaceState({studioNav:true,sid:navSessionId,navPos,page:11,chatView:'list',chatKey:''},'',navUrlFor(11));}catch{}}},
   goBack(fallback=0){for(let idx=navPos-1;idx>=0;idx--){if(navStack[idx]&&navStack[idx].page!==page){history.go(idx-navPos);return;}}let target=fallback;while(pageHistory.length){const candidate=pageHistory.pop();if(candidate!==page){target=candidate;break;}}savePageHistory();navMode='replace';page=target;render();$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);}
 };
 window.addEventListener('popstate',event=>{const st=event.state;if(st?.studioNav&&Number.isInteger(st.page)&&st.page>=0&&st.page<names.length){if(st.sid===navSessionId){navPos=Math.min(navStack.length-1,Math.max(0,Number(st.navPos)||0));}else{navStack=[{page:st.page,chatView:st.chatView||'',chatKey:st.chatKey||''}];navPos=0;}if(st.page===11&&page===11){window.practiceBuddies?.syncChatRoute?.(st,true);return;}if(st.page===11)window.practiceBuddies?.syncChatRoute?.(st,false);navMode='pop';page=st.page;render();$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);return;}const next=pageFromHash();if(next>=0&&next!==page){navMode='pop';page=next;render();$('#studio-main')?.focus({preventScroll:true});window.scrollTo(0,0);}});
@@ -507,7 +508,7 @@ function homePage(){
     ${bottomHtml}`;
 }
 
-const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){const prevPage=renderedPage;if(renderedPage===2&&!skipNextPracticeCapture&&$('#improve'))captureActivePracticeState(false);skipNextPracticeCapture=false;renderedPage=page;if(page!==1)planNotice='';if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation(prevPage);let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`;if(page===0)h=homePage();if(page===1)h=practicePlanPage();if(page===2)h=toolsPage();if(page===3)h+=scoreSection()+scoreQuestionsPanel();if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3){mountScore();mountScoreQuestionReplies();}if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){bindBodyOther();restoreJournalFormFromDraft(activePracticeDraft());syncPracticeSaveButtons();syncTargetAdjustControls();}tick();window.practiceAudio?.mount()}
+const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){const prevPage=renderedPage;if(renderedPage===2&&!skipNextPracticeCapture&&$('#improve'))captureActivePracticeState(false);skipNextPracticeCapture=false;renderedPage=page;if(page!==1)planNotice='';if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation(prevPage);let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`;if(page===0)h=homePage();if(page===1)h=practicePlanPage();if(page===2)h=toolsPage();if(page===3)h+=scoreSection()+'<div id="score-questions-host">'+scoreQuestionsPanel()+'</div>';if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3){mountScore();mountScoreQuestionReplies();void autoSyncScoreQuestionReplies();}if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){bindBodyOther();restoreJournalFormFromDraft(activePracticeDraft());syncPracticeSaveButtons();syncTargetAdjustControls();}tick();window.practiceAudio?.mount()}
 
 const bodyParts=['頭部','頸部','肩膀','背部','手臂','手肘','手腕','手掌','手指','腿部','其他'];
 const bodyFeelings=['疲勞','緊繃','痠痛','刺痛','麻木','其他'];
@@ -4451,30 +4452,397 @@ function stop(){
 }
 
 const pdfJsBase='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const SCORE_LIB_DB='practice-studio-score-library';
+const SCORE_LAST_KEY='practice-studio-last-score';
 let scoreNumber=1, scoreTask, scoreRenderTask, scoreBytes, scoreMount=0;
-let scoreColor='#b45b51', scoreWidth=3, scoreBrush='pen', scoreBrowse=false;
+let scoreColor='#b45b51', scoreWidth=3, scoreBrush='pen', scoreBrowse=true, scoreZoom=1, scoreQuestionFilter='all';
+let scoreId='', scoreLibrary=[], scoreLibraryReady=false, scoreLibraryOpen=false, scoreLibraryAvailable=true, scoreShelfNotice='', scoreSelectionSeq=0;
+function scoreSvg(path,size=16){
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+const scoreRedoMap=new Map();
+const scoreQuickColors=[
+  ['#b45b51','磚紅（重點）'],['#2b6cb0','海藍（指法）'],
+  ['#2f7d4f','森綠（力度）'],['#d99b1e','暖黃（螢光）']
+];
+function displayScoreTitle(name){
+  return String(name||'Harp Assignment').replace(/\.pdf$/i,'').trim()||'Harp Assignment';
+}
+function scorePageKey(number=scoreNumber){
+  return scoreId?('id:'+scoreId+':'+number):JSON.stringify([pdf?.name||'',pdf?.size||0,pdf?.lastModified||0,number]);
+}
+function formatScoreSize(bytes){
+  const n=Number(bytes)||0;
+  if(!n)return '';
+  if(n<1024*1024)return Math.max(1,Math.round(n/1024))+' KB';
+  return (n/(1024*1024)).toFixed(1)+' MB';
+}
+function readLastScorePref(){
+  try{
+    const parsed=JSON.parse(localStorage.getItem(SCORE_LAST_KEY)||'null');
+    if(parsed&&typeof parsed==='object')return {id:String(parsed.id||'demo'),page:Math.max(1,Number(parsed.page)||1)};
+  }catch{}
+  return null;
+}
+function saveLastScorePref(id,pageNum){
+  try{localStorage.setItem(SCORE_LAST_KEY,JSON.stringify({id:id||'demo',page:Math.max(1,Number(pageNum)||1)}));}catch{}
+}
+function openScoreLibraryDb(){
+  return new Promise((resolve,reject)=>{
+    if(typeof indexedDB==='undefined'){reject(Error('IndexedDB unavailable'));return;}
+    const req=indexedDB.open(SCORE_LIB_DB,1);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains('meta'))db.createObjectStore('meta',{keyPath:'id'});
+      if(!db.objectStoreNames.contains('files'))db.createObjectStore('files');
+    };
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>resolve(req.result);
+  });
+}
+async function scoreLibraryListMeta(){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('meta','readonly');
+    const op=tx.objectStore('meta').getAll();
+    tx.oncomplete=()=>{
+      db.close();
+      const list=Array.isArray(op.result)?op.result.slice():[];
+      list.sort((a,b)=>(b.lastOpenedAt||0)-(a.lastOpenedAt||0));
+      resolve(list);
+    };
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibraryPutMeta(meta){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('meta','readwrite');
+    tx.objectStore('meta').put(meta);
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibrarySaveEntry(meta,file){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['meta','files'],'readwrite');
+    tx.objectStore('meta').put(meta);
+    tx.objectStore('files').put(file,meta.id);
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibraryGetFile(id){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('files','readonly');
+    const op=tx.objectStore('files').get(id);
+    tx.oncomplete=()=>{db.close();resolve(op.result||null);};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibraryRemoveEntry(id){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['meta','files'],'readwrite');
+    tx.objectStore('meta').delete(id);
+    tx.objectStore('files').delete(id);
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+function normalizeLibraryFile(rawFile,meta){
+  if(!rawFile)return null;
+  if(rawFile instanceof File)return rawFile;
+  return new File([rawFile],meta?.name||'score.pdf',{type:'application/pdf',lastModified:meta?.lastModified||Date.now()});
+}
+function persistLastScoreState(){
+  const p=Math.max(1,Number(scoreNumber)||1);
+  saveLastScorePref(scoreId||'demo',p);
+  if(scoreId){
+    const rec=scoreLibrary.find(item=>item.id===scoreId);
+    if(rec){
+      rec.lastPage=p;
+      rec.lastOpenedAt=Date.now();
+      scoreLibrary.sort((a,b)=>(b.lastOpenedAt||0)-(a.lastOpenedAt||0));
+      void scoreLibraryPutMeta({...rec}).catch(()=>{});
+    }
+  }
+}
+async function upsertScoreLibraryFile(file){
+  const now=Date.now();
+  const existing=scoreLibrary.find(item=>item.name===file.name&&item.size===(file.size||0)&&item.lastModified===(file.lastModified||0));
+  const id=existing?.id||crypto.randomUUID();
+  const meta={
+    id,
+    name:file.name,
+    title:displayScoreTitle(file.name),
+    size:file.size||0,
+    lastModified:file.lastModified||0,
+    lastPage:existing?.lastPage||1,
+    addedAt:existing?.addedAt||now,
+    lastOpenedAt:now
+  };
+  await scoreLibrarySaveEntry(meta,file);
+  scoreLibrary=[meta,...scoreLibrary.filter(item=>item.id!==id)];
+  scoreShelfNotice='';
+  return meta;
+}
+let lastScoreAutoSyncAt=0, scoreAutoSyncPromise=null;
+
+function normalizeScoreKey(name){
+  return String(name||'').normalize('NFKC').trim().toLowerCase().replace(/(?:-含畫記)?\.pdf$/i,'').replace(/\s+/g,' ');
+}
+
+function ensureQuestionId(q){
+  if(q&&!q.id)q.id=crypto.randomUUID();
+  return q?.id||'';
+}
+
+function findQuestionIndex(target){
+  if(!target)return -1;
+  return d.questions.findIndex(q=>
+    (target.id&&q.id===target.id)||
+    (target.attachment?.id&&q.attachment?.id===target.attachment.id)||
+    q===target
+  );
+}
+
+function questionVisibleReplies(q,index){
+  if(!q)return [];
+  const dismissed=new Set(Array.isArray(q.dismissedReplyIds)?q.dismissedReplyIds:[]);
+  const list=[];
+  if(q.answer){
+    const legacyId='legacy:'+index;
+    if(!dismissed.has(legacyId))list.push({id:legacyId,name:'先前的建議',text:q.answer,sentAt:0,savedAt:0});
+  }
+  const saved=Array.isArray(q.savedReplies)?q.savedReplies:[];
+  for(const reply of saved){
+    if(!reply?.id||dismissed.has(reply.id))continue;
+    list.push(reply);
+  }
+  return list.sort((a,b)=>((Number(a.sentAt)||Number(a.savedAt)||0)-(Number(b.sentAt)||Number(b.savedAt)||0)));
+}
+
+function formatReplyTime(ms){
+  const n=Number(ms);
+  if(!Number.isFinite(n)||n<=0)return '';
+  const dt=new Date(n);
+  if(Number.isNaN(dt.getTime()))return '';
+  const mm=String(dt.getMonth()+1).padStart(2,'0');
+  const dd=String(dt.getDate()).padStart(2,'0');
+  const hh=String(dt.getHours()).padStart(2,'0');
+  const min=String(dt.getMinutes()).padStart(2,'0');
+  return mm+'/'+dd+' '+hh+':'+min;
+}
+
+function mergeRepliesIntoQuestion(question,incomingReplies){
+  if(!question||!Array.isArray(incomingReplies)||!incomingReplies.length){
+    return {question,addedCount:0,changed:false};
+  }
+  const dismissed=new Set(Array.isArray(question.dismissedReplyIds)?question.dismissedReplyIds:[]);
+  const existing=Array.isArray(question.savedReplies)?question.savedReplies.slice():[];
+  const byId=new Map(existing.map(r=>[r.id,r]));
+  let addedCount=0, changed=false;
+  const now=Date.now();
+  for(const raw of incomingReplies){
+    if(!raw?.id||dismissed.has(raw.id))continue;
+    const sentAt=Number(raw.sentAt)||0;
+    const normalized={
+      id:String(raw.id),
+      from:String(raw.from||''),
+      name:String(raw.name||'好友'),
+      text:String(raw.text||''),
+      sentAt,
+      savedAt:Number(byId.get(raw.id)?.savedAt)||now,
+      chatKey:String(raw.chatKey||''),
+      messageId:String(raw.messageId||'')
+    };
+    const prev=byId.get(normalized.id);
+    if(!prev){
+      byId.set(normalized.id,normalized);
+      addedCount++;
+      changed=true;
+    }else if(prev.text!==normalized.text||prev.name!==normalized.name||(!prev.sentAt&&normalized.sentAt)){
+      byId.set(normalized.id,{...prev,...normalized});
+      changed=true;
+    }
+  }
+  if(!changed)return {question,addedCount:0,changed:false};
+  const savedReplies=[...byId.values()].sort((a,b)=>((Number(a.sentAt)||Number(a.savedAt)||0)-(Number(b.sentAt)||Number(b.savedAt)||0)));
+  return {
+    question:{...question,id:ensureQuestionId(question),savedReplies},
+    addedCount,
+    changed:true
+  };
+}
+
+function isScoreReplyAdopted(replyId){
+  return Boolean(replyId&&d.tasks.some(goal=>goal.scoreReplyId===replyId&&!goal.deleted));
+}
+
+function adoptScoreReplyAsGoal(draft,reply){
+  if(!draft||!reply||isScoreReplyAdopted(reply.id))return true;
+  const target={
+    name:draft.name,
+    bars:draft.bars||scoreQuestionLocation(draft.scorePage,draft.measures),
+    goal:reply.text,
+    bpm:60,
+    done:false,
+    scoreReplyId:reply.id
+  };
+  return storePracticeChanges({tasks:[...d.tasks,target]});
+}
+
+function questionMatchesCurrentScore(q,currentKey){
+  if(!q||!currentKey)return false;
+  const candidates=[q.scoreName,q.name,q.attachment?.name].map(normalizeScoreKey).filter(Boolean);
+  return candidates.includes(currentKey);
+}
+
+function renderScoreReplyItemHtml(q,qIndex,reply,{compact=false}={}){
+  const adopted=isScoreReplyAdopted(reply.id);
+  const timeText=formatReplyTime(reply.sentAt||reply.savedAt);
+  const plusSm=scoreSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',13);
+  const checkSm=scoreSvg('<polyline points="20 6 9 17 4 12"/>',13);
+  const closeSm=scoreSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',14);
+  return '<article class="score-question-reply">'+
+    '<div class="score-reply-head">'+
+      '<div class="score-reply-author"><strong>'+esc(reply.name||'好友')+'</strong>'+(timeText?'<small>'+esc(timeText)+'</small>':'')+'</div>'+
+      (compact?'':'<button type="button" class="score-reply-del-btn" data-a="question-reply-delete:'+qIndex+'" data-reply-id="'+esc(reply.id)+'" title="移除這則建議" aria-label="移除這則建議">'+closeSm+'</button>')+
+    '</div>'+
+    '<p>'+esc(reply.text)+'</p>'+
+    '<div class="score-reply-actions">'+
+      '<button type="button" class="score-reply-adopt-btn'+(adopted?' is-adopted':'')+'" data-a="question-reply-adopt:'+qIndex+'" data-reply-id="'+esc(reply.id)+'"'+(adopted?' disabled':'')+' title="'+(adopted?'已加入練習計畫目標':'採納為練習計畫目標')+'">'+(adopted?checkSm+'<span>已加入目標</span>':plusSm+'<span>練習目標</span>')+'</button>'+
+    '</div></article>';
+}
+
+function renderScorePageReplies(){
+  const host=$('#score-page-replies');
+  if(!host)return;
+  const currentKey=normalizeScoreKey(pdfname);
+  const pageSig=currentKey+':'+scoreNumber;
+  const keepOpen=host.dataset.pageKey===pageSig&&Boolean(host.querySelector('.score-page-replies-card')?.open);
+  const matched=(d.questions||[]).map((q,index)=>({
+    q,
+    index,
+    replies:questionVisibleReplies(q,index)
+  })).filter(item=>item.replies.length&&questionMatchesCurrentScore(item.q,currentKey));
+  if(!matched.length){host.dataset.pageKey=pageSig;host.innerHTML='';return;}
+  const onThisPage=matched.filter(item=>Number(item.q.scorePage)===scoreNumber||(!item.q.scorePage&&scoreNumber===1));
+  const otherPages=new Map();
+  matched.forEach(item=>{
+    const p=Number(item.q.scorePage)||0;
+    if(p>0&&p!==scoreNumber){
+      otherPages.set(p,(otherPages.get(p)||0)+item.replies.length);
+    }
+  });
+  const totalHere=onThisPage.reduce((sum,item)=>sum+item.replies.length,0);
+  const msgIcon=scoreSvg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',15);
+  let html='';
+  if(onThisPage.length){
+    html+='<details class="score-page-replies-card"'+(keepOpen?' open':'')+'>'+
+      '<summary><span class="score-page-replies-label">'+msgIcon+'<span>第 '+scoreNumber+' 頁有 '+totalHere+' 則好友建議</span></span><small class="score-page-replies-hint">展開查看</small></summary>'+
+      onThisPage.map(({q,index,replies})=>'<div class="score-page-question-block">'+
+        '<p class="score-page-question-meta"><strong>'+esc(q.bars||('第 '+scoreNumber+' 頁'))+'</strong> · '+esc(q.text)+'</p>'+
+        replies.map(r=>renderScoreReplyItemHtml(q,index,r,{compact:true})).join('')+
+      '</div>').join('')+
+    '</details>';
+  }
+  if(otherPages.size){
+    const chips=[...otherPages.entries()].sort((a,b)=>a[0]-b[0]).map(([p,count])=>
+      '<button type="button" class="score-subtle-link" data-a="score-jump-page:'+p+'">第 '+p+' 頁 ('+count+')</button>'
+    ).join('');
+    html+='<div class="score-other-pages"><span>其他頁建議：</span>'+chips+'</div>';
+  }
+  host.dataset.pageKey=pageSig;
+  host.innerHTML=html;
+}
 
 function scoreQuestionsPanel(){
-  return `<section class="score-question"><h2>求助搭子</h2>
-    <details class="score-question-compose"><summary>新增樂譜求助</summary>
-      ${F('曲目','qn',pdfname)}<div class="journal-location"><label>頁碼<input id="qb-page" type="number" min="1" step="1" placeholder="目前頁碼"></label><label>小節<input id="qb" maxlength="75" placeholder="例如 24–32"></label></div>${A('問題','qq')}
-      <div class="buddy-buttons">${B('儲存私人草稿','question')}${B('附 PDF 分享到聊天室','question-share')}</div>
-    </details>
-    <p id="score-question-status" role="status"></p>
-    ${d.questions.length?`<details class="score-question-library"><summary>已儲存草稿（${d.questions.length}）</summary>
-      ${d.questions.map((q,i)=>`<details class="score-question-draft" data-question-index="${i}">
-        <summary><strong>${esc(q.name)}</strong>${q.bars?' · '+esc(q.bars):''}</summary><p>${esc(q.text)}</p>
-        ${q.attachment?'<p><small>附檔 · '+esc(q.attachment.name)+'</small></p>':''}
-        <div class="score-question-actions">
-          <button type="button" class="primary" data-a="question-share-saved:${i}">${q.attachment?'分享到聊天室':'附上目前 PDF 並分享'}</button>
-          <div class="score-question-edit-actions">${B('編輯','question-edit:'+i)}${B('刪除草稿','question-delete:'+i)}</div>
+  const currentKey=normalizeScoreKey(pdfname);
+  const allItems=(d.questions||[]).map((q,i)=>({q,i,matches:questionMatchesCurrentScore(q,currentKey)}));
+  const currentCount=allItems.filter(it=>it.matches).length;
+  const totalCount=allItems.length;
+  const visibleItems=scoreQuestionFilter==='current'?allItems.filter(it=>it.matches):allItems;
+  const addIcon=scoreSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',18);
+  const loadPdfIcon=scoreSvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><polyline points="9 15 12 12 15 15"/>');
+  const shareIcon=scoreSvg('<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>');
+  const editIcon=scoreSvg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>');
+  const trashIcon=scoreSvg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>');
+  const refreshIcon=scoreSvg('<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',15);
+  const filterHtml=totalCount?`<div class="score-q-filter" role="group" aria-label="篩選求助紀錄">
+    <button type="button" class="score-q-filter-btn" data-a="score-q-filter:current" aria-pressed="${scoreQuestionFilter==='current'}">本譜 (${currentCount})</button>
+    <button type="button" class="score-q-filter-btn" data-a="score-q-filter:all" aria-pressed="${scoreQuestionFilter==='all'}">全部 (${totalCount})</button>
+  </div>`:'';
+  const cardsHtml=!totalCount
+    ?'<p class="score-q-empty">練到卡關的段落時，點右上角 <strong>＋</strong> 或樂譜上方「💬」即可附譜問好友。</p>'
+    :!visibleItems.length
+      ?`<div class="score-q-empty"><span>這份樂譜還沒有求助紀錄。</span><button type="button" class="score-subtle-link" data-a="score-q-filter:all">顯示全部（${totalCount}）</button></div>`
+      :visibleItems.map(({q,i})=>{
+        const savedReplies=questionVisibleReplies(q,i);
+        const shareLabel=q.attachment?'分享到聊天室':'附上目前 PDF 並分享';
+        const stateBadge=savedReplies.length
+          ?'<span class="score-reply-badge">'+savedReplies.length+' 則回覆</span>'
+          :q.shares?.length
+            ?'<span class="score-q-state">待回覆</span>'
+            :'<span class="score-q-state">草稿</span>';
+        return `<details class="score-question-draft" data-question-index="${i}">
+        <summary><span class="score-q-summary-main"><strong>${esc(q.name)}</strong>${q.bars?'<span class="score-q-loc">'+esc(q.bars)+'</span>':''}</span><span class="score-q-summary-meta">${stateBadge}</span></summary>
+        <p class="score-q-text">${esc(q.text)}</p>
+        <div class="score-q-card-bar">
+          ${q.attachment?'<span class="score-q-file" title="'+esc(q.attachment.name)+'">'+esc(q.attachment.name)+'</span>':'<span></span>'}
+          <div class="score-q-icon-bar" role="toolbar" aria-label="求助操作">
+            ${q.attachment?`<button type="button" class="score-icon-btn score-tool-btn" data-a="question-load-pdf:${i}" title="載入這份 PDF 到上方樂譜" aria-label="載入這份 PDF 到上方樂譜">${loadPdfIcon}</button>`:''}
+            <button type="button" class="score-icon-btn score-tool-btn score-icon-primary" data-a="question-share-saved:${i}" title="${shareLabel}" aria-label="${shareLabel}">${shareIcon}</button>
+            <button type="button" class="score-icon-btn score-tool-btn" data-a="question-edit:${i}" title="編輯求助" aria-label="編輯求助">${editIcon}</button>
+            <button type="button" class="score-icon-btn score-tool-btn score-icon-danger" data-a="question-delete:${i}" title="刪除求助草稿" aria-label="刪除求助草稿">${trashIcon}</button>
+          </div>
         </div>
-        <div class="score-question-replies" role="region" aria-label="朋友的練法">
-          <div class="score-question-replies-header"><h3>朋友的練法</h3>
-            <button type="button" data-question-refresh ${q.shares?.length?'':'hidden'}>更新回覆</button></div>
+        <div class="score-question-replies" role="region" aria-label="好友建議">
+          <div class="score-question-replies-header"><h3>好友建議${savedReplies.length?' ('+savedReplies.length+')':''}</h3>
+            <button type="button" class="score-icon-btn score-mini-btn" data-question-refresh title="更新好友回覆" aria-label="更新好友回覆"${q.shares?.length?'':' hidden'}>${refreshIcon}</button></div>
+          <p class="score-question-reply-status" data-question-reply-status role="status"></p>
           <div data-question-replies></div>
         </div>
-      </details>`).join('')}</details>`:''}</section>`;
+      </details>`;
+      }).join('');
+  return `<section class="score-question">
+    <div class="score-q-head">
+      <div class="score-q-title-row"><h2>求助搭子</h2>${filterHtml}</div>
+      <button type="button" class="score-icon-btn score-q-add-btn" data-a="score-q-compose-toggle" aria-expanded="false" title="新增樂譜求助" aria-label="新增樂譜求助">${addIcon}</button>
+    </div>
+    <div class="score-question-compose" hidden>
+      ${F('曲目','qn',displayScoreTitle(pdfname))}<div class="journal-location"><label>頁碼<input id="qb-page" type="number" min="1" step="1" placeholder="目前頁碼"></label><label>小節<input id="qb" maxlength="75" placeholder="例如 24–32"></label></div>${A('問題','qq')}
+      <div class="buddy-buttons"><button type="button" data-a="question">儲存草稿</button><button type="button" class="primary" data-a="question-share">附 PDF 問搭子</button></div>
+    </div>
+    <p id="score-question-status" role="status"></p>
+    <div class="score-q-list">${cardsHtml}</div>
+  </section>`;
+}
+
+function toggleScoreQuestionCompose(forceOpen,{syncCurrentPage=false,scroll=false,focusField=false}={}){
+  const compose=$('.score-question-compose'), btn=$('[data-a="score-q-compose-toggle"]');
+  if(!compose)return;
+  const nextOpen=forceOpen!==undefined?Boolean(forceOpen):compose.hidden;
+  compose.hidden=!nextOpen;
+  if(btn){
+    btn.setAttribute('aria-expanded',String(nextOpen));
+    btn.title=nextOpen?'收合提問表單':'新增樂譜求助';
+    btn.setAttribute('aria-label',btn.title);
+  }
+  if(nextOpen){
+    if($('#qn')&&!$('#qn').value.trim())$('#qn').value=displayScoreTitle(pdfname);
+    if($('#qb-page')&&(syncCurrentPage||!$('#qb-page').value.trim()))$('#qb-page').value=String(scoreNumber);
+    if(scroll)compose.scrollIntoView({behavior:'smooth',block:'center'});
+    if(focusField)($('#qb')||$('#qq'))?.focus({preventScroll:true});
+  }
 }
 
 function scoreQuestionFiles(mode,id,file){
@@ -4510,13 +4878,50 @@ function scoreQuestionLocation(scorePage,measures){
   return [scorePage&&'第 '+scorePage+' 頁',measures&&'第 '+measures+' 小節'].filter(Boolean).join(' · ');
 }
 
+function syncScoreQuestionsUI({openCompose,openIndex}={}){
+  if(page!==3)return;
+  const host=$('#score-questions-host');
+  if(!host){render();return;}
+  const composeEl=host.querySelector('.score-question-compose');
+  const composeOpen=openCompose!==undefined?Boolean(openCompose):Boolean(composeEl&&!composeEl.hidden);
+  const prevQn=host.querySelector('#qn')?.value;
+  const prevQbPage=host.querySelector('#qb-page')?.value;
+  const prevQb=host.querySelector('#qb')?.value;
+  const prevQq=host.querySelector('#qq')?.value;
+  const prevStatus=host.querySelector('#score-question-status')?.textContent||'';
+  const openKeys=new Set();
+  host.querySelectorAll('.score-question-draft[open]').forEach(card=>{
+    const draft=d.questions[Number(card.dataset.questionIndex)];
+    if(draft)openKeys.add(draft.id||draft.attachment?.id||Number(card.dataset.questionIndex));
+  });
+  if(openIndex!==undefined&&scoreQuestionFilter==='current'){
+    const targetDraft=d.questions[openIndex];
+    if(targetDraft&&!questionMatchesCurrentScore(targetDraft,normalizeScoreKey(pdfname))){
+      scoreQuestionFilter='all';
+    }
+  }
+  host.innerHTML=scoreQuestionsPanel();
+  if(composeOpen){
+    toggleScoreQuestionCompose(true);
+    if(prevQn!==undefined&&host.querySelector('#qn'))host.querySelector('#qn').value=prevQn;
+    if(prevQbPage!==undefined&&host.querySelector('#qb-page'))host.querySelector('#qb-page').value=prevQbPage;
+    if(prevQb!==undefined&&host.querySelector('#qb'))host.querySelector('#qb').value=prevQb;
+    if(prevQq!==undefined&&host.querySelector('#qq'))host.querySelector('#qq').value=prevQq;
+  }
+  host.querySelectorAll('.score-question-draft').forEach(card=>{
+    const idx=Number(card.dataset.questionIndex), draft=d.questions[idx];
+    const key=draft?.id||draft?.attachment?.id||idx;
+    if(openIndex===idx||openKeys.has(key))card.open=true;
+  });
+  if(prevStatus&&host.querySelector('#score-question-status'))host.querySelector('#score-question-status').textContent=prevStatus;
+  mountScoreQuestionReplies();
+  renderScorePageReplies();
+}
+window.syncScoreQuestionsUI=()=>syncScoreQuestionsUI();
+
 function redrawScoreQuestions(index){
-  render();
-  if(index===undefined||page!==3)return;
-  const library=$('.score-question-library');
-  if(library)library.open=true;
-  const card=document.querySelector('[data-question-index="'+index+'"]');
-  if(card)card.open=true;
+  if(page!==3){render();return;}
+  syncScoreQuestionsUI({openCompose:false,openIndex:index});
 }
 
 async function saveScoreQuestion(share){
@@ -4526,23 +4931,45 @@ async function saveScoreQuestion(share){
   const pageInput=$('#qb-page');
   if(!pageInput.reportValidity())return;
   const scorePage=pageInput.valueAsNumber||scoreNumber, measures=V('qb').trim();
-  const question={name:V('qn').trim()||pdfname,bars:scoreQuestionLocation(scorePage,measures),
-    scorePage,measures,text,answer:''};
-  const compose=status.previousElementSibling;
-  const buttons=[...compose.querySelectorAll('button')];
+  const question={
+    id:crypto.randomUUID(),
+    name:V('qn').trim()||pdfname,
+    scoreName:pdfname,
+    bars:scoreQuestionLocation(scorePage,measures),
+    scorePage,
+    measures,
+    text,
+    answer:'',
+    shares:[],
+    savedReplies:[],
+    dismissedReplyIds:[]
+  };
+  const compose=$('.score-question-compose');
+  const buttons=compose?[...compose.querySelectorAll('button')]:[];
   buttons.forEach(button=>button.disabled=true);
   status.textContent='正在附上樂譜…';
   try{
     const file=await currentQuestionPdf();
     if(share){
-      if(page===3)window.practiceBuddies?.openScoreQuestionShare(file,file.name,question,()=>{
-        if(questionInput.isConnected&&questionInput.value.trim()===text){
+      if(page===3)window.practiceBuddies?.openScoreQuestionShare(file,file.name,question,shareInfo=>{
+        const saved={...question,shares:[shareInfo]};
+        if(!storePracticeChanges({questions:[...d.questions,saved]}))return false;
+        void storeQuestionPdf(file).then(attachment=>{
+          const pos=findQuestionIndex(saved);
+          if(pos<0)return;
+          const next=d.questions.slice();
+          next[pos]={...next[pos],attachment};
+          if(storePracticeChanges({questions:next}))syncScoreQuestionsUI();
+        }).catch(()=>{});
+        if(questionInput.isConnected){
           questionInput.value='';
-          $('#qb').value='';
+          if($('#qb'))$('#qb').value='';
           pageInput.value='';
-          compose.open=false;
-          status.textContent='已傳送到聊天室。';
+          toggleScoreQuestionCompose(false);
         }
+        syncScoreQuestionsUI();
+        if($('#score-question-status'))$('#score-question-status').textContent='已傳送到聊天室，並同步建檔至「我的樂譜」以便自動保存好友回覆。';
+        return true;
       });
       status.textContent='';
       return;
@@ -4550,8 +4977,12 @@ async function saveScoreQuestion(share){
     question.attachment=await storeQuestionPdf(file);
     if(!storePracticeChanges({questions:[...d.questions,question]}))throw Error('Draft storage unavailable');
     if(page===3){
+      questionInput.value='';
+      if($('#qb'))$('#qb').value='';
+      pageInput.value='';
+      toggleScoreQuestionCompose(false);
       redrawScoreQuestions(d.questions.length-1);
-      $('#score-question-status').textContent='私人草稿與 PDF 已儲存在這台裝置。';
+      if($('#score-question-status'))$('#score-question-status').textContent='私人草稿與 PDF 已儲存在這台裝置。';
     }
   }catch{status.textContent='無法準備草稿及 PDF，請確認樂譜已載入且瀏覽器允許儲存。';}
   finally{buttons.forEach(button=>button.disabled=false);}
@@ -4567,27 +4998,84 @@ async function shareSavedScoreQuestion(index){
     let attachment=original.attachment;
     if(!attachment){
       attachment=await storeQuestionPdf(await currentQuestionPdf());
-      const position=d.questions.indexOf(original);
+      const position=findQuestionIndex(original);
       if(position<0)return;
       const questions=d.questions.slice();
-      questions[position]={...original,attachment};
+      questions[position]={...original,id:ensureQuestionId(original),attachment};
       if(!storePracticeChanges({questions}))throw Error('Draft storage unavailable');
-      if(control)control.textContent='分享到聊天室';
+      if(control){control.title='分享到聊天室';control.setAttribute('aria-label','分享到聊天室');}
     }
     const file=await scoreQuestionFiles('get',attachment.id);
     if(!file){status.textContent='找不到這份草稿的 PDF，請用原先儲存草稿的裝置。';return;}
     if(page!==3)return;
     window.practiceBuddies?.openScoreQuestionShare(file,attachment.name,original,share=>{
-      const position=d.questions.findIndex(q=>q.attachment?.id===attachment.id);
+      const position=findQuestionIndex({...original,attachment});
       if(position<0)return false;
       const draft=d.questions[position], questions=d.questions.slice();
-      questions[position]={...draft,shares:[...(draft.shares||[]),share]};
+      questions[position]={...draft,id:ensureQuestionId(draft),shares:[...(draft.shares||[]),share]};
       if(!storePracticeChanges({questions}))return false;
       if(page===3)redrawScoreQuestions(position);
       return true;
     });
   }catch{if(status)status.textContent='無法讀取樂譜 PDF，請重新開啟樂譜後再試。';}
   finally{if(control)control.disabled=false;}
+}
+
+async function loadScoreQuestionPdf(index){
+  const draft=d.questions[index], status=$('#score-question-status');
+  const targetKey=normalizeScoreKey(draft?.scoreName||draft?.name||draft?.attachment?.name);
+  const libMatch=targetKey&&scoreLibrary.find(item=>normalizeScoreKey(item.name)===targetKey);
+  if(libMatch){
+    await openLibraryScore(libMatch.id,Math.max(1,Number(draft.scorePage)||1));
+    $('#score-editor')?.scrollIntoView({behavior:'smooth',block:'start'});
+    return;
+  }
+  if(!draft?.attachment?.id){
+    if(status)status.textContent='這筆紀錄沒有本機 PDF 附檔。';
+    return;
+  }
+  try{
+    const file=await scoreQuestionFiles('get',draft.attachment.id);
+    if(!file){
+      if(status)status.textContent='找不到這份求助的 PDF（檔案僅存在當初儲存草稿的那台裝置上）。';
+      return;
+    }
+    scoreSelectionSeq++;
+    if(scoreTask)void scoreTask.then(task=>task.destroy()).catch(()=>{});
+    scoreTask=scoreBytes=null;
+    pdf=file;
+    pdfname=draft.scoreName||draft.name||file.name||'Harp Assignment';
+    scoreId='';
+    scoreLibraryOpen=false;
+    scoreZoom=1;
+    scoreNumber=Math.max(1,Number(draft.scorePage)||1);
+    render();
+    $('#score-editor')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch{
+    if(status)status.textContent='無法載入這份求助 PDF。';
+  }
+}
+
+function deleteSavedScoreReply(qIndex,replyId){
+  const draft=d.questions[qIndex];
+  if(!draft||!replyId)return;
+  if(!confirm('要移除這則好友建議嗎？'))return;
+  const questions=d.questions.slice();
+  const isLegacy=replyId==='legacy:'+qIndex;
+  const dismissed=new Set(Array.isArray(draft.dismissedReplyIds)?draft.dismissedReplyIds:[]);
+  dismissed.add(replyId);
+  questions[qIndex]={
+    ...draft,
+    id:ensureQuestionId(draft),
+    answer:isLegacy?'':(draft.answer||''),
+    savedReplies:(draft.savedReplies||[]).filter(r=>r.id!==replyId),
+    dismissedReplyIds:[...dismissed]
+  };
+  if(!storePracticeChanges({questions})){
+    if($('#score-question-status'))$('#score-question-status').textContent='無法移除回覆，請確認瀏覽器允許本機儲存。';
+    return;
+  }
+  syncScoreQuestionsUI();
 }
 
 function editScoreQuestion(index){
@@ -4611,11 +5099,11 @@ function editScoreQuestion(index){
     event.preventDefault();
     const values=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
     if(!values.name||!values.text)return;
-    const position=d.questions.findIndex(q=>original.attachment?q.attachment?.id===original.attachment.id:q===original);
+    const position=findQuestionIndex(original);
     if(position<0){status.textContent='這份草稿已移除。';return;}
     const questions=d.questions.slice();
     const scorePage=Number(values.page)||undefined, measures=values.measures||'';
-    questions[position]={...questions[position],name:values.name,text:values.text,scorePage,measures,
+    questions[position]={...questions[position],id:ensureQuestionId(questions[position]),name:values.name,text:values.text,scorePage,measures,
       bars:scorePage?scoreQuestionLocation(scorePage,measures):values.bars};
     if(!storePracticeChanges({questions})){status.textContent='無法儲存修改。';return;}
     dialog.close();
@@ -4628,30 +5116,32 @@ function editScoreQuestion(index){
 
 function deleteScoreQuestion(index){
   const draft=d.questions[index];
-  if(!draft||!confirm('刪除這份私人草稿？已傳送的聊天室訊息會保留。'))return;
+  if(!draft||!confirm('刪除這份求助草稿與已保存回覆？已傳送的聊天室訊息會保留。'))return;
   const status=$('#score-question-status');
   if(!storePracticeChanges({questions:d.questions.filter((_,i)=>i!==index)})){
     status.textContent='無法刪除草稿。';return;
   }
   if(draft.attachment)void scoreQuestionFiles('delete',draft.attachment.id).catch(()=>{});
   redrawScoreQuestions(d.questions.length?Math.min(index,d.questions.length-1):undefined);
-  $('#score-question-status').textContent='已刪除私人草稿。';
+  if($('#score-question-status'))$('#score-question-status').textContent='已刪除私人草稿。';
 }
 
-function mountScoreQuestionReplies(){
-  for(const card of document.querySelectorAll('[data-question-index]')){
-    const index=Number(card.dataset.questionIndex), panel=card.querySelector('[data-question-replies]');
-    const refresh=card.querySelector('[data-question-refresh]');
-    let loading=false;
-    const query=async()=>{
-      if(loading)return;
-      const draft=d.questions[index];
-      refresh.hidden=!draft?.shares?.length;
-      if(!draft?.shares?.length&&!draft?.answer){
-        panel.textContent='從草稿分享後，可在這裡查看朋友的回覆。';
-        if(!draft?.attachment)return;
+function renderSavedRepliesIntoCard(card,draft,index){
+  const panel=card.querySelector('[data-question-replies]');
+  const refresh=card.querySelector('[data-question-refresh]');
+  if(!panel)return;
+  if(refresh)refresh.hidden=!draft?.shares?.length;
+  const savedReplies=questionVisibleReplies(draft,index);
+  const titleEl=card.querySelector('.score-question-replies-header h3');
+  if(titleEl)titleEl.textContent='好友建議'+(savedReplies.length?' ('+savedReplies.length+')':'');
+  if(!savedReplies.length){
+    panel.replaceChildren();
+    if(!draft?.shares?.length){
+      panel.textContent='尚未分享到聊天室，分享後會自動保存好友回覆。';
+      if(draft?.attachment){
         const button=document.createElement('button');
         button.type='button';
+        button.className='score-subtle-link';
         button.textContent='尋找先前已傳送的求助';
         button.onclick=async()=>{
           button.disabled=true;
@@ -4664,92 +5154,405 @@ function mountScoreQuestionReplies(){
             if(!card.isConnected)return;
             if(!shares.length){feedback.textContent='找不到可連結的舊訊息。';return;}
             const questions=d.questions.slice();
-            questions[index]={...questions[index],shares};
+            questions[index]={...questions[index],id:ensureQuestionId(questions[index]),shares};
             if(!storePracticeChanges({questions})){feedback.textContent='無法儲存訊息連結。';return;}
-            await query();
+            await syncSingleQuestionReplies(index,{silent:false});
           }catch(error){feedback.textContent=error.messageZh||'無法尋找舊訊息。';}
           finally{button.disabled=false;}
         };
         panel.append(button);
-        return;
       }
-      loading=true;
-      refresh.disabled=true;
-      panel.textContent='正在載入回覆…';
+    }else{
+      panel.textContent='還沒有回覆，有新建議時會自動存進這裡。';
+    }
+    return;
+  }
+  panel.innerHTML=savedReplies.map(reply=>renderScoreReplyItemHtml(draft,index,reply)).join('');
+}
+
+async function syncSingleQuestionReplies(index,{silent=false}={}){
+  const draft=d.questions[index];
+  const card=document.querySelector('[data-question-index="'+index+'"]');
+  const statusEl=card?.querySelector('[data-question-reply-status]');
+  const refresh=card?.querySelector('[data-question-refresh]');
+  if(!draft?.shares?.length)return {addedCount:0,ok:false};
+  if(!window.practiceBuddies?.isStudioReady?.()){
+    if(!silent&&statusEl)statusEl.textContent='請先登入已驗證帳號並保持連線，才能從聊天室更新新回覆（下方仍保留已保存內容）。';
+    return {addedCount:0,ok:false};
+  }
+  if(refresh)refresh.disabled=true;
+  if(!silent&&statusEl)statusEl.textContent='正在檢查新回覆…';
+  try{
+    const result=await window.practiceBuddies.loadScoreQuestionReplies(draft.shares);
+    const pos=findQuestionIndex(draft);
+    if(pos<0)return {addedCount:0,ok:false};
+    const {question:updated,addedCount,changed}=mergeRepliesIntoQuestion(d.questions[pos],result.replies);
+    if(changed){
+      const next=d.questions.slice();
+      next[pos]=updated;
+      storePracticeChanges({questions:next});
+      if(page===3)syncScoreQuestionsUI();
+    }
+    const freshCard=document.querySelector('[data-question-index="'+pos+'"]');
+    const freshStatus=freshCard?.querySelector('[data-question-reply-status]');
+    if(freshStatus){
+      if(addedCount>0)freshStatus.textContent='已新保存 '+addedCount+' 則好友回覆到我的樂譜。';
+      else if(result.incomplete)freshStatus.textContent='部分聊天室目前無法讀取，已顯示本機保存的回覆。';
+      else if(!silent)freshStatus.textContent='已是最新回覆。';
+    }
+    return {addedCount,ok:true};
+  }catch(error){
+    if(!silent&&statusEl&&card?.isConnected){
+      statusEl.textContent=(error?.messageZh||'目前無法連線檢查新回覆')+'（已保留先前保存的建議）。';
+    }
+    return {addedCount:0,ok:false};
+  }finally{
+    if(refresh&&refresh.isConnected)refresh.disabled=false;
+  }
+}
+
+async function autoSyncScoreQuestionReplies(force=false){
+  if(page!==3||!window.practiceBuddies?.isStudioReady?.())return;
+  if(scoreAutoSyncPromise)return scoreAutoSyncPromise;
+  const now=Date.now();
+  if(!force&&now-lastScoreAutoSyncAt<8000)return;
+  const targets=(d.questions||[]).map((q,index)=>({q,index})).filter(it=>it.q.shares?.length);
+  if(!targets.length)return;
+  lastScoreAutoSyncAt=now;
+  scoreAutoSyncPromise=(async()=>{
+    let totalAdded=0;
+    const updated=d.questions.slice();
+    let anyChanged=false;
+    for(const {q,index} of targets){
       try{
-        const result=draft.shares?.length?await window.practiceBuddies.loadScoreQuestionReplies(draft.shares):{replies:[]};
-        if(!card.isConnected)return;
-        const replies=draft.answer?[{id:'legacy:'+index,name:'先前的建議',text:draft.answer},...result.replies]:result.replies;
-        panel.replaceChildren();
-        if(!replies.length)panel.textContent='還沒有朋友回覆。';
-        for(const reply of replies){
-          const item=document.createElement('article');
-          item.className='score-question-reply';
-          item.innerHTML='<strong>'+esc(reply.name)+'</strong><p>'+esc(reply.text)+'</p>';
-          const button=document.createElement('button');
-          button.type='button';
-          const adopted=()=>d.tasks.some(goal=>goal.scoreReplyId===reply.id&&!goal.deleted);
-          button.textContent=adopted()?'已加入練習目標':'採納為練習目標';
-          button.disabled=adopted();
-          button.onclick=()=>{
-            if(adopted())return;
-            const target={name:draft.name,bars:draft.bars,goal:reply.text,bpm:60,done:false,scoreReplyId:reply.id};
-            if(storePracticeChanges({tasks:[...d.tasks,target]})){button.disabled=true;button.textContent='已加入練習目標';}
-            else $('#score-question-status').textContent='無法儲存練習目標。';
-          };
-          item.append(button);
-          panel.append(item);
+        const result=await window.practiceBuddies.loadScoreQuestionReplies(q.shares);
+        const pos=updated.findIndex(item=>(q.id&&item.id===q.id)||(q.attachment?.id&&item.attachment?.id===q.attachment.id)||item===q);
+        if(pos<0)continue;
+        const merged=mergeRepliesIntoQuestion(updated[pos],result.replies);
+        if(merged.changed){
+          updated[pos]=merged.question;
+          totalAdded+=merged.addedCount;
+          anyChanged=true;
         }
-        if(result.incomplete)panel.append('部分聊天室的回覆目前無法讀取。');
-      }catch(error){if(card.isConnected)panel.textContent=error.messageZh||'回覆載入失敗。';}
-      finally{
-        loading=false;
-        refresh.disabled=false;
+      }catch{}
+    }
+    if(anyChanged&&storePracticeChanges({questions:updated})){
+      if(page===3){
+        syncScoreQuestionsUI();
+        if(totalAdded>0&&$('#score-question-status')){
+          $('#score-question-status').textContent='已自動儲存 '+totalAdded+' 則新的好友回覆到我的樂譜。';
+        }
       }
-    };
-    refresh.onclick=()=>void query();
-    card.addEventListener('toggle',()=>{if(card.open)void query();});
+    }
+  })().finally(()=>{scoreAutoSyncPromise=null;});
+  return scoreAutoSyncPromise;
+}
+window.triggerScoreRepliesSync=()=>void autoSyncScoreQuestionReplies(true);
+
+window.mergeScoreQuestionRepliesByShare=(chatKey,messageId,incomingReplies)=>{
+  if(!chatKey||!messageId||!Array.isArray(incomingReplies)||!incomingReplies.length)return 0;
+  let totalAdded=0, anyChanged=false;
+  const next=d.questions.map(q=>{
+    if(!Array.isArray(q.shares)||!q.shares.some(s=>s.key===chatKey&&s.messageId===messageId))return q;
+    const merged=mergeRepliesIntoQuestion(q,incomingReplies);
+    if(merged.changed){
+      anyChanged=true;
+      totalAdded+=merged.addedCount;
+      return merged.question;
+    }
+    return q;
+  });
+  if(anyChanged){
+    storePracticeChanges({questions:next});
+    if(page===3){
+      syncScoreQuestionsUI();
+      if(totalAdded>0&&$('#score-question-status')){
+        $('#score-question-status').textContent='已從聊天室同步保存 '+totalAdded+' 則好友回覆到我的樂譜。';
+      }
+    }
+  }
+  return totalAdded;
+};
+
+function mountScoreQuestionReplies(){
+  for(const card of document.querySelectorAll('[data-question-index]')){
+    const index=Number(card.dataset.questionIndex);
+    const refresh=card.querySelector('[data-question-refresh]');
+    const draft=d.questions[index];
+    renderSavedRepliesIntoCard(card,draft,index);
+    if(refresh)refresh.onclick=()=>void syncSingleQuestionReplies(index,{silent:false});
+    card.addEventListener('toggle',()=>{
+      if(card.open&&d.questions[index]?.shares?.length)void syncSingleQuestionReplies(index,{silent:true});
+    });
+  }
+}
+
+function scoreShelfDrawerContent(){
+  const noteIcon=scoreSvg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',15);
+  const docIcon=scoreSvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',15);
+  const closeSm=scoreSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',14);
+  const plusSm=scoreSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',13);
+  const itemsHtml=scoreLibrary.map(item=>{
+    const active=item.id===scoreId;
+    const sizeText=formatScoreSize(item.size);
+    return `<div class="score-shelf-item${active?' is-active':''}">
+      <button type="button" class="score-shelf-pick" data-a="score-shelf-open:${esc(item.id)}" data-score-id="${esc(item.id)}" aria-current="${active?'true':'false'}">
+        <span class="score-shelf-pick-icon">${docIcon}</span>
+        <span class="score-shelf-pick-info"><strong>${esc(item.title)}</strong><small>上次第 ${item.lastPage||1} 頁${sizeText?' · '+sizeText:''}</small></span>
+      </button>
+      <button type="button" class="score-reply-del-btn" data-a="score-shelf-delete:${esc(item.id)}" data-score-id="${esc(item.id)}" title="從樂譜櫃移除" aria-label="從樂譜櫃移除「${esc(item.title)}」">${closeSm}</button>
+    </div>`;
+  }).join('');
+  const demoHtml=`<div class="score-shelf-item${!pdf?' is-active':''}">
+    <button type="button" class="score-shelf-pick" data-a="demo-score" aria-current="${!pdf?'true':'false'}">
+      <span class="score-shelf-pick-icon">${noteIcon}</span>
+      <span class="score-shelf-pick-info"><strong>Harp Assignment</strong><small>內建示範樂譜</small></span>
+    </button>
+  </div>`;
+  return `<div class="score-shelf-head">
+      <div class="score-shelf-head-text"><span class="score-shelf-label">本機樂譜櫃${scoreLibrary.length?' ('+scoreLibrary.length+')':''}</span><small>僅存在這台裝置，不佔雲端容量</small></div>
+      <button type="button" class="score-subtle-link score-shelf-import-btn" data-a="score-import-pdf">${plusSm}<span>匯入 PDF</span></button>
+    </div>
+    ${scoreShelfNotice?'<p class="score-shelf-notice" role="status">'+esc(scoreShelfNotice)+'</p>':''}
+    ${!scoreLibrary.length?'<p class="score-shelf-empty">匯入 PDF 後會自動存進樂譜櫃，下次開啟會直接回到上次頁碼。</p>':''}
+    <div class="score-shelf-list">${itemsHtml}${demoHtml}</div>`;
+}
+
+function syncScoreShelfUI(){
+  const root=$('#score-editor');
+  if(!root)return;
+  const trigger=root.querySelector('.score-shelf-trigger');
+  const count=root.querySelector('.score-shelf-count');
+  const drawer=$('#score-shelf-drawer');
+  if(trigger)trigger.setAttribute('aria-expanded',String(scoreLibraryOpen));
+  if(count)count.textContent=scoreLibrary.length?scoreLibrary.length+' 份':'樂譜櫃';
+  if(drawer){
+    drawer.hidden=!scoreLibraryOpen;
+    drawer.innerHTML=scoreShelfDrawerContent();
   }
 }
 
 function scoreSection(){
-  return `<section id="score-editor"><h2>${esc(pdfname)}</h2>
-    <label for="pdf">選擇 PDF 樂譜</label><input id="pdf" type="file" accept="application/pdf">
-    <div class="score-toolbar">
-      <label for="score-brush">筆刷<select id="score-brush">
-        <option value="pen"${scoreBrush==='pen'?' selected':''}>實線筆</option>
-        <option value="highlight"${scoreBrush==='highlight'?' selected':''}>螢光筆</option>
-        <option value="dash"${scoreBrush==='dash'?' selected':''}>虛線筆</option>
-        <option value="erase"${scoreBrush==='erase'?' selected':''}>橡皮擦</option>
-      </select></label>
-      <label for="score-color">顏色<input id="score-color" type="color" value="${scoreColor}"></label>
-      <label for="score-width">粗細<input id="score-width" type="range" min="1" max="24" value="${scoreWidth}"></label>
+  const title=displayScoreTitle(pdfname);
+  const svgIcon=(path,size=18)=>scoreSvg(path,size);
+  const chevronDownIcon=scoreSvg('<polyline points="6 9 12 15 18 9"/>',15);
+  const penIcon=svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>');
+  const askIcon=svgIcon('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>');
+  const exportIcon=svgIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>');
+  const highlightIcon=svgIcon('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',16);
+  const dashIcon=svgIcon('<path d="M4 12h3"/><path d="M10.5 12h3"/><path d="M17 12h3"/>',16);
+  const eraserIcon=svgIcon('<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/>',16);
+  const undoIcon=svgIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>',16);
+  const redoIcon=svgIcon('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/>',16);
+  const trashIcon=svgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',16);
+  const prevIcon=svgIcon('<polyline points="15 18 9 12 15 6"/>',16);
+  const nextIcon=svgIcon('<polyline points="9 18 15 12 9 6"/>',16);
+  const minusIcon=svgIcon('<line x1="5" y1="12" x2="19" y2="12"/>',15);
+  const plusIcon=svgIcon('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',15);
+  const brushes=[
+    ['pen','實線筆',svgIcon('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',16)],
+    ['highlight','螢光筆',highlightIcon],
+    ['dash','虛線筆',dashIcon],
+    ['erase','橡皮擦',eraserIcon]
+  ];
+  const colorSwatches=scoreQuickColors.map(([hex,label])=>
+    `<button type="button" class="score-swatch" data-score-color="${hex}" style="--swatch:${hex}" aria-label="${label}" title="${label}" aria-pressed="${scoreColor.toLowerCase()===hex}"></button>`
+  ).join('');
+  return `<section id="score-editor">
+    <div class="score-head">
+      <div class="score-title-wrap">
+        <button type="button" class="score-shelf-trigger" data-a="score-shelf-toggle" aria-expanded="${scoreLibraryOpen}" aria-controls="score-shelf-drawer" title="開啟樂譜櫃切換樂譜">
+          <h2>${esc(title)}</h2>
+          <span class="score-shelf-count">${scoreLibrary.length?scoreLibrary.length+' 份':'樂譜櫃'}</span>
+          <span class="score-shelf-chevron">${chevronDownIcon}</span>
+        </button>
+      </div>
+      <div class="score-icon-bar" role="toolbar" aria-label="樂譜操作">
+        <input id="pdf" type="file" accept="application/pdf" class="sr-only-input" aria-label="開啟本機 PDF 樂譜">
+        <button type="button" id="score-browse" class="score-icon-btn" aria-pressed="${!scoreBrowse}" title="${scoreBrowse?'開啟畫記模式':'結束畫記（切回瀏覽模式）'}" aria-label="${scoreBrowse?'開啟畫記模式':'結束畫記'}">${penIcon}</button>
+        <button type="button" id="score-ask-btn" class="score-icon-btn" data-a="score-quick-ask" title="針對這一頁問好友" aria-label="針對這一頁問好友">${askIcon}</button>
+        <button type="button" id="score-share" class="score-icon-btn score-icon-primary" disabled title="匯出／下載含畫記 PDF" aria-label="匯出／下載含畫記 PDF">${exportIcon}</button>
+      </div>
     </div>
-    <div class="row score-actions">
-      <button type="button" id="score-undo" disabled>復原一筆</button>
-      <button type="button" id="score-clear" disabled>清除本頁</button>
-      <button type="button" id="score-browse" aria-pressed="${scoreBrowse}">瀏覽模式</button>
-      <button type="button" class="primary" id="score-share" disabled>分享／下載樂譜</button>
+    <div id="score-shelf-drawer" class="score-shelf-drawer" ${scoreLibraryOpen?'':'hidden'}>${scoreShelfDrawerContent()}</div>
+    <div id="score-draw-bar" class="score-draw-bar" role="toolbar" aria-label="畫記工具" ${scoreBrowse?'hidden':''}>
+      <div class="score-brush-group" role="group" aria-label="筆刷類型">
+        ${brushes.map(([key,label,icon])=>`<button type="button" class="score-icon-btn score-tool-btn" data-score-brush="${key}" aria-pressed="${scoreBrush===key}" title="${label}" aria-label="${label}">${icon}</button>`).join('')}
+      </div>
+      <div class="score-color-group" role="group" aria-label="畫筆顏色">
+        ${colorSwatches}
+        <label class="score-color-custom" title="自訂顏色"><input id="score-color" type="color" value="${scoreColor}" aria-label="自訂顏色"></label>
+      </div>
+      <div class="score-width-group">
+        <span class="score-width-dot" id="score-width-dot" aria-hidden="true"></span>
+        <input id="score-width" type="range" min="1" max="24" value="${scoreWidth}" aria-label="筆畫粗細" title="筆畫粗細">
+      </div>
+      <div class="score-history-group" role="group" aria-label="畫記編輯">
+        <button type="button" id="score-undo" class="score-icon-btn score-tool-btn" disabled title="復原一筆" aria-label="復原一筆">${undoIcon}</button>
+        <button type="button" id="score-redo" class="score-icon-btn score-tool-btn" disabled title="重做一筆" aria-label="重做一筆">${redoIcon}</button>
+        <button type="button" id="score-clear" class="score-icon-btn score-tool-btn score-icon-danger" disabled title="清除本頁畫記" aria-label="清除本頁畫記">${trashIcon}</button>
+      </div>
     </div>
     <p id="score-status" role="status">正在載入樂譜…</p>
-    <div class="row score-pagination" hidden><button type="button" id="score-prev">上一頁</button>
-      <output id="score-page"></output><button type="button" id="score-next">下一頁</button></div>
-    <div class="sheet" id="score-sheet" hidden>
-      <canvas id="score-document" role="img" aria-label="PDF 樂譜頁面"></canvas>
-      ${pdf?'':'<img id="score-demo-fallback" src="harp-assignment.png" alt="Harp Assignment 豎琴示範樂譜" hidden>'}
-      <canvas id="canvas" aria-label="樂譜畫記"></canvas>
+    <div id="score-nav-bar" class="score-nav-bar" hidden>
+      <div id="score-page-ctrl" class="score-page-ctrl">
+        <button type="button" id="score-prev" class="score-icon-btn score-mini-btn" title="上一頁" aria-label="上一頁">${prevIcon}</button>
+        <output id="score-page" aria-live="polite"></output>
+        <button type="button" id="score-next" class="score-icon-btn score-mini-btn" title="下一頁" aria-label="下一頁">${nextIcon}</button>
+      </div>
+      <span id="score-nav-sep" class="score-nav-sep" aria-hidden="true"></span>
+      <div class="score-zoom-ctrl" role="group" aria-label="縮放比例">
+        <button type="button" id="score-zoom-out" class="score-icon-btn score-mini-btn" title="縮小" aria-label="縮小">${minusIcon}</button>
+        <button type="button" id="score-zoom-reset" class="score-zoom-pill" title="重設為 100%">${Math.round(scoreZoom*100)}%</button>
+        <button type="button" id="score-zoom-in" class="score-icon-btn score-mini-btn" title="放大" aria-label="放大">${plusIcon}</button>
+      </div>
     </div>
-    ${pdf?B('回到示範樂譜','demo-score'):'<p><a href="harp-assignment.pdf" target="_blank" rel="noopener">開啟原始示範 PDF</a></p>'}
-    <small>畫記保存在這個瀏覽器。分享會產生一份含畫記的 PDF。</small></section>`;
+    <div id="score-viewport" class="score-viewport" hidden>
+      <div class="sheet" id="score-sheet" hidden>
+        <canvas id="score-document" role="img" aria-label="PDF 樂譜頁面"></canvas>
+        ${pdf?'':'<img id="score-demo-fallback" src="harp-assignment.png" alt="Harp Assignment 豎琴示範樂譜" hidden>'}
+        <canvas id="canvas" aria-label="樂譜畫記"></canvas>
+      </div>
+    </div>
+    <div id="score-page-replies"></div>
+    <div class="score-foot-meta">
+      <small>樂譜與畫記僅保存在這台裝置（不佔雲端容量）</small>
+      ${pdf?'':'<a href="harp-assignment.pdf" target="_blank" rel="noopener">開啟原始示範 PDF ↗</a>'}
+    </div>
+  </section>`;
 }
 
-function setScoreFile(file){
+async function setScoreFile(file){
+  if(!file){
+    if(!pdf&&!scoreId){scoreLibraryOpen=false;syncScoreShelfUI();return;}
+    scoreSelectionSeq++;
+    if(scoreTask)void scoreTask.then(task=>task.destroy()).catch(()=>{});
+    scoreTask=scoreBytes=null;
+    pdf=null;
+    pdfname='Harp Assignment';
+    scoreId='';
+    scoreNumber=1;
+    scoreZoom=1;
+    scoreLibraryOpen=false;
+    scoreShelfNotice='';
+    persistLastScoreState();
+    render();
+    return;
+  }
+  scoreSelectionSeq++;
+  const seq=scoreSelectionSeq;
+  let meta=null;
+  try{
+    meta=await upsertScoreLibraryFile(file);
+  }catch{
+    scoreLibraryAvailable=false;
+    scoreShelfNotice='瀏覽器目前不允許本機儲存，這份樂譜僅本次有效。';
+  }
+  if(scoreSelectionSeq!==seq)return;
   if(scoreTask)void scoreTask.then(task=>task.destroy()).catch(()=>{});
   scoreTask=scoreBytes=null;
   pdf=file;
-  pdfname=file?.name||'Harp Assignment';
-  scoreNumber=1;
+  pdfname=meta?.name||file.name;
+  scoreId=meta?.id||'';
+  scoreNumber=Math.max(1,Number(meta?.lastPage)||1);
+  scoreZoom=1;
+  scoreLibraryOpen=false;
+  persistLastScoreState();
   render();
+}
+
+async function openLibraryScore(id,targetPage){
+  if(!id)return;
+  if(id===scoreId&&pdf&&(!targetPage||Number(targetPage)===scoreNumber)){
+    scoreLibraryOpen=false;
+    syncScoreShelfUI();
+    return;
+  }
+  const meta=scoreLibrary.find(item=>item.id===id);
+  if(!meta)return;
+  scoreSelectionSeq++;
+  const seq=scoreSelectionSeq;
+  let raw=null;
+  try{raw=await scoreLibraryGetFile(id);}catch{}
+  if(scoreSelectionSeq!==seq)return;
+  const file=normalizeLibraryFile(raw,meta);
+  if(!file){
+    scoreShelfNotice='找不到這份樂譜的本機檔案，可能已被瀏覽器清除。';
+    syncScoreShelfUI();
+    return;
+  }
+  if(scoreTask)void scoreTask.then(task=>task.destroy()).catch(()=>{});
+  scoreTask=scoreBytes=null;
+  pdf=file;
+  pdfname=meta.name;
+  scoreId=meta.id;
+  scoreNumber=Math.max(1,Number(targetPage||meta.lastPage)||1);
+  scoreZoom=1;
+  scoreLibraryOpen=false;
+  scoreShelfNotice='';
+  persistLastScoreState();
+  render();
+}
+
+async function deleteLibraryScore(id){
+  const meta=scoreLibrary.find(item=>item.id===id);
+  if(!meta)return;
+  if(!confirm('從本機樂譜櫃移除「'+meta.title+'」？（會一併清除這份樂譜的本機畫記，已保存的求助紀錄會保留。）'))return;
+  try{await scoreLibraryRemoveEntry(id);}catch{}
+  scoreLibrary=scoreLibrary.filter(item=>item.id!==id);
+  for(const k of Object.keys(d.scoreMarks||{}))if(k.startsWith('id:'+id+':'))delete d.scoreMarks[k];
+  for(const k of [...scoreRedoMap.keys()])if(k.startsWith('id:'+id+':'))scoreRedoMap.delete(k);
+  save();
+  if(scoreId===id){
+    if(scoreLibrary.length)await openLibraryScore(scoreLibrary[0].id);
+    else await setScoreFile(null);
+  }else{
+    syncScoreShelfUI();
+  }
+}
+
+async function initScoreLibrary(){
+  const bootSeq=scoreSelectionSeq;
+  const pref=readLastScorePref();
+  const waitedForRestore=Boolean(pref?.id&&pref.id!=='demo');
+  let restored=false;
+  try{
+    scoreLibrary=await scoreLibraryListMeta();
+    if(scoreSelectionSeq!==bootSeq)return;
+    if(pref?.id&&pref.id!=='demo'){
+      const meta=scoreLibrary.find(item=>item.id===pref.id);
+      if(meta){
+        const raw=await scoreLibraryGetFile(meta.id);
+        if(scoreSelectionSeq!==bootSeq)return;
+        const file=normalizeLibraryFile(raw,meta);
+        if(file){
+          if(scoreTask)void scoreTask.then(task=>task.destroy()).catch(()=>{});
+          scoreTask=scoreBytes=null;
+          pdf=file;
+          pdfname=meta.name;
+          scoreId=meta.id;
+          scoreNumber=Math.max(1,Number(pref.page||meta.lastPage)||1);
+          restored=true;
+        }
+      }
+      if(!restored)saveLastScorePref('demo',1);
+    }else if(pref?.id==='demo'&&Number(pref.page)>1){
+      scoreNumber=Math.max(1,Number(pref.page)||1);
+      restored=true;
+    }
+  }catch{
+    scoreLibraryAvailable=false;
+  }finally{
+    scoreLibraryReady=true;
+  }
+  if(scoreSelectionSeq!==bootSeq){
+    if(page===3)syncScoreShelfUI();
+    return;
+  }
+  if(page===3){
+    if(restored||waitedForRestore)render();
+    else syncScoreShelfUI();
+  }
 }
 
 function getScoreBytes(){
@@ -4777,10 +5580,26 @@ function getScoreDocument(){
 }
 
 function scoreMarks(number,create=true){
+  const legacyKey=JSON.stringify([pdf?.name||'',pdf?.size||0,pdf?.lastModified||0,number]);
+  if(scoreId){
+    const stableKey='id:'+scoreId+':'+number;
+    if(d.scoreMarks&&Object.hasOwn(d.scoreMarks,stableKey))return d.scoreMarks[stableKey];
+    if(d.scoreMarks&&Array.isArray(d.scoreMarks[legacyKey])&&d.scoreMarks[legacyKey].length){
+      if(create){
+        d.scoreMarks[stableKey]=d.scoreMarks[legacyKey];
+        delete d.scoreMarks[legacyKey];
+        return d.scoreMarks[stableKey];
+      }
+      return d.scoreMarks[legacyKey];
+    }
+    if(number===1&&Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname])&&d.marks[pdfname].length){
+      return d.marks[pdfname];
+    }
+    return create?((d.scoreMarks??={})[stableKey]??=[]):[];
+  }
   const legacy=number===1&&Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname]);
   if(legacy)return d.marks[pdfname];
-  const key=JSON.stringify([pdf?.name||'',pdf?.size||0,pdf?.lastModified||0,number]);
-  return create?((d.scoreMarks??={})[key]??=[]):d.scoreMarks?.[key]||[];
+  return create?((d.scoreMarks??={})[legacyKey]??=[]):d.scoreMarks?.[legacyKey]||[];
 }
 
 function paintScoreMarks(canvas,marks){
@@ -4811,31 +5630,108 @@ async function mountScore(){
   const id=++scoreMount;
   const root=$('#score-editor');
   const documentCanvas=$('#score-document'), overlay=$('#canvas'), status=$('#score-status');
-  const undo=$('#score-undo'), clear=$('#score-clear'), share=$('#score-share');
-  const sheet=$('#score-sheet'), prev=$('#score-prev'), next=$('#score-next');
-  undo.disabled=clear.disabled=share.disabled=prev.disabled=next.disabled=true;
+  const undo=$('#score-undo'), redo=$('#score-redo'), clear=$('#score-clear'), share=$('#score-share');
+  const sheet=$('#score-sheet'), viewportEl=$('#score-viewport'), navBar=$('#score-nav-bar');
+  const pageCtrl=$('#score-page-ctrl'), navSep=$('#score-nav-sep');
+  const prev=$('#score-prev'), next=$('#score-next');
+  const zoomOut=$('#score-zoom-out'), zoomIn=$('#score-zoom-in'), zoomReset=$('#score-zoom-reset');
+  const drawBar=$('#score-draw-bar'), browse=$('#score-browse');
+  const widthDot=$('#score-width-dot'), widthInput=$('#score-width'), colorInput=$('#score-color');
+  undo.disabled=redo.disabled=clear.disabled=share.disabled=prev.disabled=next.disabled=true;
   status.textContent='正在載入樂譜…';
   sheet.hidden=true;
+  viewportEl.hidden=true;
+  navBar.hidden=true;
+  if(!scoreLibraryReady&&!pdf&&!scoreId){
+    const pref=readLastScorePref();
+    if(pref?.id&&pref.id!=='demo'){
+      status.textContent='正在還原上次開啟的樂譜…';
+      return;
+    }
+  }
   const active=()=>root.isConnected&&id===scoreMount;
   let loading=true, stroke=null;
+  const pageKey=scorePageKey(scoreNumber);
   const marks=scoreMarks(scoreNumber);
+  const redoStack=scoreRedoMap.get(pageKey)||[];
+  scoreRedoMap.set(pageKey,redoStack);
   const draw=()=>{
     paintScoreMarks(overlay,marks);
     undo.disabled=clear.disabled=loading||!marks.length;
+    redo.disabled=loading||!redoStack.length;
   };
-  $('#score-brush').onchange=event=>{scoreBrush=event.target.value;};
-  $('#score-color').oninput=event=>{scoreColor=event.target.value;};
-  $('#score-width').oninput=event=>{scoreWidth=Number(event.target.value);};
-  const browse=$('#score-browse');
+  const syncColorUI=()=>{
+    const cur=String(scoreColor||'').toLowerCase();
+    root.querySelectorAll('[data-score-color]').forEach(btn=>{
+      btn.setAttribute('aria-pressed',String(btn.dataset.scoreColor.toLowerCase()===cur));
+    });
+    if(colorInput&&colorInput.value.toLowerCase()!==cur)colorInput.value=scoreColor;
+    if(widthDot)widthDot.style.background=scoreColor;
+  };
+  const syncWidthUI=()=>{
+    if(widthDot){
+      const px=Math.max(4,Math.min(18,Math.round(scoreWidth*0.75+3)));
+      widthDot.style.width=px+'px';
+      widthDot.style.height=px+'px';
+      widthDot.style.background=scoreColor;
+    }
+  };
+  const syncBrushUI=()=>{
+    root.querySelectorAll('[data-score-brush]').forEach(btn=>{
+      btn.setAttribute('aria-pressed',String(btn.dataset.scoreBrush===scoreBrush));
+    });
+  };
   const updateBrowse=()=>{
-    browse.setAttribute('aria-pressed',String(scoreBrowse));
+    const drawing=!scoreBrowse;
+    browse.setAttribute('aria-pressed',String(drawing));
+    browse.title=drawing?'結束畫記（切回瀏覽模式）':'開啟畫記模式';
+    browse.setAttribute('aria-label',drawing?'結束畫記':'開啟畫記模式');
+    if(drawBar)drawBar.hidden=scoreBrowse;
     overlay.classList.toggle('score-browsing',scoreBrowse);
   };
+  const applyScoreZoom=()=>{
+    scoreZoom=Math.min(2,Math.max(0.75,Math.round(scoreZoom*4)/4));
+    if(Math.abs(scoreZoom-1)<0.001){
+      sheet.style.width='';
+      sheet.style.maxWidth='';
+    }else{
+      const containerW=viewportEl.clientWidth||(root.clientWidth-40)||720;
+      const baseW=Math.max(260,Math.min(containerW-4,720));
+      sheet.style.maxWidth='none';
+      sheet.style.width=Math.round(baseW*scoreZoom)+'px';
+    }
+    if(zoomReset)zoomReset.textContent=Math.round(scoreZoom*100)+'%';
+    if(zoomOut)zoomOut.disabled=loading||scoreZoom<=0.75;
+    if(zoomIn)zoomIn.disabled=loading||scoreZoom>=2;
+  };
+  root.querySelectorAll('[data-score-brush]').forEach(btn=>{
+    btn.onclick=()=>{scoreBrush=btn.dataset.scoreBrush;syncBrushUI();};
+  });
+  root.querySelectorAll('[data-score-color]').forEach(btn=>{
+    btn.onclick=()=>{scoreColor=btn.dataset.scoreColor;syncColorUI();};
+  });
+  if(colorInput)colorInput.oninput=event=>{scoreColor=event.target.value;syncColorUI();};
+  if(widthInput)widthInput.oninput=event=>{scoreWidth=Number(event.target.value);syncWidthUI();};
+  if(zoomOut)zoomOut.onclick=()=>{scoreZoom-=0.25;applyScoreZoom();};
+  if(zoomIn)zoomIn.onclick=()=>{scoreZoom+=0.25;applyScoreZoom();};
+  if(zoomReset)zoomReset.onclick=()=>{scoreZoom=1;applyScoreZoom();};
   browse.onclick=()=>{scoreBrowse=!scoreBrowse;updateBrowse();};
+  syncBrushUI();
+  syncColorUI();
+  syncWidthUI();
   updateBrowse();
-  undo.onclick=()=>{marks.pop();save();draw();};
+  undo.onclick=()=>{
+    if(!marks.length)return;
+    redoStack.push(marks.pop());
+    save();draw();
+  };
+  redo.onclick=()=>{
+    if(!redoStack.length)return;
+    marks.push(redoStack.pop());
+    save();draw();
+  };
   clear.onclick=()=>{
-    if(window.confirm('清除這一頁的所有畫記？')){marks.length=0;save();draw();}
+    if(window.confirm('清除這一頁的所有畫記？')){marks.length=0;redoStack.length=0;save();draw();}
   };
   const point=event=>{
     const bounds=overlay.getBoundingClientRect();
@@ -4844,6 +5740,7 @@ async function mountScore(){
   overlay.onpointerdown=event=>{
     if(loading||scoreBrowse||stroke||event.button!==0)return;
     overlay.setPointerCapture(event.pointerId);
+    redoStack.length=0;
     stroke={pointerId:event.pointerId,color:scoreColor,brush:scoreBrush,width:scoreWidth,points:[point(event)]};
     marks.push(stroke);
     draw();
@@ -4864,10 +5761,12 @@ async function mountScore(){
   try{
     const doc=await getScoreDocument();
     if(!active())return;
+    const clampedPage=Math.max(1,Math.min(doc.numPages,Number(scoreNumber)||1));
+    if(clampedPage!==scoreNumber){scoreNumber=clampedPage;persistLastScoreState();}
     const pdfPage=await doc.getPage(scoreNumber);
     if(!active())return;
     const box=pdfPage.getViewport({scale:1});
-    const viewport=pdfPage.getViewport({scale:1100/Math.max(box.width,box.height)});
+    const viewport=pdfPage.getViewport({scale:1600/Math.max(box.width,box.height)});
     const fallback=$('#score-demo-fallback');
     if(fallback)fallback.hidden=true;
     documentCanvas.hidden=false;
@@ -4878,18 +5777,24 @@ async function mountScore(){
     await scoreRenderTask.promise;
     if(!active())return;
     loading=false;
+    viewportEl.hidden=false;
     sheet.hidden=false;
+    navBar.hidden=false;
     status.textContent='';
     const pageLabel=$('#score-page');
-    pageLabel.textContent='第 '+scoreNumber+' / '+doc.numPages+' 頁';
-    pageLabel.parentElement.hidden=doc.numPages===1;
+    pageLabel.textContent=scoreNumber+' / '+doc.numPages;
+    const singlePage=doc.numPages<=1;
+    if(pageCtrl)pageCtrl.hidden=singlePage;
+    if(navSep)navSep.hidden=singlePage;
     prev.disabled=scoreNumber===1;
     next.disabled=scoreNumber===doc.numPages;
-    prev.onclick=()=>{scoreNumber--;mountScore();};
-    next.onclick=()=>{scoreNumber++;mountScore();};
+    prev.onclick=()=>{scoreNumber--;persistLastScoreState();mountScore();};
+    next.onclick=()=>{scoreNumber++;persistLastScoreState();mountScore();};
     share.disabled=false;
     share.onclick=()=>prepareScoreShare(doc);
+    applyScoreZoom();
     draw();
+    renderScorePageReplies();
   }catch{
     if(!active())return;
     scoreTask=scoreBytes=null;
@@ -4900,11 +5805,18 @@ async function mountScore(){
       overlay.height=800;
       sheet.style.aspectRatio='1224 / 1584';
       fallback.hidden=false;
+      viewportEl.hidden=false;
       sheet.hidden=false;
+      navBar.hidden=false;
+      if(pageCtrl)pageCtrl.hidden=true;
+      if(navSep)navSep.hidden=true;
       loading=false;
+      applyScoreZoom();
       draw();
+      renderScorePageReplies();
       status.textContent='已顯示示範圖片。若要匯出含畫記的 PDF，請從網站預覽開啟。';
     }else{
+      renderScorePageReplies();
       status.textContent='無法載入這份 PDF。請確認網路連線，或選擇未加密的 PDF。';
     }
   }
@@ -5116,7 +6028,7 @@ if(a==='lap-goal'){
   b.outerHTML='<small role="status">已加入練習目標</small>';
   return;
 }
-if(a==='go'){page=i;}if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
+if(a==='go'){if(i===11){if(page===11){window.practiceBuddies?.openChatHome?.();return;}window.practiceBuddies?.resetChatHome?.();}page=i;}if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
 if(a==='lesson-edit'){openLessonNote(i);return;}
 if(a==='lesson-share'){shareLessonNote(i);return;}
 if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
@@ -5145,8 +6057,8 @@ if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');re
     $('#clock')?.focus();
   });
   return;
-}if(a==='start-piece'){detachedPracticeItem=null;toolsTab='session';selectedPiece=i;selected=-1;liveSessionPieceSnapshot=snapshotPracticeItem(savedPieces()[i]);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){detachedPracticeItem=null;toolsTab='session';selectedPiece=-1;selected=i;liveSessionPieceSnapshot=snapshotPracticeItem(d.tasks[i]);setSingleTempo(d.tasks[i].bpm);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){setPracticeTimer(!running);return}if(a==='reset'){if((practiceLaps.length||hasLapFields(lapDraft,lapFields))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=running?Date.now():0;const dr=activePracticeDraft();if(dr){dr.elapsed=0;dr.reminderDismissed=false;dr.alarmPlayed=false;}resetPracticeLaps();saveLivePracticeSession();syncDiscardDraftButton();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;if(timedPractice){page=2;toolsTab='session';save();render();if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」並開始計時。';if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);else $('#clock')?.focus();return;}page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){setScoreFile(null);return;}
-if(a==='question'||a==='question-share'){void saveScoreQuestion(a==='question-share');return;}if(a==='question-share-saved'){void shareSavedScoreQuestion(i);return;}if(a==='question-edit'){editScoreQuestion(i);return;}if(a==='question-delete'){deleteScoreQuestion(i);return;}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
+}if(a==='start-piece'){detachedPracticeItem=null;toolsTab='session';selectedPiece=i;selected=-1;liveSessionPieceSnapshot=snapshotPracticeItem(savedPieces()[i]);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){detachedPracticeItem=null;toolsTab='session';selectedPiece=-1;selected=i;liveSessionPieceSnapshot=snapshotPracticeItem(d.tasks[i]);setSingleTempo(d.tasks[i].bpm);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){setPracticeTimer(!running);return}if(a==='reset'){if((practiceLaps.length||hasLapFields(lapDraft,lapFields))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=running?Date.now():0;const dr=activePracticeDraft();if(dr){dr.elapsed=0;dr.reminderDismissed=false;dr.alarmPlayed=false;}resetPracticeLaps();saveLivePracticeSession();syncDiscardDraftButton();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;if(timedPractice){page=2;toolsTab='session';save();render();if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」並開始計時。';if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);else $('#clock')?.focus();return;}page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){void setScoreFile(null);return;}if(a==='score-shelf-toggle'){scoreLibraryOpen=!scoreLibraryOpen;syncScoreShelfUI();return;}if(a==='score-import-pdf'){$('#pdf')?.click();return;}if(a==='score-shelf-open'){void openLibraryScore(b.dataset.scoreId||x);return;}if(a==='score-shelf-delete'){void deleteLibraryScore(b.dataset.scoreId||x);return;}if(a==='score-quick-ask'){toggleScoreQuestionCompose(true,{syncCurrentPage:true,scroll:true,focusField:true});return;}if(a==='score-q-compose-toggle'){toggleScoreQuestionCompose(undefined,{focusField:true});return;}if(a==='score-q-filter'){scoreQuestionFilter=x==='current'?'current':'all';syncScoreQuestionsUI();return;}
+if(a==='question'||a==='question-share'){void saveScoreQuestion(a==='question-share');return;}if(a==='question-share-saved'){void shareSavedScoreQuestion(i);return;}if(a==='question-edit'){editScoreQuestion(i);return;}if(a==='question-delete'){deleteScoreQuestion(i);return;}if(a==='question-load-pdf'){void loadScoreQuestionPdf(i);return;}if(a==='score-jump-page'){scoreNumber=Math.max(1,i||1);persistLastScoreState();void mountScore();$('#score-editor')?.scrollIntoView({behavior:'smooth',block:'start'});return;}if(a==='question-reply-adopt'){const draft=d.questions[i],replyId=b.dataset.replyId;const reply=questionVisibleReplies(draft,i).find(r=>r.id===replyId);if(draft&&reply){if(adoptScoreReplyAsGoal(draft,reply)){syncScoreQuestionsUI();}else if($('#score-question-status'))$('#score-question-status').textContent='無法儲存練習目標。';}return;}if(a==='question-reply-delete'){deleteSavedScoreReply(i,b.dataset.replyId);return;}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;
 if(a==='month'){
@@ -5164,4 +6076,4 @@ if(timedPractice){
   return;
 }
 const hadDraft=hasPracticeDraft();
-detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0])setScoreFile(x.files[0]);if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=metronome-voice-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-score-replies-v1"></script></html>
+detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=metronome-voice-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-home-v3"></script></html>

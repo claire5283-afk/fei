@@ -277,10 +277,47 @@ window.practiceBuddies = (() => {
     return {
       plan:{tasks:[],repertoire:[],timedPracticePlan:[],timedPracticePresets:[],instruments:[],removedInstruments:[]},
       calendar:{events:[]},
-      notes:{lessonNotes:[]},
+      notes:{lessonNotes:[],questions:[]},
       listening:{tracks:[],playlist:'',listname:''},
       prefs:{theme:0,sticker:'♫',rhythmPresets:[],friendPreferences:{}}
     };
+  }
+
+  function sanitizeQuestionsForSync(list){
+    if(!Array.isArray(list))return [];
+    return list.filter(item=>item&&typeof item==='object').map(item=>{
+      const savedReplies=Array.isArray(item.savedReplies)?item.savedReplies.filter(r=>r&&typeof r==='object'&&r.id).map(r=>({
+        id:String(r.id),
+        from:typeof r.from==='string'?r.from:'',
+        name:typeof r.name==='string'?r.name:'好友',
+        text:typeof r.text==='string'?r.text:'',
+        sentAt:Number(r.sentAt)||0,
+        savedAt:Number(r.savedAt)||0,
+        chatKey:typeof r.chatKey==='string'?r.chatKey:'',
+        messageId:typeof r.messageId==='string'?r.messageId:''
+      })):[];
+      const clean={
+        id:typeof item.id==='string'?item.id:'',
+        name:typeof item.name==='string'?item.name:'',
+        scoreName:typeof item.scoreName==='string'?item.scoreName:'',
+        bars:typeof item.bars==='string'?item.bars:'',
+        measures:typeof item.measures==='string'?item.measures:'',
+        text:typeof item.text==='string'?item.text:'',
+        answer:typeof item.answer==='string'?item.answer:''
+      };
+      if(Number.isInteger(item.scorePage)&&item.scorePage>0)clean.scorePage=item.scorePage;
+      if(item.attachment&&typeof item.attachment==='object'&&item.attachment.id){
+        clean.attachment={id:String(item.attachment.id),name:String(item.attachment.name||'')};
+      }
+      if(Array.isArray(item.shares)){
+        clean.shares=item.shares.filter(s=>s&&s.key&&s.messageId).map(s=>({key:String(s.key),messageId:String(s.messageId)}));
+      }
+      if(savedReplies.length)clean.savedReplies=savedReplies;
+      if(Array.isArray(item.dismissedReplyIds)&&item.dismissedReplyIds.length){
+        clean.dismissedReplyIds=item.dismissedReplyIds.map(String);
+      }
+      return clean;
+    });
   }
 
   function readSectionData(section){
@@ -298,7 +335,10 @@ window.practiceBuddies = (() => {
       return {events:Array.isArray(d.events)?d.events:[]};
     }
     if(section==='notes'){
-      return {lessonNotes:Array.isArray(d.lessonNotes)?d.lessonNotes:[]};
+      return {
+        lessonNotes:Array.isArray(d.lessonNotes)?d.lessonNotes:[],
+        questions:sanitizeQuestionsForSync(d.questions)
+      };
     }
     if(section==='listening'){
       return {
@@ -345,6 +385,7 @@ window.practiceBuddies = (() => {
       d.events=Array.isArray(data.events)?data.events:[];
     }else if(section==='notes'){
       d.lessonNotes=Array.isArray(data.lessonNotes)?data.lessonNotes:[];
+      if(Array.isArray(data.questions))d.questions=data.questions;
     }else if(section==='listening'){
       d.tracks=Array.isArray(data.tracks)?data.tracks:[];
       d.playlist=typeof data.playlist==='string'?data.playlist:'';
@@ -397,7 +438,7 @@ window.practiceBuddies = (() => {
     if(studioSyncMessage){el.textContent=studioSyncMessage;return;}
     if(studioSyncState==='syncing'||pendingCount){el.textContent='正在同步帳號資料（剩餘 '+Math.max(1,pendingCount)+' 項）…';return;}
     if(studioSyncState==='loading'){el.textContent='正在載入雲端帳號資料…';return;}
-    if(studioSyncState==='synced'){el.textContent='已同步（課表、目標、曲庫、行事曆、上課筆記、聽辨筆記與偏好設定）';return;}
+    if(studioSyncState==='synced'){el.textContent='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記與偏好設定）';return;}
     el.textContent='等待同步。';
   }
 
@@ -410,6 +451,10 @@ window.practiceBuddies = (() => {
     }
     if(page===2&&typeof hasPracticeDraft==='function'&&hasPracticeDraft()){
       window.syncPracticePickOptions?.();
+      return;
+    }
+    if(!prefsChanged&&page===3&&typeof window.syncScoreQuestionsUI==='function'){
+      window.syncScoreQuestionsUI();
       return;
     }
     render();
@@ -468,7 +513,7 @@ window.practiceBuddies = (() => {
         }
       }else if(!Object.keys(studioPending).length){
         studioSyncState='synced';
-        if(!studioSyncMessage)studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、聽辨筆記與偏好設定）';
+        if(!studioSyncMessage)studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記與偏好設定）';
       }
     }finally{
       studioFlushing=false;
@@ -589,8 +634,16 @@ window.practiceBuddies = (() => {
           if(studioPending[sec]===payload)delete studioPending[sec];
         }else if(payload!==studioLocalPayload[sec]){
           try{
-            applySectionData(sec,JSON.parse(payload));
-            studioLocalPayload[sec]=payload;
+            const parsed=JSON.parse(payload);
+            const hadLocalQuestions=sec==='notes'&&!Array.isArray(parsed?.questions)&&Array.isArray(d.questions)&&d.questions.length>0;
+            applySectionData(sec,parsed);
+            if(hadLocalQuestions){
+              const mergedPayload=JSON.stringify(readSectionData(sec));
+              studioLocalPayload[sec]=mergedPayload;
+              studioPending[sec]=mergedPayload;
+            }else{
+              studioLocalPayload[sec]=payload;
+            }
             remoteChanged=true;
             if(sec==='prefs')prefsChanged=true;
           }catch{}
@@ -603,7 +656,7 @@ window.practiceBuddies = (() => {
         scheduleStudioFlush(uid,epoch,300);
       }else if(studioLoadedFromServer){
         studioSyncState='synced';
-        studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、聽辨筆記與偏好設定）';
+        studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記與偏好設定）';
       }
       updateStudioSyncUI();
     },error=>{
@@ -621,7 +674,7 @@ window.practiceBuddies = (() => {
 
   function importGuestStudioToAccount(){
     if(!user?.emailVerified||!guestStudioSnapshot)return;
-    if(!window.confirm('要用這台裝置原本的訪客資料（課表、目標、曲目、行事曆、上課筆記與聽辨筆記）覆蓋目前帳號的雲端設定嗎？'))return;
+    if(!window.confirm('要用這台裝置原本的訪客資料（課表、目標、曲目、行事曆、上課筆記、樂譜求助與聽辨筆記）覆蓋目前帳號的雲端設定嗎？'))return;
     const uid=user.uid;
     STUDIO_SECTIONS.forEach(sec=>{
       if(!guestStudioSnapshot[sec])return;
@@ -852,7 +905,7 @@ window.practiceBuddies = (() => {
       stopChatHubThread();
       root.innerHTML=html+'<section id="account-social"></section>'+
         '<section id="account-studio-sync"><h2>帳號雲端同步</h2><p id="account-studio-status" role="status"></p>'+
-        '<p><small>同步範圍：今日練習課表與範本、練習目標、已儲存曲目、樂器分類、行事曆、私人上課筆記、聽辨筆記、主題貼圖、複節奏組合與好友備註。（PDF 樂譜檔與畫記維持本機儲存）</small></p>'+
+        '<p><small>同步範圍：今日練習課表與範本、練習目標、已儲存曲目、樂器分類、行事曆、私人上課筆記、樂譜求助與好友回覆、聽辨筆記、主題貼圖、複節奏組合與好友備註。（PDF 樂譜檔與畫記維持本機儲存）</small></p>'+
         '<div class="buddy-buttons">'+action('立即同步','account-studio-retry')+
         (guestStudioSnapshot?action('匯入本機訪客計畫與資料','account-studio-import-guest'):'')+'</div></section>'+
         '<section><h2>練習紀錄</h2><p id="account-history-status" role="status">'+safe(historyStatus)+'</p>'
@@ -1088,6 +1141,7 @@ window.practiceBuddies = (() => {
     if(activeThread&&!activeThread.dataset.edge.startsWith('group:')&&!invites.has(activeThread.dataset.edge))activeThread.close();
     drawFriends();
     drawChatHubList();
+    if(page===3)window.triggerScoreRepliesSync?.();
     syncChatHubThread();
     updateMessageBadge();
     refreshWeekly();
@@ -1369,6 +1423,7 @@ window.practiceBuddies = (() => {
       if(chatDetails?.dataset.groupId)chatDetails.dispatchEvent(new Event('group-change'));
       publishMemberCards();
       drawGroups();drawChatHubList();syncChatHubThread();updateMessageBadge();
+      if(page===3)window.triggerScoreRepliesSync?.();
     },()=>{if(epoch===authEpoch){groupState='offline';drawGroups();drawChatHubList();}}));
   }
 
@@ -1541,7 +1596,7 @@ window.practiceBuddies = (() => {
     dialog.className='chat-dialog';
     dialog.setAttribute('aria-labelledby','chat-details-title');
     dialog.innerHTML='<div class="row"><h2 id="chat-details-title">'+safe(title)+'</h2>'+
-      '<button type="button" data-close>關閉</button></div>'+body;
+      '<button type="button" class="chat-modal-close-btn" data-close aria-label="關閉" title="關閉">×</button></div>'+body;
     dialog.querySelector('[data-close]').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{
       if(chatDetails===dialog)chatDetails=null;
@@ -1727,6 +1782,7 @@ window.practiceBuddies = (() => {
       if(window.studioNav?.closeChatThread?.())return;
       chatMobileThread=false;
       chatSelectedKey='';
+      window.studioNav?.replaceChatList?.();
       syncChatHubThread();
       select('chat-hub-back-btn')?.focus();
       return;
@@ -1752,6 +1808,35 @@ window.practiceBuddies = (() => {
       syncChatHubThread();
       if(!chatMobileThread)select('chat-hub-back-btn')?.focus();
     }
+  }
+
+  function openChatHome(){
+    if(!isChatHubMounted()){window.scrollTo(0,0);return;}
+    if(chatMobileThread&&chatSelectedKey){
+      if(window.studioNav?.closeChatThread?.())return;
+      chatMobileThread=false;
+      chatSelectedKey='';
+      window.studioNav?.replaceChatList?.();
+      drawChatHubList();
+      syncChatHubThread();
+      select('chat-hub-list')?.scrollTo?.({top:0});
+      window.scrollTo(0,0);
+      return;
+    }
+    if(chatSelectedKey){
+      chatMobileThread=false;
+      chatSelectedKey='';
+      window.studioNav?.replaceChatList?.();
+      drawChatHubList();
+      syncChatHubThread();
+    }
+    select('chat-hub-list')?.scrollTo?.({top:0,behavior:'smooth'});
+    window.scrollTo(0,0);
+  }
+
+  function resetChatHome(){
+    chatMobileThread=false;
+    chatSelectedKey='';
   }
 
   function stopChatHubThread(){
@@ -2423,33 +2508,120 @@ window.practiceBuddies = (() => {
     dialog.showModal();
   }
 
-  async function viewChatAttachment(message,file){
+  function parseScoreHelpContext(rawText,filename){
+    const fallbackTitle=String(filename||'').replace(/(?:-含畫記)?\.pdf$/i,'').trim();
+    const lines=String(rawText||'').split(/\r?\n/);
+    const first=lines[0]?.trim()||'';
+    let title='', page=1, measures='', question='';
+    if(/^(求助搭子|小節求助)\s*·/.test(first)){
+      title=first.replace(/^(求助搭子|小節求助)\s*·\s*/,'').trim();
+      const bodyLines=[];
+      let inQuestion=false;
+      for(let i=1;i<lines.length;i++){
+        const line=lines[i];
+        if(!inQuestion&&/^頁碼：/.test(line)){
+          const m=line.match(/第\s*(\d+)\s*頁/);
+          if(m)page=Math.max(1,Number(m[1])||1);
+          continue;
+        }
+        if(!inQuestion&&/^小節：/.test(line)){
+          const val=line.replace(/^小節：\s*/,'').trim();
+          if(val&&val!=='未填寫')measures=val;
+          continue;
+        }
+        if(!inQuestion&&/^頁碼與小節：/.test(line)){
+          const val=line.replace(/^頁碼與小節：\s*/,'').trim();
+          const pm=val.match(/第\s*(\d+)\s*頁/);
+          if(pm)page=Math.max(1,Number(pm[1])||1);
+          const stripped=val.replace(/第\s*\d+\s*頁(?:\s*·\s*)?/,'').trim();
+          if(stripped&&stripped!=='未填寫')measures=stripped;
+          continue;
+        }
+        if(!inQuestion&&/^問題：/.test(line)){
+          inQuestion=true;
+          const firstQ=line.replace(/^問題：\s*/,'');
+          if(firstQ)bodyLines.push(firstQ);
+          continue;
+        }
+        if(!inQuestion&&i===1){
+          const pm=line.match(/第\s*(\d+)\s*頁/);
+          if(pm)page=Math.max(1,Number(pm[1])||1);
+          const stripped=line.replace(/第\s*\d+\s*頁(?:\s*·\s*)?/,'').trim();
+          if(stripped&&stripped!=='未填寫'&&/^(?:第\s*\d+|mm?\.)/.test(stripped)){
+            measures=stripped;
+            continue;
+          }
+          if(pm&&!stripped)continue;
+        }
+        bodyLines.push(line);
+      }
+      question=bodyLines.join('\n').trim();
+    }else{
+      const pm=String(rawText||'').match(/第\s*(\d+)\s*頁/);
+      if(pm)page=Math.max(1,Number(pm[1])||1);
+      question=String(rawText||'').trim();
+    }
+    const locationLabel=[page?'第 '+page+' 頁':'',measures&&(/^(?:第|mm?\.)/.test(measures)?measures:'第 '+measures+' 小節')].filter(Boolean).join(' · ');
+    return {title:title||fallbackTitle,page,measures,question,locationLabel};
+  }
+
+  function formatChatReplyTime(ms){
+    if(!ms)return '';
+    const d=new Date(ms), now=new Date();
+    const hm=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+    if(d.toDateString()===now.toDateString())return hm;
+    return (d.getMonth()+1)+'/'+d.getDate()+' '+hm;
+  }
+
+  async function viewChatAttachment(message,file,meta={}){
     const isPdf=file.kind==='pdf';
-    const replies=isPdf?'<details class="chat-score-replies"><summary>回覆求助搭子</summary><div data-replies></div>'+
-      '<form data-score-reply><label>你的練法<textarea name="reply" rows="3" maxlength="500" required></textarea></label>'+
-      '<p role="status"></p><button type="submit">送出回覆</button></form></details>':'';
-    const dialog=openChatDetails(isPdf?'求助搭子 · PDF 樂譜':'照片','<p role="status">正在載入附件…</p><div data-file-preview></div>'+replies);
-    if(isPdf)bindScoreChatReplies(dialog,message);
-    let url='';
-    dialog.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url);},{once:true});
-    const status=dialog.querySelector('[role=status]'), preview=dialog.querySelector('[data-file-preview]');
+    if(!isPdf){
+      const dialog=openChatDetails('照片','<p data-pdf-status role="status">正在載入附件…</p><div data-file-preview></div>');
+      let url='';
+      dialog.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url);},{once:true});
+      const status=dialog.querySelector('[data-pdf-status]'), preview=dialog.querySelector('[data-file-preview]');
+      try{
+        const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
+        if(!dialog.open)return;
+        const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
+        if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
+        url=URL.createObjectURL(new Blob(bytes,{type:chatAttachmentMimes.photo}));
+        const photo=document.createElement('img');
+        photo.className='chat-attachment-preview';
+        photo.alt=file.name;
+        photo.src=url;
+        preview.append(photo);
+        status.textContent='';
+      }catch{if(dialog.open)status.textContent='無法載入附件。訊息可能已收回，或目前無法連線。';}
+      return;
+    }
+    const ctx=parseScoreHelpContext(meta.text,file.name);
+    const promptHtml=(ctx.locationLabel||ctx.question)
+      ?'<div class="chat-score-prompt">'+
+        (ctx.locationLabel?'<button type="button" class="chat-score-prompt-page" data-jump-asked-page title="跳回提問頁（第 '+ctx.page+' 頁）">'+safe(ctx.locationLabel)+'</button>':'')+
+        (ctx.question?'<p class="chat-score-prompt-text">'+safe(ctx.question)+'</p>':'')+
+      '</div>':'';
+    const openReplies=window.innerWidth>=760?' open':'';
+    const body='<div class="chat-pdf-shell">'+promptHtml+
+      '<div class="chat-pdf-workspace">'+
+        '<div class="chat-pdf-pane"><p data-pdf-status role="status">正在載入附件…</p><div data-file-preview></div></div>'+
+        '<div class="chat-score-replies-pane"><details class="chat-score-replies"'+openReplies+'>'+
+          '<summary>好友回覆與練法 <span class="chat-reply-count" data-reply-count></span></summary>'+
+          '<div class="chat-score-replies-body"><div data-replies class="chat-score-replies-list"></div>'+
+          '<form data-score-reply><textarea name="reply" rows="3" maxlength="500" placeholder="寫下你的練法建議或指法提示…" aria-label="你的練法" required></textarea>'+
+          '<p role="status"></p><button type="submit" class="primary">送出回覆</button></form></div>'+
+        '</details></div>'+
+      '</div></div>';
+    const dialog=openChatDetails(ctx.title||'求助搭子 · PDF 樂譜',body);
+    bindScoreChatReplies(dialog,message,{...meta,ctx});
+    const status=dialog.querySelector('[data-pdf-status]'), preview=dialog.querySelector('[data-file-preview]');
     try{
       const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
       if(!dialog.open)return;
       const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
       if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
-      if(file.kind==='pdf'){
-        const fileBytes=await new Blob(bytes,{type:chatAttachmentMimes.pdf}).arrayBuffer();
-        if(dialog.open)await renderChatPdf(dialog,preview,status,fileBytes);
-        return;
-      }
-      url=URL.createObjectURL(new Blob(bytes,{type:chatAttachmentMimes.photo}));
-      const photo=document.createElement('img');
-      photo.className='chat-attachment-preview';
-      photo.alt=file.name;
-      photo.src=url;
-      preview.append(photo);
-      status.textContent='';
+      const fileBytes=await new Blob(bytes,{type:chatAttachmentMimes.pdf}).arrayBuffer();
+      if(dialog.open)await renderChatPdf(dialog,preview,status,fileBytes,ctx.page);
     }catch{if(dialog.open)status.textContent='無法載入附件。訊息可能已收回，或目前無法連線。';}
   }
 
@@ -2457,35 +2629,75 @@ window.practiceBuddies = (() => {
     return api.query(api.collection(message,'scoreReplies'),api.orderBy('sentAt','asc'),api.limit(100));
   }
 
-  function bindScoreChatReplies(dialog,message){
+  function threadKeyFromMessageRef(message){
+    const parts=String(message?.path||'').split('/');
+    if(parts.length>=4){
+      if(parts[0]==='buddyGroups')return 'group:'+parts[1];
+      if(parts[0]==='buddyInvites')return parts[1];
+    }
+    return '';
+  }
+
+  function bindScoreChatReplies(dialog,message,meta={}){
     const panel=dialog.querySelector('.chat-score-replies');
     const list=panel.querySelector('[data-replies]');
+    const countBadge=panel.querySelector('[data-reply-count]');
     const form=panel.querySelector('form'), status=form.querySelector('[role=status]');
     const input=form.elements.reply, button=form.querySelector('[type=submit]');
-    const epoch=authEpoch;
-    let stop;
-    panel.addEventListener('toggle',()=>{
-      if(!panel.open){stop?.();stop=null;return;}
-      if(stop||epoch!==authEpoch)return;
-      list.textContent='正在載入回覆…';
-      stop=api.onSnapshot(scoreReplyQuery(message),snapshot=>{
-        list.innerHTML=snapshot.docs.map(doc=>{
-          const reply=doc.data();
-          return '<article><strong>'+safe(reply.name)+'</strong><p>'+safe(reply.text)+'</p></article>';
-        }).join('')||'<p>還沒有回覆。</p>';
-      },()=>{list.textContent='目前無法載入回覆。';});
-    });
+    const epoch=authEpoch, threadKey=meta.thread?.key||threadKeyFromMessageRef(message);
+    list.textContent='正在載入回覆…';
+    const stop=api.onSnapshot(scoreReplyQuery(message),snapshot=>{
+      const friendReplies=[];
+      if(countBadge)countBadge.textContent=snapshot.docs.length?String(snapshot.docs.length):'';
+      list.innerHTML=snapshot.docs.map(doc=>{
+        const reply=doc.data();
+        const ms=reply.sentAt?.toMillis?.()||0;
+        const timeText=formatChatReplyTime(ms);
+        if(reply.from&&reply.from!==user?.uid&&threadKey){
+          friendReplies.push({
+            id:threadKey+'/'+message.id+'/'+doc.id,
+            from:reply.from||'',
+            name:reply.name||'好友',
+            text:reply.text||'',
+            sentAt:ms,
+            chatKey:threadKey,
+            messageId:message.id
+          });
+        }
+        return '<article><div class="score-reply-head"><strong>'+safe(reply.name)+'</strong>'+(timeText?'<small>'+safe(timeText)+'</small>':'')+'</div><p>'+safe(reply.text)+'</p></article>';
+      }).join('')||'<p class="chat-score-no-replies">還沒有回覆。</p>';
+      if(friendReplies.length&&threadKey){
+        window.mergeScoreQuestionRepliesByShare?.(threadKey,message.id,friendReplies);
+      }
+    },()=>{list.textContent='目前無法載入回覆。';});
     form.onsubmit=async event=>{
       event.preventDefault();
       const text=input.value.trim();
       if(!text||epoch!==authEpoch||button.disabled||!profile)return;
       button.disabled=true;
       status.textContent='';
+      const senderName=socialProfile?.name||profile.name;
       try{
         await api.addDoc(api.collection(message,'scoreReplies'),{
-          from:user.uid,name:socialProfile?.name||profile.name,text,sentAt:api.serverTimestamp()
+          from:user.uid,name:senderName,text,sentAt:api.serverTimestamp()
         });
-        if(dialog.open){input.value='';status.textContent='已送出回覆。';}
+        let notified=false;
+        if(meta?.thread?.collection&&epoch===authEpoch){
+          try{
+            const ctx=meta.ctx||{};
+            const head=[ctx.title,ctx.locationLabel].filter(Boolean).join(' · ')||'樂譜';
+            const snippet=text.length>160?text.slice(0,159)+'…':text;
+            const notifyText=('💬 回覆樂譜求助（'+head+'）：'+snippet).slice(0,500);
+            const notifyMsg={from:user.uid,text:notifyText,sentAt:api.serverTimestamp()};
+            if(meta.thread.type==='group')notifyMsg.name=senderName;
+            await api.addDoc(meta.thread.collection,notifyMsg);
+            notified=true;
+          }catch{}
+        }
+        if(dialog.open){
+          input.value='';
+          status.textContent=notified?'已送出回覆，並已通知聊天室。':'已送出回覆。';
+        }
       }catch{status.textContent='回覆未送出。請確認這則求助仍在聊天室內。';}
       finally{button.disabled=false;}
     };
@@ -2518,19 +2730,29 @@ window.practiceBuddies = (() => {
     const results=await Promise.allSettled(shares.map(async ({key,messageId})=>{
       const collection=key.startsWith('group:')?groupMessages(key.slice(6)):friendMessages(key);
       const snapshot=await api.getDocs(scoreReplyQuery(api.doc(collection,messageId)));
-      return snapshot.docs.map(doc=>({...doc.data(),id:key+'/'+messageId+'/'+doc.id}))
-        .filter(reply=>reply.from!==uid);
+      return snapshot.docs.map(doc=>{
+        const data=doc.data();
+        return {
+          id:key+'/'+messageId+'/'+doc.id,
+          from:data.from||'',
+          name:data.name||'好友',
+          text:data.text||'',
+          sentAt:data.sentAt?.toMillis?.()||0,
+          chatKey:key,
+          messageId
+        };
+      }).filter(reply=>reply.from!==uid);
     }));
     if(epoch!==authEpoch)throw fail('帳號已切換，請重新載入回覆。');
     if(results.every(result=>result.status==='rejected'))throw fail('無法載入回覆，請確認求助訊息和聊天室仍可使用。');
     return {
       replies:results.flatMap(result=>result.status==='fulfilled'?result.value:[])
-        .sort((a,b)=>(a.sentAt?.toMillis?.()||0)-(b.sentAt?.toMillis?.()||0)),
+        .sort((a,b)=>(Number(a.sentAt)||0)-(Number(b.sentAt)||0)),
       incomplete:results.some(result=>result.status==='rejected')
     };
   }
 
-  async function renderChatPdf(dialog,preview,status,bytes){
+  async function renderChatPdf(dialog,preview,status,bytes,initialPage=1){
     dialog.classList.add('chat-pdf-dialog');
     status.textContent='正在載入 PDF 預覽…';
     let task, rendering;
@@ -2538,6 +2760,11 @@ window.practiceBuddies = (() => {
       rendering?.cancel();
       if(task)void task.destroy().catch(()=>{});
     },{once:true});
+    const svgIcon=(path,size=15)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+    const prevSvg=svgIcon('<polyline points="15 18 9 12 15 6"/>');
+    const nextSvg=svgIcon('<polyline points="9 18 15 12 9 6"/>');
+    const minusSvg=svgIcon('<line x1="5" y1="12" x2="19" y2="12"/>');
+    const plusSvg=svgIcon('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>');
     try{
       const pdfjs=await import(pdfJsBase+'legacy/build/pdf.mjs');
       if(!dialog.open)return;
@@ -2548,12 +2775,36 @@ window.practiceBuddies = (() => {
       });
       const pdf=await task.promise;
       if(!dialog.open)return;
-      preview.innerHTML='<div class="chat-pdf-pages"><button type="button" data-prev>上一頁</button>'+
-        '<output aria-live="polite"></output><button type="button" data-next>下一頁</button></div>'+
+      preview.innerHTML='<div class="chat-pdf-pages">'+
+        '<div class="chat-pdf-page-ctrl" data-page-ctrl><button type="button" class="chat-pdf-icon-btn" data-prev aria-label="上一頁" title="上一頁">'+prevSvg+'</button>'+
+        '<output aria-live="polite"></output><button type="button" class="chat-pdf-icon-btn" data-next aria-label="下一頁" title="下一頁">'+nextSvg+'</button></div>'+
+        '<span class="chat-pdf-sep" data-page-sep aria-hidden="true"></span>'+
+        '<div class="chat-pdf-zoom-ctrl" role="group" aria-label="縮放"><button type="button" class="chat-pdf-icon-btn" data-zoom-out aria-label="縮小" title="縮小">'+minusSvg+'</button>'+
+        '<button type="button" class="chat-pdf-zoom-pill" data-zoom-reset title="重設為 100%">100%</button>'+
+        '<button type="button" class="chat-pdf-icon-btn" data-zoom-in aria-label="放大" title="放大">'+plusSvg+'</button></div></div>'+
         '<div class="chat-pdf-sheet"><canvas role="img" aria-label="PDF 樂譜"></canvas></div>';
       const canvas=preview.querySelector('canvas'), output=preview.querySelector('output');
+      const sheetWrap=preview.querySelector('.chat-pdf-sheet');
+      const pageCtrl=preview.querySelector('[data-page-ctrl]'), pageSep=preview.querySelector('[data-page-sep]');
       const prev=preview.querySelector('[data-prev]'), next=preview.querySelector('[data-next]');
-      let page=1;
+      const zoomOut=preview.querySelector('[data-zoom-out]'), zoomIn=preview.querySelector('[data-zoom-in]'), zoomReset=preview.querySelector('[data-zoom-reset]');
+      const singlePage=pdf.numPages<=1;
+      if(pageCtrl)pageCtrl.hidden=singlePage;
+      if(pageSep)pageSep.hidden=singlePage;
+      const startPage=Math.min(pdf.numPages,Math.max(1,Number(initialPage)||1));
+      let page=startPage, zoom=1;
+      const applyZoom=()=>{
+        zoom=Math.min(2,Math.max(0.75,Math.round(zoom*4)/4));
+        if(Math.abs(zoom-1)<0.001){
+          canvas.style.width='100%';
+        }else{
+          const baseW=Math.max(240,sheetWrap.clientWidth||620);
+          canvas.style.width=Math.round(baseW*zoom)+'px';
+        }
+        zoomReset.textContent=Math.round(zoom*100)+'%';
+        zoomOut.disabled=zoom<=0.75;
+        zoomIn.disabled=zoom>=2;
+      };
       const draw=async number=>{
         prev.disabled=next.disabled=true;
         status.textContent='正在呈現樂譜…';
@@ -2561,17 +2812,18 @@ window.practiceBuddies = (() => {
           const sheet=await pdf.getPage(number);
           if(!dialog.open)return;
           const original=sheet.getViewport({scale:1});
-          const viewport=sheet.getViewport({scale:1200/Math.max(original.width,original.height)});
+          const viewport=sheet.getViewport({scale:1500/Math.max(original.width,original.height)});
           canvas.width=Math.ceil(viewport.width);
           canvas.height=Math.ceil(viewport.height);
           rendering=sheet.render({canvasContext:canvas.getContext('2d'),viewport});
           await rendering.promise;
           if(!dialog.open)return;
           page=number;
-          output.textContent='第 '+page+'／'+pdf.numPages+' 頁';
+          output.textContent=page+' / '+pdf.numPages;
           canvas.setAttribute('aria-label','PDF 樂譜第 '+page+' 頁');
           status.textContent='';
-          preview.querySelector('.chat-pdf-sheet').scrollTop=0;
+          sheetWrap.scrollTop=0;
+          applyZoom();
         }catch{
           if(dialog.open)status.textContent='無法呈現這一頁，請重新開啟預覽。';
         }finally{
@@ -2580,7 +2832,12 @@ window.practiceBuddies = (() => {
       };
       prev.onclick=()=>{if(page>1)void draw(page-1);};
       next.onclick=()=>{if(page<pdf.numPages)void draw(page+1);};
-      await draw(1);
+      zoomOut.onclick=()=>{zoom-=0.25;applyZoom();};
+      zoomIn.onclick=()=>{zoom+=0.25;applyZoom();};
+      zoomReset.onclick=()=>{zoom=1;applyZoom();};
+      const jumpBtn=dialog.querySelector('[data-jump-asked-page]');
+      if(jumpBtn)jumpBtn.onclick=()=>{void draw(startPage);};
+      await draw(startPage);
     }catch{
       if(dialog.open)status.textContent='無法開啟 PDF 預覽，請確認網路後重試。';
     }
@@ -2643,7 +2900,8 @@ window.practiceBuddies = (() => {
     const messageBox=select('chat-hub-messages');
     messageBox.addEventListener('click',event=>{
       const id=event.target.closest('[data-chat-attachment]')?.dataset.chatAttachment;
-      if(attachments.has(id))void viewChatAttachment(api.doc(thread.collection,id),attachments.get(id));
+      const item=attachments.get(id);
+      if(item)void viewChatAttachment(api.doc(thread.collection,id),item.file,{text:item.text,from:item.from,thread});
     });
     const photoButton=form.querySelector('[data-chat-photo]'), photoInput=form.querySelector('[data-chat-photo-file]');
     photoButton.onclick=()=>photoInput.click();
@@ -2669,7 +2927,7 @@ window.practiceBuddies = (() => {
       const message=api.doc(thread.collection,id);
       const updates={text:'已收回訊息',recalledAt:api.serverTimestamp(),
         audio:api.deleteField(),audioMime:api.deleteField(),attachment:api.deleteField()};
-      const attachment=attachments.get(id);
+      const attachment=attachments.get(id)?.file;
       if(!attachment){await api.updateDoc(message,updates);return;}
       const batch=api.writeBatch(api.db);
       batch.update(message,updates);
@@ -2731,7 +2989,7 @@ window.practiceBuddies = (() => {
         const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
           voice?chatVoicePlayer(item.id):'<p>'+safe(data.text)+'</p>';
         const attachment=!data.recalledAt&&chatAttachmentValid(data.attachment)?data.attachment:null;
-        if(attachment)attachments.set(item.id,attachment);
+        if(attachment)attachments.set(item.id,{file:attachment,text:data.text||'',from:data.from||''});
         const attachmentButton=attachment?'<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
           (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF 與回覆')+'<small>'+safe(attachment.name)+'</small></button>':'';
         const actionable=mine&&!data.recalledAt?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
@@ -3084,7 +3342,10 @@ window.practiceBuddies = (() => {
     openScoreQuestionShare,
     loadScoreQuestionReplies,
     findSentScoreQuestions,
+    isStudioReady:()=>Boolean(user?.emailVerified&&api),
     syncChatRoute,
+    openChatHome,
+    resetChatHome,
     friendName:uid=>friends.get(uid)?.social?.name||''
   };
 })();
