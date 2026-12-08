@@ -1755,8 +1755,8 @@ window.practiceBuddies = (() => {
   }
 
   function stopChatHubThread(){
-    cleanupChatVoice?.();
-    cleanupChatVoice=null;
+    cleanupChatThreadControls?.();
+    cleanupChatThreadControls=null;
     chatThreadEpoch++;
     chatThreadStop?.();
     chatThreadStop=null;
@@ -1940,12 +1940,19 @@ window.practiceBuddies = (() => {
     }
   }
 
-  const chatEmojis=['🎵','🎶','🎼','🎹','🎻','🪉','🎸','🎷','🎺','🪈','🥁','🎧','🎤','💿','🩷','✨','🐱🎹','🐻🥁','🐰🎻','🐥🎵','🎀🎶','🫶🎵','😊','👏'];
+  const chatEmojiGroups=[
+    ['音符',['🎵','🎶','🎼','✨','🎀🎶','🫶🎵']],
+    ['樂器',['🎹','🎻','🪉','🎸','🎷','🎺','🪈','🥁','🎤','🎧','💿']],
+    ['動物演奏',['🐱🎹','🐻🥁','🐰🎻','🐥🎵']],
+    ['心情',['😊','👏','🩷']]
+  ];
 
   function chatEmojiPicker(){
     return '<details class="chat-emoji"><summary aria-label="表情符號">☺</summary>'+
-      '<div class="chat-emoji-panel" role="group" aria-label="選擇表情符號">'+
-      chatEmojis.map(emoji=>'<button type="button" data-emoji="'+emoji+'">'+emoji+'</button>').join('')+'</div></details>';
+      '<div class="chat-emoji-panel" aria-label="選擇表情符號">'+chatEmojiGroups.map(([label,emojis])=>
+        '<section class="chat-emoji-group" role="group" aria-label="'+label+'"><h3>'+label+'</h3>'+
+        '<div>'+emojis.map(emoji=>'<button type="button" data-emoji="'+emoji+'">'+emoji+'</button>').join('')+'</div></section>'
+      ).join('')+'</div></details>';
   }
 
   function bindChatEmojiPicker(form,input,status){
@@ -1975,7 +1982,7 @@ window.practiceBuddies = (() => {
 
   const chatVoiceTypes=['audio/webm','audio/ogg','audio/mp4'];
   const chatVoiceLimit=210000;
-  let cleanupChatVoice=null;
+  let cleanupChatThreadControls=null;
 
   function chatVoiceControls(){
     return '<button type="button" class="chat-mic" data-record aria-label="錄製語音訊息">🎙️</button>';
@@ -2097,6 +2104,57 @@ window.practiceBuddies = (() => {
     };
   }
 
+  function bindChatMessageActions(box,dialog,recall){
+    const confirm=dialog.querySelector('[data-confirm-recall]');
+    let press, active;
+    const findMessage=event=>{
+      if(event.target.closest('audio,button,a'))return null;
+      return event.target.closest('[data-message-actions]');
+    };
+    const cancelPress=()=>{clearTimeout(press?.timer);press=null;};
+    const open=target=>{
+      cancelPress();
+      if(dialog.open||!target?.isConnected)return;
+      active=target;
+      confirm.disabled=false;
+      dialog.showModal();
+    };
+    box.onpointerdown=event=>{
+      const target=findMessage(event);
+      if(event.button!==0||!target)return;
+      cancelPress();
+      const {pointerId,clientX,clientY}=event;
+      press={pointerId,clientX,clientY,timer:setTimeout(()=>open(target),500)};
+    };
+    box.onpointermove=event=>{
+      if(press?.pointerId===event.pointerId&&Math.hypot(event.clientX-press.clientX,event.clientY-press.clientY)>10)cancelPress();
+    };
+    box.onpointerup=box.onpointercancel=box.onpointerleave=box.onscroll=cancelPress;
+    box.oncontextmenu=event=>{
+      const target=findMessage(event);
+      if(!target)return;
+      event.preventDefault();
+      open(target);
+    };
+    box.onkeydown=event=>{
+      const target=findMessage(event);
+      const opensMenu=['Enter',' ','ContextMenu'].includes(event.key)||(event.shiftKey&&event.key==='F10');
+      if(!target||!opensMenu)return;
+      event.preventDefault();
+      open(target);
+    };
+    dialog.onclose=()=>{active?.focus({preventScroll:true});active=null;};
+    dialog.querySelector('[data-dismiss-recall]').onclick=()=>dialog.close();
+    confirm.onclick=async()=>{
+      if(!active)return;
+      confirm.disabled=true;
+      const id=active.dataset.messageActions;
+      try{await recall(id);dialog.close();}
+      catch{if(dialog.open)dialog.close();}
+    };
+    return cancelPress;
+  }
+
   function syncChatHubThread(){
     if(!isChatHubMounted())return;
     const host=select('chat-hub-thread');
@@ -2135,7 +2193,10 @@ window.practiceBuddies = (() => {
         chatEmojiPicker()+chatVoiceControls()+'<button class="primary" type="submit">送出</button></div>'+
         '<div class="chat-voice-preview" data-voice-preview hidden><audio controls preload="none" aria-label="錄音預覽"></audio>'+
         '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
-        '<p id="chat-hub-send-status" role="status"></p></form>';
+        '<p id="chat-hub-send-status" role="status"></p></form>'+
+        '<dialog class="chat-message-actions" id="chat-message-actions" aria-labelledby="chat-message-actions-title">'+
+        '<h3 id="chat-message-actions-title">訊息選項</h3><div class="buddy-buttons">'+
+        '<button type="button" data-dismiss-recall>取消</button><button type="button" data-confirm-recall>收回這則訊息</button></div></dialog>';
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
     bindChatEmojiPicker(form,input,status);
     const sendMessage=fields=>{
@@ -2144,19 +2205,18 @@ window.practiceBuddies = (() => {
       if(thread.type==='group')msg.name=socialProfile?.name||profile.name;
       return api.addDoc(thread.collection,msg);
     };
-    cleanupChatVoice=bindChatVoice(form,status,sendMessage);
-    select('chat-hub-messages').onclick=async event=>{
-      const button=event.target.closest('[data-recall]');
-      if(!button||epoch!==authEpoch||threadEpoch!==chatThreadEpoch||
-        !window.confirm('要收回這則訊息嗎？'))return;
-      button.disabled=true;
+    const stopVoice=bindChatVoice(form,status,sendMessage);
+    const actionsDialog=select('chat-message-actions');
+    const stopMessageActions=bindChatMessageActions(select('chat-hub-messages'),actionsDialog,async id=>{
+      if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
       try{
-        await api.updateDoc(api.doc(thread.collection,button.dataset.recall),{
+        await api.updateDoc(api.doc(thread.collection,id),{
           text:'已收回訊息',recalledAt:api.serverTimestamp(),
           audio:api.deleteField(),audioMime:api.deleteField()
         });
-      }catch{status.textContent='無法收回訊息，請稍後再試。';button.disabled=false;}
-    };
+      }catch(error){status.textContent='無法收回訊息，請稍後再試。';throw error;}
+    });
+    cleanupChatThreadControls=()=>{stopVoice();stopMessageActions();if(actionsDialog.open)actionsDialog.close();};
     const resizeInput=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';};
     input.value=chatDrafts.get(thread.key)||'';
     resizeInput();
@@ -2203,9 +2263,9 @@ window.practiceBuddies = (() => {
         const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
         const mine=data.from===uid;
         const sender=!mine&&thread.type==='group'?'<small class="chat-bubble-sender">'+safe(thread.nameFor(data))+'</small>':'';
-        const recall=mine&&!data.recalledAt?'<button type="button" class="chat-recall" data-recall="'+safe(item.id)+'">收回</button>':'';
-        return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble">'+sender+
-          chatMessageBody(data)+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time>'+recall+'</div></div></article>';
+        const actionable=mine&&!data.recalledAt?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
+        return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble"'+actionable+'>'+sender+
+          chatMessageBody(data)+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';
       }).join('');
       if(nearBottom||latest?.data().from===uid)box.scrollTop=box.scrollHeight;
     },()=>{if(status)status.textContent='目前無法載入訊息。';});
