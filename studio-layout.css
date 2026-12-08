@@ -740,4 +740,14 @@ body.has-floating-timer footer{padding-bottom:88px}
 .score-question-draft summary,.score-question>details>summary,.chat-score-replies summary{cursor:pointer}
 .score-question-reply,.chat-score-replies article{border-top:1px solid var(--soft);margin:.55rem 0;padding-top:.55rem}
 .chat-score-replies{margin-top:.75rem;border-top:1px solid var(--soft);padding-top:.65rem}
-.score-question-replies-title{font-size:1rem;margin:.85rem 0 .2rem}
+
+.score-question-actions,.score-question-edit-actions,.score-question-replies-header{display:flex;align-items:center;gap:.5rem .65rem;flex-wrap:wrap}
+.score-question-actions{margin-top:.8rem}
+.score-question-edit-actions{gap:.4rem}
+.score-question-actions button,.score-question-replies-header button{margin:0}
+.score-question-replies{margin:.9rem 0 0;padding:.75rem 0 0;border:0;border-top:1px solid var(--soft);background:none;box-shadow:none}
+.score-question-replies-header{justify-content:space-between;margin-bottom:.5rem}
+.score-question-replies-header h3{font-size:1rem;margin:0}
+.score-question-replies-header button[hidden]{display:none}
+.score-question-replies [data-question-replies]>button{margin:.5rem 0 0}
+@media(max-width:480px){.score-question-actions>.primary{flex-basis:100%}}
