@@ -772,6 +772,7 @@ window.practiceBuddies = (() => {
       socialLoadState='ready';
       updateAccountButton();
       publishMemberCards();
+      if(chatDetails?.dataset.groupId)chatDetails.dispatchEvent(new Event('group-change'));
       window.practiceClassroom?.setDisplayName(socialProfile.name);
       drawSocialCard();
       drawWeekly();
@@ -975,6 +976,7 @@ window.practiceBuddies = (() => {
     batch.set(ref('buddyCodes',code),{uid:user.uid,name});
     const syncSocial=socialLoadState==='ready';
     const nextSocial=syncSocial?{name,bio:socialProfile?.bio||'',avatar:socialProfile?.avatar||''}:null;
+    if(nextSocial&&socialProfile?.shareGroupAvatar)nextSocial.shareGroupAvatar=true;
     if(nextSocial)batch.set(ref('buddySocialProfiles',user.uid),nextSocial);
     const epoch=authEpoch;
     await batch.commit();
@@ -1055,6 +1057,7 @@ window.practiceBuddies = (() => {
           if(epoch===authEpoch&&friends.get(other)===entry){
             entry.social=snap.data();
             drawFriends();drawChatHubList();drawWeekly();
+            if(chatDetails?.dataset.groupId)chatDetails.dispatchEvent(new Event('group-change'));
             window.practiceClassroom?.refreshNames?.();
           }
         },()=>{});
@@ -1475,6 +1478,7 @@ window.practiceBuddies = (() => {
       '<p>同一群組的成員可以看到你的暱稱、好友 ID 和簡介。已接受的好友也能看到大頭貼。</p><div data-avatar>'+avatarHtml(avatar,name)+'</div>'+
       '<label for="social-file">更換大頭貼</label><input id="social-file" type="file" accept="image/*">'+
       '<button type="button" data-remove>移除照片</button>'+
+      '<label class="buddy-toggle"><input type="checkbox" id="social-group-avatar" '+(socialProfile.shareGroupAvatar?'checked':'')+'> 向同群組的成員顯示大頭貼</label>'+
       '<label for="social-name">暱稱（寄出邀請與好友看到的名稱）</label><input id="social-name" maxlength="48" value="'+safe(name)+'" required>'+
       (inviteNameMismatch?'<p><small>目前寄出邀請時顯示的名稱為「'+safe(profile.name)+'」，儲存後會一併同步更新。</small></p>':'')+
       '<label for="social-bio">簡介</label><textarea id="social-bio" maxlength="180" rows="2">'+safe(socialProfile.bio)+'</textarea>'+
@@ -1493,6 +1497,7 @@ window.practiceBuddies = (() => {
     find('form').onsubmit=async event=>{
       event.preventDefault();
       const next={name:find('#social-name').value.trim(),bio:find('#social-bio').value.trim(),avatar};
+      if(find('#social-group-avatar').checked)next.shareGroupAvatar=true;
       if(!next.name){status.textContent='請輸入暱稱。';return;}
       if(epoch!==authEpoch||reading)return;
       button.disabled=true;
@@ -1553,6 +1558,7 @@ window.practiceBuddies = (() => {
     if(!profile||!user?.emailVerified||socialLoadState!=='ready')return;
     const uid=user.uid;
     const card={name:socialProfile?.name||profile.name,code:profile.code,bio:socialProfile?.bio||''};
+    if(socialProfile?.shareGroupAvatar&&isAvatar(socialProfile.avatar))card.avatar=socialProfile.avatar;
     const signature=JSON.stringify(card);
     for(const [id,group] of groups){
       if(!group.members.includes(uid)||sentMemberCards.get(id)===signature)continue;
@@ -1587,7 +1593,7 @@ window.practiceBuddies = (() => {
       '<p><small>設定只儲存在目前瀏覽器。</small></p><button type="submit">儲存</button></form>':
       mine?'':pending?'<p>好友邀請處理中。</p>':code?'<button type="button" data-invite>新增好友</button>':
       '<p>這位成員的好友 ID 尚未同步。</p>';
-    const dialog=openChatDetails('個人資料','<div class="social-person">'+avatarHtml(social?.avatar,name)+
+    const dialog=openChatDetails('個人資料','<div class="social-person">'+avatarHtml(social?.avatar||card?.avatar,name)+
       '<strong>'+safe(name)+'</strong></div><p>好友 ID '+safe(code||'尚未同步')+'</p><p>'+
       safe(social?.bio||'尚無可顯示的簡介')+'</p>'+actions+'<p role="status"></p>'+
       (groupId?'<button type="button" data-members>← 返回成員</button>':''));
@@ -1643,7 +1649,7 @@ window.practiceBuddies = (() => {
         const name=knownName(member);
         const label=(name||'成員 '+(index+1))+
           (member===uid?'（你）':'')+(member===current.owner?' · 群主':'');
-        return '<li><button type="button" data-member="'+safe(member)+'">'+avatarHtml(friends.get(member)?.social?.avatar,name)+
+        return '<li><button type="button" data-member="'+safe(member)+'">'+avatarHtml(member===uid?socialProfile?.avatar:friends.get(member)?.social?.avatar||cards.get(member)?.avatar,name)+
           '<strong>'+safe(label)+'</strong></button></li>';
       }).join('');
     };
@@ -1662,12 +1668,12 @@ window.practiceBuddies = (() => {
         if(name){names.set(member,name);draw();}
       }).catch(()=>{});
     }
-    const stops=group.members.filter(member=>member!==uid&&!friendStops.has(member)).map(member=>
+    const stops=group.members.filter(member=>member!==uid).map(member=>
       api.onSnapshot(api.doc(memberCards(id),member),snapshot=>{
         if(snapshot.exists())cards.set(member,snapshot.data());
         else cards.delete(member);
         draw();
-      },()=>{}));
+      },()=>{cards.delete(member);draw();}));
     dialog.addEventListener('close',()=>stops.forEach(stop=>stop()),{once:true});
   }
 
@@ -1932,6 +1938,39 @@ window.practiceBuddies = (() => {
     }
   }
 
+  const chatEmojis=['😀','😊','😂','🥹','😍','😅','😭','🤔','😮','😴','❤️','🫶','👍','👏','🙏','💪','🎉','🔥','✨','🎵','🎶','🎹','🎻','🪉'];
+
+  function chatEmojiPicker(){
+    return '<details class="chat-emoji"><summary aria-label="表情符號">☺</summary>'+
+      '<div class="chat-emoji-panel" role="group" aria-label="選擇表情符號">'+
+      chatEmojis.map(emoji=>'<button type="button" data-emoji="'+emoji+'">'+emoji+'</button>').join('')+'</div></details>';
+  }
+
+  function bindChatEmojiPicker(form,input,status){
+    const picker=form.querySelector('.chat-emoji');
+    picker.onclick=event=>{
+      const emoji=event.target.closest('[data-emoji]')?.dataset.emoji;
+      if(!emoji||input.readOnly)return;
+      const start=input.selectionStart, end=input.selectionEnd;
+      if(input.value.length-(end-start)+emoji.length>input.maxLength){
+        status.textContent='訊息已達字數上限。';
+        return;
+      }
+      input.setRangeText(emoji,start,end,'end');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      status.textContent='';
+      picker.open=false;
+      input.focus();
+    };
+    picker.onkeydown=event=>{
+      if(event.key==='Escape'&&picker.open){
+        event.preventDefault();
+        picker.open=false;
+        picker.querySelector('summary').focus();
+      }
+    };
+  }
+
   function syncChatHubThread(){
     if(!isChatHubMounted())return;
     const host=select('chat-hub-thread');
@@ -1967,9 +2006,10 @@ window.practiceBuddies = (() => {
       '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="輸入訊息（Enter 送出，Shift+Enter 換行）" aria-label="輸入訊息" required></textarea>'+
-        '<button class="primary" type="submit">送出</button></div>'+
+        chatEmojiPicker()+'<button class="primary" type="submit">送出</button></div>'+
         '<p id="chat-hub-send-status" role="status"></p></form>';
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
+    bindChatEmojiPicker(form,input,status);
     const resizeInput=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';};
     input.value=chatDrafts.get(thread.key)||'';
     resizeInput();

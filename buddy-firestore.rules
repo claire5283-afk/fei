@@ -90,7 +90,8 @@ service cloud.firestore {
     match /buddySocialProfiles/{uid} {
       allow get: if self(uid) || friend(uid);
       allow create, update: if self(uid)
-        && request.resource.data.keys().hasOnly(['name','bio','avatar'])
+        && request.resource.data.keys().hasOnly(['name','bio','avatar','shareGroupAvatar'])
+        && (!('shareGroupAvatar' in request.resource.data) || request.resource.data.shareGroupAvatar is bool)
         && validName(request.resource.data.name)
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 180
         && request.resource.data.avatar is string && request.resource.data.avatar.size() <= 45000
@@ -116,19 +117,28 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/buddyGroups/$(groupId)).data.members;
       }
 
-      // Group cards expose only the member's display name, friend ID, and bio.
+      // Group cards expose the name, friend ID, bio, and an opt-in avatar.
       match /memberCards/{uid} {
+        function permittedAvatar(data) {
+          let path = /databases/$(database)/documents/buddySocialProfiles/$(uid);
+          return !('avatar' in data) || (exists(path)
+            && get(path).data.get('shareGroupAvatar', false) == true
+            && data.avatar is string && data.avatar.size() > 0
+            && data.avatar == get(path).data.avatar);
+        }
         function validCard(data) {
           let social = /databases/$(database)/documents/buddySocialProfiles/$(uid);
           let account = get(profilePath(uid)).data;
           return data.keys().hasAll(['name','code','bio'])
-            && data.keys().hasOnly(['name','code','bio'])
+            && data.keys().hasOnly(['name','code','bio','avatar'])
+            && permittedAvatar(data)
             && validName(data.name) && validCode(data.code) && data.code == account.code
             && data.bio is string && data.bio.size() <= 180
             && (exists(social) ? (data.name == get(social).data.name && data.bio == get(social).data.bio)
               : (data.name == account.name && data.bio == ''));
         }
-        allow get: if verified() && request.auth.uid in roster() && uid in roster();
+        allow get: if verified() && request.auth.uid in roster() && uid in roster()
+          && (resource == null || permittedAvatar(resource.data));
         allow create, update: if self(uid) && uid in roster() && validCard(request.resource.data);
       }
 

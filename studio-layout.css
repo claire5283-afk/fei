@@ -684,3 +684,10 @@ body.has-floating-timer footer{padding-bottom:88px}
   .floating-timer{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:none}
   body[data-page="11"] .floating-timer{bottom:max(74px,calc(64px + env(safe-area-inset-bottom)))}
 }
+
+.chat-emoji{position:relative;flex:none}
+.chat-emoji summary{cursor:pointer;list-style:none;display:grid;place-items:center;width:42px;min-height:42px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:1.35rem}
+.chat-emoji summary::-webkit-details-marker{display:none}
+.chat-emoji-panel{position:absolute;z-index:5;right:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:repeat(6,1fr);gap:2px;width:min(240px,70vw);padding:6px;border:1px solid var(--soft);border-radius:12px;background:var(--paper);box-shadow:0 4px 16px #0002}
+.chat-emoji-panel button{min-width:0;min-height:34px;padding:2px;font-size:1.15rem;background:transparent}
+.chat-emoji-panel button:hover,.chat-emoji-panel button:focus-visible{background:var(--soft)}
