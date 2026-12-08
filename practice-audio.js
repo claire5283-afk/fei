@@ -10,68 +10,122 @@
   const clickSoundOptions = Object.entries(clickSounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
   const number = (id, label, value, min, max, step=1) =>
     `<label>${label}<input id="${id}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
+  const svg = (path, size=15) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const icons = {
+    play: svg('<polygon points="7 4 20 12 7 20 7 4" fill="currentColor" stroke="none"/>', 13),
+    stop: svg('<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>', 13),
+    reset: svg('<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>', 15),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 14),
+    close: svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 14),
+    plus: svg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', 14),
+    minus: svg('<line x1="5" y1="12" x2="19" y2="12"/>', 14),
+    trash: svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 15),
+    mic: svg('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>', 14),
+    vol: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>', 15)
+  };
   panel.innerHTML = `
     <div class="audio-tabs audio-metronome-tabs" role="tablist" aria-label="音樂工具">
       <button type="button" role="tab" id="audio-tab-single" aria-controls="audio-single" aria-selected="true">單節奏</button>
       <button type="button" role="tab" id="audio-tab-rhythm" aria-controls="audio-rhythm" aria-selected="false" tabindex="-1">複節奏</button>
-      <button type="button" role="tab" id="audio-tab-tempo" aria-controls="audio-tempo" aria-selected="false" tabindex="-1">漸進速度</button>
+      <button type="button" role="tab" id="audio-tab-tempo" aria-controls="audio-tempo" aria-selected="false" tabindex="-1" title="漸進速度" aria-label="漸進速度">漸進</button>
       <button type="button" role="tab" id="audio-tab-tuner" aria-controls="audio-tuner" aria-selected="false" tabindex="-1">調音器</button>
       <button type="button" role="tab" id="audio-tab-tone" aria-controls="audio-tone" aria-selected="false" tabindex="-1">參考音</button>
     </div>
     <div class="audio-view" id="audio-single" role="tabpanel" aria-labelledby="audio-tab-single"></div>
     <div class="audio-view" id="audio-rhythm" role="tabpanel" aria-labelledby="audio-tab-rhythm" hidden>
       <form id="poly-settings" novalidate>
-        <div class="audio-transport">
-          ${number('poly-bpm','BPM',80,25,300)}
-          ${number('poly-beats','每循環拍數',1,1,16)}
-          <div class="rhythm-playback"><button class="primary" id="poly-play">播放複節奏</button><button id="poly-stop" type="button">停止</button>
-            <button id="poly-reset" type="button">恢復預設</button></div>
+        <div class="poly-hero">
+          <div class="poly-bpm-row">
+            <button type="button" id="poly-bpm-down" class="audio-icon-btn poly-step-btn" title="降低 1 BPM" aria-label="降低 1 BPM">${icons.minus}</button>
+            <div class="poly-bpm-display">
+              <input id="poly-bpm" type="number" inputmode="numeric" value="80" min="25" max="300" step="1" aria-label="BPM" required>
+              <small>BPM</small>
+            </div>
+            <button type="button" id="poly-bpm-up" class="audio-icon-btn poly-step-btn" title="提高 1 BPM" aria-label="提高 1 BPM">${icons.plus}</button>
+          </div>
+          <div class="poly-controls-row">
+            <label class="poly-beats-pill"><span>每循環</span><input id="poly-beats" type="number" inputmode="numeric" value="1" min="1" max="16" step="1" aria-label="每循環拍數" required><span>拍</span></label>
+            <div class="rhythm-playback">
+              <button class="primary poly-play-btn" id="poly-play" type="button" aria-label="播放複節奏">${icons.play}<span>播放</span></button>
+              <button id="poly-reset" class="audio-icon-btn poly-reset-btn" type="button" title="恢復預設（80 BPM・預設軌道）" aria-label="恢復預設">${icons.reset}</button>
+            </div>
+          </div>
         </div>
         <div role="status" id="poly-status"></div>
         <div class="audio-pendulum" id="poly-pendulum">${metronomePendulum(metronomeVolumeControl(masterVolumeIds[0],masterVolume))}</div>
-        <p class="audio-rhythm-help">鐘擺到端點時是主拍。點軌道上的數字，可切換那一擊的空拍。</p>
-        <div class="rhythm-heading"><h2>節奏軌道</h2><output class="audio-rhythm-summary" id="rhythm-summary"></output></div>
+        <div class="rhythm-heading"><h2>節奏軌道 <small class="rhythm-hint">點數字切換空拍</small></h2><output class="audio-rhythm-summary" id="rhythm-summary"></output></div>
         <div id="rhythm-tracks"></div>
+        <button type="button" id="rhythm-add-track" class="rhythm-add-track">${icons.plus}<span>新增軌道</span></button>
       </form>
-      <details><summary>常用組合</summary>
-        <form id="preset-form"><label>組合名稱<input id="preset-name" maxlength="48" required></label><button>儲存組合</button></form>
-        <div class="audio-actions"><label>已儲存組合<select id="presets"></select></label><button id="preset-load" type="button">載入</button><button id="preset-remove" type="button">移除</button></div>
+      <details class="poly-presets-details"><summary>常用組合</summary>
+        <form id="preset-form"><input id="preset-name" maxlength="48" placeholder="新組合名稱" aria-label="組合名稱" required><button type="submit" class="poly-preset-btn">儲存</button></form>
+        <div class="audio-actions poly-preset-row"><select id="presets" aria-label="已儲存組合"></select><button id="preset-load" class="poly-preset-btn" type="button">載入</button><button id="preset-remove" class="audio-icon-btn audio-icon-subtle audio-icon-danger" type="button" title="移除選取組合" aria-label="移除選取組合">${icons.trash}</button></div>
       </details>
     </div>
     <div class="audio-view" id="audio-tempo" role="tabpanel" aria-labelledby="audio-tab-tempo" hidden>
-      <p>沿用「複節奏」的軌道。每完成指定循環數就加速一次，到達目標後維持該速度。</p>
-      <form id="tempo-form"><div class="audio-fields">
+      <div class="tempo-head-row">
+        <button type="button" id="tempo-track-pill" class="audio-pill-btn" title="點擊切換到複節奏調整軌道">沿用複節奏 · <strong id="tempo-track-summary">3 : 2</strong></button>
+      </div>
+      <form id="tempo-form"><div class="audio-fields tempo-fields">
         ${number('tempo-start','起始 BPM',60,25,300)}
         ${number('tempo-goal','目標 BPM',100,25,300)}
-        ${number('tempo-step','每次增加 BPM',5,1,100)}
-        ${number('tempo-cycles','每次加速前的循環數',4,1,100)}
-      </div><div class="audio-actions"><button class="primary">開始漸進練習</button><button id="tempo-stop" type="button">停止</button>
-        <button id="tempo-reset" type="button">恢復預設</button></div></form>
+        ${number('tempo-step','每次 +BPM',5,1,100)}
+        ${number('tempo-cycles','每幾循環',4,1,100)}
+      </div><div class="audio-center-actions">
+        <button class="primary poly-play-btn" id="tempo-play" type="button" aria-label="開始漸進練習">${icons.play}<span>開始</span></button>
+        <button id="tempo-reset" class="audio-icon-btn poly-reset-btn" type="button" title="恢復預設" aria-label="恢復預設">${icons.reset}</button>
+      </div></form>
       <div role="status" id="tempo-status"></div>
       <div class="audio-pendulum" id="tempo-pendulum">${metronomePendulum(metronomeVolumeControl(masterVolumeIds[1],masterVolume))}</div>
     </div>
     <div class="audio-view" id="audio-tuner" role="tabpanel" aria-labelledby="audio-tab-tuner" hidden>
-      <p>開啟麥克風後，持續彈奏或唱出單音。音訊在此瀏覽器內分析。</p>
-
-      <div class="audio-actions"><button class="primary" id="tuner-start" type="button">開啟麥克風</button><button id="tuner-stop" type="button" disabled>關閉麥克風</button></div>
-      <div class="pitch-readout"><strong id="tuner-note">—</strong><span id="tuner-frequency">— Hz</span><span id="tuner-cents">— cents</span></div>
-      <meter id="tuner-meter" min="-50" max="50" low="-5" high="5" optimum="0" value="0" aria-label="音高偏差"></meter>
-      <div class="row"><small>偏低</small><small>準音</small><small>偏高</small></div>
+      <div class="tuner-top-row">
+        <button type="button" id="tuner-a4-toggle" class="audio-pill-btn" aria-expanded="false" title="調整 A4 基準頻率">A4 <strong id="tuner-a4-label">440</strong> Hz</button>
+      </div>
+      <div id="tuner-a4-drawer" class="audio-mini-drawer" hidden>${number('tuner-a4','A4 基準（Hz）',440,400,480,.1)}</div>
+      <div class="tuner-readout-card">
+        <div class="pitch-readout"><strong id="tuner-note">—</strong><div class="tuner-sub-metrics"><span id="tuner-frequency">— Hz</span><span id="tuner-cents">— cents</span></div></div>
+        <meter id="tuner-meter" min="-50" max="50" low="-5" high="5" optimum="0" value="0" aria-label="音高偏差"></meter>
+        <div class="row tuner-scale-labels"><small>偏低</small><small>準音</small><small>偏高</small></div>
+      </div>
+      <div class="audio-center-actions">
+        <button class="primary poly-play-btn" id="tuner-toggle" type="button" aria-pressed="false">${icons.mic}<span>開始調音</span></button>
+      </div>
       <div role="status" id="tuner-status"></div>
-      <details><summary>調音器設定</summary><div class="audio-fields">${number('tuner-a4','A4 基準（Hz）',440,400,480,.1)}</div></details>
     </div>
     <div class="audio-view" id="audio-tone" role="tabpanel" aria-labelledby="audio-tab-tone" hidden>
-      <form id="tone-form" novalidate><div class="audio-fields">
-        <label>輸入方式<select id="tone-mode"><option value="note">音名</option><option value="frequency">自訂頻率</option></select></label>
-        <label id="tone-note-field">音名<select id="tone-note"></select></label>
-        <label id="tone-octave-field">八度<select id="tone-octave"></select></label>
-        <div id="tone-hz-field" hidden>${number('tone-hz','頻率（Hz）',440,20,5000,.01)}</div>
-      </div><div class="audio-actions"><button class="primary">播放參考音</button><button id="tone-stop" type="button">停止</button></div>
-      <details><summary>參考音設定</summary><div class="audio-fields">
-        ${number('tone-a4','A4 基準（Hz）',440,400,480,.1)}
-        <label>音色<select id="tone-wave">${soundOptions}</select></label>
-        <label>音量<input id="tone-volume" type="range" min="0" max="100" value="20"></label>
-      </div></details></form>
+      <form id="tone-form" novalidate>
+        <div class="tone-top-row">
+          <div class="tone-mode-switch" role="group" aria-label="輸入方式">
+            <button type="button" data-tone-mode="note" aria-pressed="true">音名</button>
+            <button type="button" data-tone-mode="frequency" aria-pressed="false">Hz</button>
+          </div>
+          <button type="button" id="tone-settings-toggle" class="audio-pill-btn" aria-expanded="false" title="參考音設定">${icons.gear}<span>設定</span></button>
+        </div>
+        <div class="tone-readout-card">
+          <strong id="tone-display">A4</strong>
+          <span id="tone-hz-readout">440.00 Hz</span>
+        </div>
+        <div class="audio-fields tone-inputs">
+          <label id="tone-note-field">音名<select id="tone-note"></select></label>
+          <label id="tone-octave-field">八度<select id="tone-octave"></select></label>
+          <div id="tone-hz-field" hidden>${number('tone-hz','頻率（Hz）',440,20,5000,.01)}</div>
+        </div>
+        <div id="tone-settings-drawer" class="audio-mini-drawer" hidden>
+          <div class="audio-fields">
+            ${number('tone-a4','A4 基準（Hz）',440,400,480,.1)}
+            <label>音色<select id="tone-wave">${soundOptions}</select></label>
+          </div>
+          <div class="beat-volume tone-volume-row">
+            <span class="beat-vol-icon" aria-hidden="true">${icons.vol}</span>
+            <input id="tone-volume" type="range" min="0" max="100" value="20" aria-label="參考音音量" style="--volume-fill:20%">
+            <output id="tone-volume-value" for="tone-volume">20%</output>
+          </div>
+        </div>
+        <div class="audio-center-actions">
+          <button class="primary poly-play-btn" id="tone-play" type="button" aria-pressed="false">${icons.play}<span>播放</span></button>
+        </div>
+      </form>
       <div role="status" id="tone-status"></div>
     </div>`;
 
@@ -80,18 +134,24 @@
   get('tone-note').innerHTML = notes.map((note,i) => `<option value="${i}" ${i===9?'selected':''}>${note}</option>`).join('');
   get('tone-octave').innerHTML = Array.from({length:9},(_,i) => `<option ${i===4?'selected':''}>${i}</option>`).join('');
   get('rhythm-tracks').innerHTML = [3,2,4,5,7].map((beats,i) => `
-    <fieldset class="rhythm-track" data-track="${i}">
-      <legend>軌道 ${i+1}</legend>
-      <div class="rhythm-track-controls">
-        <label class="rhythm-enable"><input id="enable-${i}" type="checkbox" ${i<2?'checked':''}>啟用</label>
-        ${number('beats-'+i,'每循環擊數',beats,1,32)}
+    <fieldset class="rhythm-track" data-track="${i}" ${i<2?'':'hidden'}>
+      <input id="enable-${i}" type="checkbox" ${i<2?'checked':''} class="sr-only-input" aria-label="啟用軌道 ${i+1}">
+      <div class="rhythm-track-head">
+        <div class="rhythm-track-title"><span class="rhythm-dot" aria-hidden="true"></span><strong>軌道 ${i+1}</strong></div>
+        <label class="rhythm-beats-inline"><input id="beats-${i}" type="number" value="${beats}" min="1" max="32" step="1" required aria-label="軌道 ${i+1} 每循環擊數"><span>擊</span></label>
+        <div class="rhythm-track-ops">
+          <button type="button" class="audio-icon-btn audio-icon-subtle" data-track-settings="${i}" aria-expanded="false" title="音色、音量與首拍重音" aria-label="軌道 ${i+1} 設定">${icons.gear}</button>
+          <button type="button" class="audio-icon-btn audio-icon-subtle audio-icon-danger" data-track-remove="${i}" title="移除這條軌道" aria-label="移除軌道 ${i+1}">${icons.close}</button>
+        </div>
       </div>
       <div class="rhythm-pulses" id="pulses-${i}" role="group" aria-label="軌道 ${i+1} 擊點與空拍"></div>
-      <details><summary>音色、音量與首拍重音</summary><div class="audio-fields">
-        <label>音色<select id="wave-${i}">${clickSoundOptions}</select></label>
-        <label>音量<input id="volume-${i}" type="range" min="0" max="100" value="85"></label>
-        <label class="rhythm-enable"><input id="accent-${i}" type="checkbox">首拍重音</label>
-      </div></details>
+      <div class="rhythm-track-settings" data-track-settings-panel="${i}" hidden>
+        <div class="audio-fields">
+          <label>音色<select id="wave-${i}">${clickSoundOptions}</select></label>
+          <label>音量<input id="volume-${i}" type="range" min="0" max="100" value="85"></label>
+          <label class="rhythm-enable"><input id="accent-${i}" type="checkbox">首拍重音</label>
+        </div>
+      </div>
     </fieldset>`).join('');
   const isMuted=i=>!get('enable-'+i).checked;
   const rests=Array.from({length:5},()=>new Set());
@@ -155,6 +215,7 @@
       drawPulses();
       status('poly-status','已載入 '+preset.name);
     }
+    syncTrackVisibility();
   };
   get('preset-remove').onclick=()=>{
     const index=get('presets').selectedIndex;
@@ -178,7 +239,28 @@
     if(audio.state!=='running')throw new Error('Audio context is not running');
     return audio;
   };
+  function syncTrackVisibility(){
+    let enabled=0;
+    for(let i=0;i<5;i++){
+      const on=get('enable-'+i).checked;
+      const track=get('pulses-'+i)?.closest('.rhythm-track');
+      if(track)track.hidden=!on;
+      if(on)enabled++;
+    }
+    for(const btn of panel.querySelectorAll('[data-track-remove]'))btn.disabled=enabled<=1;
+    const addBtn=get('rhythm-add-track');
+    if(addBtn)addBtn.hidden=enabled>=5;
+  }
+  function syncPolyPlayButton(){
+    const playingPoly=Boolean(rhythm&&!rhythm.plan);
+    const btn=get('poly-play');
+    if(!btn)return;
+    btn.innerHTML=playingPoly?icons.stop+'<span>停止</span>':icons.play+'<span>播放</span>';
+    btn.classList.toggle('is-playing',playingPoly);
+    btn.setAttribute('aria-label',playingPoly?'停止複節奏':'播放複節奏');
+  }
   function drawPulses(config=readRhythm()){
+    syncTrackVisibility();
     refreshRhythmSummary(config);
     config.tracks.forEach((track,i) => {
       const row=get('pulses-'+i);
@@ -194,9 +276,19 @@
       }));
     });
   }
+  function syncTempoPlayButton(){
+    const playingTempo=Boolean(rhythm&&rhythm.plan);
+    const btn=get('tempo-play');
+    if(!btn)return;
+    btn.innerHTML=playingTempo?icons.stop+'<span>停止</span>':icons.play+'<span>開始</span>';
+    btn.classList.toggle('is-playing',playingTempo);
+    btn.setAttribute('aria-label',playingTempo?'停止漸進練習':'開始漸進練習');
+  }
   function refreshRhythmSummary(config){
     const counts=config.tracks.filter(track=>!track.mute && track.beats>0).map(track=>track.beats);
     status('rhythm-summary',counts.length?counts.join(' : ')+' · '+counts.length+'/5 軌':'尚未啟用軌道');
+    const sum=get('tempo-track-summary');
+    if(sum)sum.textContent=counts.length?counts.join(' : '):'未啟用';
   }
   function rhythmValid(){
     const form=get('poly-settings');
@@ -205,6 +297,34 @@
   }
   drawPulses();
   get('rhythm-tracks').onclick=event=>{
+    const setBtn=event.target.closest('[data-track-settings]');
+    if(setBtn){
+      const track=setBtn.dataset.trackSettings;
+      const drawer=panel.querySelector('[data-track-settings-panel="'+track+'"]');
+      if(drawer){
+        drawer.hidden=!drawer.hidden;
+        setBtn.setAttribute('aria-expanded',String(!drawer.hidden));
+      }
+      return;
+    }
+    const remBtn=event.target.closest('[data-track-remove]');
+    if(remBtn){
+      const i=Number(remBtn.dataset.trackRemove);
+      const enabled=[0,1,2,3,4].filter(k=>get('enable-'+k).checked).length;
+      if(enabled<=1)return;
+      get('enable-'+i).checked=false;
+      const drawer=panel.querySelector('[data-track-settings-panel="'+i+'"]');
+      if(drawer)drawer.hidden=true;
+      const gear=panel.querySelector('[data-track-settings="'+i+'"]');
+      if(gear)gear.setAttribute('aria-expanded','false');
+      if(rhythm){
+        rhythm.config.tracks[i].mute=true;
+        rhythm.gains[i].gain.setTargetAtTime(0,audio.currentTime,.008);
+        refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isMuted(index)}))});
+      }else drawPulses();
+      syncTrackVisibility();
+      return;
+    }
     const button=event.target.closest('[data-step]');
     if(!button)return;
     const track=Number(button.closest('[data-track]').dataset.track), step=Number(button.dataset.step);
@@ -213,6 +333,17 @@
     else set.add(step);
     button.setAttribute('aria-pressed',String(set.has(step)));
     if(rhythm)rhythm.config.tracks[track].rests=[...set];
+  };
+  get('rhythm-add-track').onclick=()=>{
+    const next=[0,1,2,3,4].find(i=>!get('enable-'+i).checked);
+    if(next===undefined)return;
+    get('enable-'+next).checked=true;
+    if(rhythm){
+      rhythm.config.tracks[next].mute=false;
+      rhythm.gains[next].gain.setTargetAtTime(count('volume-'+next)/100,audio.currentTime,.008);
+      refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isMuted(index)}))});
+    }else drawPulses();
+    syncTrackVisibility();
   };
   get('poly-settings').addEventListener('input',event=>{
     if(event.target.id==='poly-master-volume'||event.target.matches('[data-metronome-visual]'))return;
@@ -260,6 +391,8 @@
     visuals=[];
     for(const id of ['poly-pendulum','tempo-pendulum'])drawMetronomePendulum(get(id).querySelector('.beat-pendulum'),0);
     drawPulses();
+    syncPolyPlayButton();
+    syncTempoPlayButton();
     status('poly-status','');
     status('tempo-status','');
     if(wasPlaying)window.practiceBuddies?.practiceActivityChanged('rhythm',false);
@@ -397,6 +530,8 @@
       const start=audio.currentTime+.1;
       rhythm={config,plan,gains,origin:start,cycleStart:start,cycle:0,steps:[0,0,0,0,0],cycleMarked:false,visual:{time:start,bpm:plan?.start||config.bpm,offset:0}};
       drawPulses(config);
+      syncPolyPlayButton();
+      syncTempoPlayButton();
       if(!plan)status(feedback,`播放中 · ${config.bpm} BPM`);
       schedule();
       ticker=createMetronomeTicker(schedule,25);
@@ -405,17 +540,34 @@
       if(request===rhythmRequest)status(feedback,'無法播放。請確認瀏覽器允許音訊。');
     }
   }
+  function stepPolyBpm(delta){
+    const input=get('poly-bpm');
+    if(!input)return;
+    const next=Math.min(300,Math.max(25,Math.round((Number(input.value)||80)+delta)));
+    input.value=String(next);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  get('poly-bpm-down').onclick=()=>stepPolyBpm(-1);
+  get('poly-bpm-up').onclick=()=>stepPolyBpm(1);
   get('poly-settings').onsubmit=event=>{event.preventDefault();startRhythm(null);};
+  get('poly-play').onclick=()=>{if(rhythm&&!rhythm.plan)stopRhythm();else startRhythm(null);};
+  get('tempo-track-pill').onclick=()=>selectTool(tabs[1]);
+  get('tempo-play').onclick=()=>{if(rhythm&&rhythm.plan)stopRhythm();else get('tempo-form').requestSubmit();};
   get('tempo-form').onsubmit=event=>{
     event.preventDefault();
     const plan={start:count('tempo-start'),goal:count('tempo-goal'),step:count('tempo-step'),cycles:count('tempo-cycles')};
     if(plan.goal<plan.start){status('tempo-status','目標 BPM 必須大於或等於起始 BPM。');return;}
     startRhythm(plan);
   };
-  get('poly-stop').onclick=get('tempo-stop').onclick=stopRhythm;
   get('poly-reset').onclick=()=>{
     stopRhythm();
     get('poly-settings').reset();
+    for(let i=0;i<5;i++){
+      const drawer=panel.querySelector('[data-track-settings-panel="'+i+'"]');
+      if(drawer)drawer.hidden=true;
+      const gear=panel.querySelector('[data-track-settings="'+i+'"]');
+      if(gear)gear.setAttribute('aria-expanded','false');
+    }
     setMasterVolume(defaultMasterVolume);
     rests.forEach(set=>set.clear());
     drawPulses();
@@ -428,7 +580,16 @@
     status('tempo-status','已恢復預設速度與加速間隔。');
   };
 
-  let tone, toneRequest=0;
+  let tone, toneRequest=0, toneModeVal='note';
+  function syncTonePlayButton(){
+    const playing=Boolean(tone);
+    const btn=get('tone-play');
+    if(!btn)return;
+    btn.innerHTML=playing?icons.stop+'<span>停止</span>':icons.play+'<span>播放</span>';
+    btn.classList.toggle('is-playing',playing);
+    btn.setAttribute('aria-pressed',String(playing));
+    btn.setAttribute('aria-label',playing?'停止參考音':'播放參考音');
+  }
   function stopTone(){
     const hadTone=Boolean(tone);
     toneRequest++;
@@ -439,25 +600,41 @@
       tone.osc.stop(now+.05);
       tone=null;
     }
+    syncTonePlayButton();
     status('tone-status','');
     if(hadTone)window.practiceBuddies?.practiceActivityChanged('tone',false);
   }
   function toneFrequency(){
-    return get('tone-mode').value==='frequency'?count('tone-hz'):
+    return toneModeVal==='frequency'?count('tone-hz'):
       count('tone-a4')*2**(((count('tone-octave')+1)*12+count('tone-note')-69)/12);
   }
   function updateTone(){
+    const vol=count('tone-volume');
+    const volInput=get('tone-volume');
+    if(volInput)volInput.style.setProperty('--volume-fill',vol+'%');
+    const volOut=get('tone-volume-value');
+    if(volOut)volOut.textContent=vol+'%';
     const frequency=toneFrequency();
+    const displayEl=get('tone-display'), hzEl=get('tone-hz-readout');
+    if(frequency>=20&&frequency<=5000){
+      if(displayEl)displayEl.textContent=toneModeVal==='frequency'?frequency.toFixed(1)+' Hz':notes[count('tone-note')]+count('tone-octave');
+      if(hzEl)hzEl.textContent=toneModeVal==='frequency'?'自訂頻率':frequency.toFixed(2)+' Hz';
+    }
     if(!(frequency>=20&&frequency<=5000))return;
     if(tone){
       tone.osc.frequency.setTargetAtTime(frequency,audio.currentTime,.015);
       tone.osc.type=get('tone-wave').value;
-      tone.gain.gain.setTargetAtTime(count('tone-volume')/100*.27,audio.currentTime,.015);
+      tone.gain.gain.setTargetAtTime(vol/100*.27,audio.currentTime,.015);
+      status('tone-status','播放中 · '+frequency.toFixed(2)+' Hz');
+    }else{
+      status('tone-status','');
     }
-    status('tone-status',(tone?'播放中 · ':'')+frequency.toFixed(2)+' Hz');
   }
   function toneMode(){
-    const isNote=get('tone-mode').value==='note';
+    const isNote=toneModeVal==='note';
+    for(const btn of panel.querySelectorAll('[data-tone-mode]')){
+      btn.setAttribute('aria-pressed',String(btn.dataset.toneMode===toneModeVal));
+    }
     get('tone-note-field').hidden=get('tone-octave-field').hidden=!isNote;
     get('tone-hz-field').hidden=isNote;
     get('tone-hz').disabled=isNote;
@@ -466,13 +643,24 @@
   }
   toneMode();
   updateTone();
+  for(const btn of panel.querySelectorAll('[data-tone-mode]')){
+    btn.onclick=()=>{toneModeVal=btn.dataset.toneMode;toneMode();updateTone();};
+  }
+  get('tone-settings-toggle').onclick=()=>{
+    const drawer=get('tone-settings-drawer');
+    if(!drawer)return;
+    drawer.hidden=!drawer.hidden;
+    get('tone-settings-toggle').setAttribute('aria-expanded',String(!drawer.hidden));
+  };
+  get('tone-play').onclick=()=>{if(tone)stopTone();else get('tone-form').requestSubmit();};
   get('tone-form').addEventListener('input',()=>{toneMode();updateTone();});
   get('tone-form').onsubmit=async event=>{
     event.preventDefault();
     const frequency=toneFrequency();
     if(!get('tone-hz').disabled&&!get('tone-hz').reportValidity())return;
     if(!get('tone-a4').disabled&&!get('tone-a4').validity.valid){
-      get('tone-a4').closest('details').open=true;
+      const drawer=get('tone-settings-drawer');
+      if(drawer){drawer.hidden=false;get('tone-settings-toggle')?.setAttribute('aria-expanded','true');}
       get('tone-a4').reportValidity();
       return;
     }
@@ -487,12 +675,14 @@
       osc.connect(gain).connect(audio.destination);
       osc.onended=()=>{osc.disconnect();gain.disconnect();};
       tone={osc,gain};
+      syncTonePlayButton();
       updateTone();
       osc.start();
       window.practiceBuddies?.practiceActivityChanged('tone',true);
-    } catch {if(request===toneRequest)status('tone-status','無法播放參考音。');}
+    } catch {
+      if(request===toneRequest){syncTonePlayButton();status('tone-status','無法播放參考音。');}
+    }
   };
-  get('tone-stop').onclick=stopTone;
 
   // YIN-style normalized difference with a parabolic estimate around the best period.
   function detectPitch(samples,sampleRate,difference){
@@ -519,7 +709,28 @@
     }
     return null;
   }
-  let microphone, microphoneRequest=0, poll;
+  let microphone, microphoneRequest=0, poll, micStarting=false;
+  function syncTunerButton(){
+    const active=Boolean(microphone)||micStarting;
+    const btn=get('tuner-toggle');
+    if(!btn)return;
+    btn.innerHTML=active?icons.stop+'<span>停止</span>':icons.mic+'<span>開始調音</span>';
+    btn.classList.toggle('is-playing',active);
+    btn.setAttribute('aria-pressed',String(active));
+    btn.setAttribute('aria-label',active?'停止調音':'開始調音');
+  }
+  get('tuner-a4-toggle').onclick=()=>{
+    const drawer=get('tuner-a4-drawer');
+    if(!drawer)return;
+    drawer.hidden=!drawer.hidden;
+    get('tuner-a4-toggle').setAttribute('aria-expanded',String(!drawer.hidden));
+    if(!drawer.hidden)get('tuner-a4')?.focus();
+  };
+  get('tuner-a4').oninput=()=>{
+    const val=get('tuner-a4').value;
+    const label=get('tuner-a4-label');
+    if(label&&val)label.textContent=val;
+  };
   function showPitch(frequency){
     const ref=count('tuner-a4');
     if(!frequency||!get('tuner-a4').validity.valid){
@@ -540,22 +751,23 @@
   function stopMic(){
     const hadMic=Boolean(microphone);
     microphoneRequest++;
+    micStarting=false;
     clearInterval(poll);
     if(microphone){
       microphone.source.disconnect();
       microphone.stream.getTracks().forEach(track=>track.stop());
       microphone=null;
     }
-    get('tuner-start').disabled=false;
-    get('tuner-stop').disabled=true;
+    syncTunerButton();
     showPitch(null);
     status('tuner-status','');
     if(hadMic)window.practiceBuddies?.practiceActivityChanged('tuner',false);
   }
-  get('tuner-start').onclick=async()=>{
+  get('tuner-toggle').onclick=async()=>{
+    if(microphone||micStarting){stopMic();return;}
     const request=++microphoneRequest;
-    get('tuner-start').disabled=true;
-    get('tuner-stop').disabled=false;
+    micStarting=true;
+    syncTunerButton();
     status('tuner-status','等待麥克風權限…');
     let stream,source;
     try {
@@ -569,6 +781,8 @@
       analyser.fftSize=4096;
       source.connect(analyser);
       microphone={stream,source};
+      micStarting=false;
+      syncTunerButton();
       window.practiceBuddies?.practiceActivityChanged('tuner',true);
       stream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{
         if(microphone?.stream===stream){stopMic();status('tuner-status','麥克風連線已中斷。');}
@@ -587,9 +801,18 @@
       status('tuner-status','無法使用麥克風。請確認連接及網站權限。');
     }
   };
-  get('tuner-stop').onclick=stopMic;
   const tabs = [...panel.querySelectorAll('[role=tab]')];
-  function selectTool(tab){
+  const audioTabKey = 'practice-studio-audio-tab';
+  function readSavedAudioTab(){
+    try{
+      const id=sessionStorage.getItem(audioTabKey);
+      if(id)return tabs.find(button=>button.id===id)||null;
+    }catch{}
+    return null;
+  }
+  function selectTool(tab,persist=true){
+    if(!tab)return;
+    if(persist){try{sessionStorage.setItem(audioTabKey,tab.id);}catch{}}
     if(tab.getAttribute('aria-selected')==='true')return;
     tabs.forEach(button=>{
       const active=button===tab;
@@ -602,6 +825,8 @@
     stopTone();
     stopRhythm();
   }
+  const savedAudioTab=readSavedAudioTab();
+  if(savedAudioTab)selectTool(savedAudioTab,false);
   tabs.forEach((tab,index)=>{
     tab.onclick=()=>selectTool(tab);
     tab.onkeydown=event=>{
@@ -618,12 +843,11 @@
     mount(){
       const host=document.querySelector('#practice-audio');
       if(host){
-        const single=host.querySelector('.single-metronome');
+        const single=host.querySelector(':scope > .single-metronome');
         if(single)get('audio-single').replaceChildren(single);
-        host.append(panel);
+        if(!host.contains(panel))host.append(panel);
       }else{
         stopSingleMetronome();
-        selectTool(tabs[0]);
         stopRhythm();
         stopTone();
         stopMic();

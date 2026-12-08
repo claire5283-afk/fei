@@ -449,7 +449,7 @@ window.practiceBuddies = (() => {
       ['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));
       drawFriends();drawChatHubList();drawWeekly();
     }
-    if(page===2&&typeof hasPracticeDraft==='function'&&hasPracticeDraft()){
+    if(page===2&&((typeof toolsTab!=='undefined'&&toolsTab==='audio')||(typeof hasPracticeDraft==='function'&&hasPracticeDraft()))){
       window.syncPracticePickOptions?.();
       return;
     }
@@ -2877,7 +2877,7 @@ window.practiceBuddies = (() => {
       (actions?'<div class="chat-thread-actions">'+actions+'</div>':'')+'</header>'+
       '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
-        '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="輸入訊息（Enter 送出，Shift+Enter 換行）" aria-label="輸入訊息" required></textarea>'+
+        '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="訊息…" aria-label="輸入訊息" required></textarea>'+
         chatEmojiPicker()+chatVoiceControls()+'<button type="button" data-chat-photo aria-label="上傳照片">📷</button>'+
         '<input type="file" data-chat-photo-file accept="image/*" hidden>'+
         '<button class="primary" type="submit">送出</button></div>'+
@@ -2935,7 +2935,15 @@ window.practiceBuddies = (() => {
       await batch.commit();
     });
     cleanupChatThreadControls=()=>{voicePlayer.cleanup();stopVoice();stopMessageActions();if(actionsDialog.open)actionsDialog.close();};
-    const resizeInput=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';};
+    const resizeInput=()=>{
+      if(!input.value){input.style.height='';input.style.overflowY='hidden';return;}
+      const minH=parseFloat(getComputedStyle(input).minHeight)||42;
+      input.style.height=minH+'px';
+      const borderY=input.offsetHeight-input.clientHeight;
+      const next=Math.min(Math.max(minH,input.scrollHeight+borderY),120);
+      input.style.height=next+'px';
+      input.style.overflowY=input.scrollHeight+borderY>120?'auto':'hidden';
+    };
     input.value=chatDrafts.get(thread.key)||'';
     resizeInput();
     input.oninput=()=>{

@@ -9,8 +9,8 @@
 .cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><link rel="stylesheet" href="practice-audio.css"><link rel="stylesheet" href="studio-layout.css?v=score-shelf-v4"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;let homeInstrument=null, toolsTab='session';
+</style><link rel="stylesheet" href="practice-audio.css?v=audio-size-v4"><link rel="stylesheet" href="studio-layout.css?v=tools-clean-v7"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;const TOOLS_TAB_KEY='practice-studio-tools-tab';function readInitialToolsTab(){try{const saved=sessionStorage.getItem(TOOLS_TAB_KEY);if(saved==='audio'||saved==='session')return saved;}catch{}return 'session';}function saveToolsTab(){try{sessionStorage.setItem(TOOLS_TAB_KEY,toolsTab);}catch{}}let homeInstrument=null, toolsTab=readInitialToolsTab();
 const NAV_HISTORY_KEY='practice-studio-nav-history';
 function readPageHistory(initialPage){try{const arr=JSON.parse(sessionStorage.getItem(NAV_HISTORY_KEY)||'[]');if(!Array.isArray(arr))return [];const valid=arr.filter(n=>Number.isInteger(n)&&n>=0&&n<names.length);while(valid.length&&valid[valid.length-1]===initialPage)valid.pop();return valid.slice(-25);}catch{return [];}}
 function savePageHistory(){try{sessionStorage.setItem(NAV_HISTORY_KEY,JSON.stringify(pageHistory.slice(-25)));}catch{}}
@@ -224,10 +224,11 @@ function setPieceDeleted(index,deleted){
 }
 
 function savedPiecesPanel(){
+  const pi=planIcons();
   const active=savedPieces().map((piece,index)=>({piece,index})).filter(({piece})=>!piece.deleted);
   const deleted=savedPieces().map((piece,index)=>piece.deleted?'<div class="row goal-deleted-row"><span>'+esc(piece.name)+
     (composerOf(piece)?' · '+esc(composerOf(piece)):'')+'</span>'+
-    '<button type="button" data-a="repertoire-restore:'+index+'" aria-label="復原 '+esc(piece.name)+'">復原</button></div>':'').join('');
+    '<button type="button" class="plan-icon-btn plan-btn-subtle" data-a="repertoire-restore:'+index+'" title="復原曲目" aria-label="復原 '+esc(piece.name)+'">'+pi.restore+'</button></div>':'').join('');
   const plannedKeys=new Set(savedPlanBlocks().map(block=>block.key));
   const groups=new Map();
   active.forEach(({piece,index})=>{
@@ -238,21 +239,21 @@ function savedPiecesPanel(){
   const ordered=[...groups].sort(([,a],[,b])=>Number(!a.name)-Number(!b.name)||a.name.localeCompare(b.name,'zh-Hant'));
   const filter=groups.has(repertoireComposerFilter)?repertoireComposerFilter:'all';
   const listHtml=!active.length
-    ?'<p class="plan-empty">還沒有已儲存曲目。建立曲庫後，可以直接排進今日課表、開始練習或帶入目標。</p>'
-    :(ordered.length>1?`<div class="plan-filter-bar"><label class="plan-inline-select"><span>作曲家</span><select id="saved-piece-composer"><option value="all">全部作曲家</option>
-        ${ordered.map(([key,group])=>`<option value="${esc(key)}" ${key===filter?'selected':''}>${esc(group.name||'未填作曲家')}</option>`).join('')}</select></label></div>`:'')+
+    ?'<p class="plan-empty">尚無已儲存曲目，點右上角 ＋ 建立曲庫。</p>'
+    :(ordered.length>1?`<div class="plan-filter-bar"><select id="saved-piece-composer" aria-label="篩選作曲家"><option value="all">全部作曲家</option>
+        ${ordered.map(([key,group])=>`<option value="${esc(key)}" ${key===filter?'selected':''}>${esc(group.name||'未填作曲家')}</option>`).join('')}</select></div>`:'')+
       ordered.map(([key,group])=>`<div class="repertoire-group" data-repertoire-composer="${esc(key)}" ${filter!=='all'&&filter!==key?'hidden':''}>
         ${ordered.length>1||group.name?`<h3>${esc(group.name||'未填作曲家')}</h3>`:''}
         ${group.pieces.map(({piece,index})=>{
           const queued=plannedKeys.has('piece:'+index);
           const goalCount=activeTasks().filter(task=>!task.done&&repertoireKey(task.name,instrumentOf(task))===repertoireKey(piece.name,instrumentOf(piece))).length;
           const meta=[instrumentOf(piece),goalCount?goalCount+' 個目標':''].filter(Boolean).join(' · ');
-          return `<div class="row saved-piece-row"><div class="plan-item-main"><div class="plan-item-title"><b>${esc(piece.name)}</b>${queued?'<span class="plan-queued-tag">已排今日</span>':''}</div>${meta?`<small>${esc(meta)}</small>`:''}</div>
-            <div class="goal-actions"><button type="button" class="plan-btn-queue" data-a="plan-add-piece:${index}">＋ 排進今日</button><button type="button" class="plan-btn-practice" data-a="start-piece:${index}">練習</button><button type="button" class="plan-btn-ghost" data-a="edit-repertoire:${index}" aria-label="編輯 ${esc(piece.name)}">編輯</button><button type="button" class="plan-btn-ghost plan-btn-danger" data-a="repertoire-delete:${index}" aria-label="刪除 ${esc(piece.name)}">刪除</button></div></div>`;
+          return `<div class="row saved-piece-row"><div class="plan-item-main"><div class="plan-item-title"><b>${esc(piece.name)}</b></div>${meta?`<small>${esc(meta)}</small>`:''}</div>
+            ${planRowIconActions('plan-add-piece:'+index,'start-piece:'+index,'edit-repertoire:'+index,'repertoire-delete:'+index,piece.name,queued)}</div>`;
         }).join('')}</div>`).join('');
   return `<section class="plan-section repertoire-section">
     <div class="row plan-section-head"><div class="plan-title-group"><h2>已儲存曲目</h2><small class="plan-count">${active.length} 首</small></div>
-      <button type="button" class="plan-add-btn" data-a="add-repertoire">＋ 新增曲目</button></div>
+      <button type="button" class="plan-icon-btn plan-add-btn" data-a="add-repertoire" title="新增曲目" aria-label="新增曲目">${pi.plusLg}</button></div>
     <div id="repertoire-status" role="status"></div>
     ${listHtml}
     ${deleted?`<details id="deleted-pieces" class="plan-deleted-details"><summary>已刪除的曲目</summary>${deleted}</details>`:''}
@@ -508,7 +509,7 @@ function homePage(){
     ${bottomHtml}`;
 }
 
-const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){const prevPage=renderedPage;if(renderedPage===2&&!skipNextPracticeCapture&&$('#improve'))captureActivePracticeState(false);skipNextPracticeCapture=false;renderedPage=page;if(page!==1)planNotice='';if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation(prevPage);let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`;if(page===0)h=homePage();if(page===1)h=practicePlanPage();if(page===2)h=toolsPage();if(page===3)h+=scoreSection()+'<div id="score-questions-host">'+scoreQuestionsPanel()+'</div>';if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;if(page===3){mountScore();mountScoreQuestionReplies();void autoSyncScoreQuestionReplies();}if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){bindBodyOther();restoreJournalFormFromDraft(activePracticeDraft());syncPracticeSaveButtons();syncTargetAdjustControls();}tick();window.practiceAudio?.mount()}
+const B=(s,a)=>`<button data-a="${a}">${s}</button>`,F=(l,id,v='',type='text')=>`<label>${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`,A=(l,id,v='')=>`<label>${l}</label><textarea id="${id}">${esc(v)}</textarea>`,V=id=>$('#'+id)?.value||'',S=(l,id,opts,v)=>`<label>${l}</label><select id="${id}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`,link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">開啟播放 ↗</a>`:'',total=()=>d.logs.reduce((s,l)=>s+l.minutes,0),days=x=>Math.round((new Date(x+'T00:00:00')-new Date(date()+'T00:00:00'))/86400000),tasks=(items=activeTasks(),manage=false)=>items.map(t=>{const i=d.tasks.indexOf(t);return `<div class="task row"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.name)}</b><p><small>${esc([t.instrument,t.movement,t.bars,t.goal].filter(Boolean).join(' · '))} · ♩ ${t.bpm}</small></p></div>${manage?goalActions(i):B('練習','start:'+i)}</div>`}).join('');function render(){const prevPage=renderedPage;if(renderedPage===2&&!skipNextPracticeCapture&&$('#improve'))captureActivePracticeState(false);skipNextPracticeCapture=false;renderedPage=page;if(page!==1)planNotice='';if(page!==6)nextPracticeReady=false;window.listeningPlayer?.stop();syncPageLocation(prevPage);let t=themes[d.theme];document.body.dataset.theme=t[0].toLowerCase();['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));renderStudioNavigation();document.body.dataset.page=String(page);let h=`<h1>${names[page]}</h1>`;if(page===0)h=homePage();if(page===1)h=practicePlanPage();if(page===2)h=toolsPage();if(page===3)h+=scoreSection()+'<div id="score-questions-host">'+scoreQuestionsPanel()+'</div>';if(page===4)h+=listeningPage();if(page===5)h+=calendar();if(page===6)h+=practiceAnalysisPage();if(page===7)h+=`<div id="practice-buddies"></div>${d.posts.length?`<details class="listen-options"><summary>以往的本機打卡</summary>${d.posts.map((p,i)=>`<section><b>${esc(p.name)}</b><p>${p.minutes} 分鐘 · ${esc(p.text)}</p>${B('♡ '+p.likes,'like:'+i)}</section>`).join('')}</details>`:''}`;if(page===8)h+=`<section class="hero"><h2>Your music. Your aesthetic.</h2>所有主題免費試用，沒有實際付款。</section><div class="grid">${themes.map((t,i)=>`<section style="background:${t[5]};color:${t[3]}"><div style="font-size:48px">${['❋','☾','✿','𝄞'][i]}</div><h2>${t[0]}</h2><p>${t[6]}（示範）</p>${B(d.theme===i?'使用中':'試用','theme:'+i)}</section>`).join('')}</div><section><h2>個人貼圖</h2>${['♫','🎻','🎹','🌷','☕','🌙','🎼','🪴'].map(s=>B(s,'sticker:'+s)).join(' ')}</section>`;if(page===9)h=lessonNotesPage();if(page===11)h='<div id="practice-buddies" data-chat-hub></div>';$('main').innerHTML=h;window.practiceAudio?.mount();if(page===3){mountScore();mountScoreQuestionReplies();void autoSyncScoreQuestionReplies();}if(page===4)bindSpotifyImport();if(page===9)bindQuickLesson();if(page===6)bindBodyHistory();if(page===10)$('#studio-main').insertAdjacentHTML('beforeend','<div id="practice-buddies" data-account></div>');window.practiceBuddies?.mount();if(page===2){saveToolsTab();bindBodyOther();restoreJournalFormFromDraft(activePracticeDraft());syncJournalUI();syncPracticeSaveButtons();syncTargetAdjustControls();}tick();}
 
 const bodyParts=['頭部','頸部','肩膀','背部','手臂','手肘','手腕','手掌','手指','腿部','其他'];
 const bodyFeelings=['疲勞','緊繃','痠痛','刺痛','麻木','其他'];
@@ -523,7 +524,7 @@ function markMetronomeUsed(mode,tempo){
   const status=$('#practice-metronome-status');
   if(status&&status.dataset.used!=='true'){
     status.dataset.used='true';
-    status.textContent='這次已記錄節拍器使用';
+    status.textContent='♩ 已記錄節拍器';
   }
   if(hasActiveLiveSession())scheduleLiveSessionSave();
 }
@@ -638,6 +639,7 @@ function lapReminders(){
 
 function recordedLapsHtml(){
   if(!practiceLaps.length)return '';
+  const pi=planIcons();
   return '<ul class="recorded-laps-list" aria-label="已記錄的樂章分段">'+practiceLaps.map((lap,idx)=>{
     const loc=[lap.page&&'第 '+lap.page+' 頁',lap.measures&&'mm. '+lap.measures].filter(Boolean).join(' · ');
     const methods=[lap.left&&'左：'+lap.left,lap.right&&'右：'+lap.right,lap.together&&'雙手：'+lap.together].filter(Boolean).join(' / ');
@@ -657,8 +659,8 @@ function recordedLapsHtml(){
           (lap.addGoal&&nextTxt?'<span class="lap-goal-chip">＋目標</span>':'')+
         '</div>'+
         '<div class="lap-summary-actions">'+
-          '<button type="button" class="plan-btn-ghost" data-a="lap-edit:'+idx+'" aria-label="編輯第 '+(idx+1)+' 段">編輯</button>'+
-          '<button type="button" class="plan-btn-ghost plan-btn-danger" data-a="lap-delete:'+idx+'" aria-label="刪除第 '+(idx+1)+' 段">刪除</button>'+
+          '<button type="button" class="plan-icon-btn plan-btn-subtle" data-a="lap-edit:'+idx+'" title="編輯分段" aria-label="編輯第 '+(idx+1)+' 段">'+pi.edit+'</button>'+
+          '<button type="button" class="plan-icon-btn plan-btn-subtle plan-btn-danger" data-a="lap-delete:'+idx+'" title="刪除分段" aria-label="刪除第 '+(idx+1)+' 段">'+pi.trash+'</button>'+
         '</div>'+
       '</div>'+
       (notes?'<p class="lap-summary-meta">'+esc(notes)+'</p>':'')+
@@ -678,10 +680,101 @@ function clearSegmentEditorInputs(){
   });
   const addGoal=$('#lap-add-goal');
   if(addGoal)addGoal.checked=false;
-  const methods=$('#lap-methods-details');
-  if(methods)methods.open=false;
-  const nextDetails=$('#journal-next-details');
-  if(nextDetails)nextDetails.open=false;
+  ['#journal-pos-details','#lap-methods-details','#journal-next-details'].forEach(sel=>{
+    const el=$(sel);if(el)el.open=false;
+  });
+  syncJournalUI();
+}
+
+function resizeJournalInputs(){
+  document.querySelectorAll('#practice-journal-section .journal-autogrow').forEach(el=>{
+    if(!el.value){el.style.height='';el.style.overflowY='hidden';return;}
+    const minH=parseFloat(getComputedStyle(el).minHeight)||40;
+    el.style.height=minH+'px';
+    const borderY=el.offsetHeight-el.clientHeight;
+    const next=Math.min(Math.max(minH,el.scrollHeight+borderY),140);
+    el.style.height=next+'px';
+    el.style.overflowY=el.scrollHeight+borderY>140?'auto':'hidden';
+  });
+}
+
+function hasJournalFormContent(){
+  if(practiceLaps.length>0||hasLapFields(lapDraft,lapFields)||Boolean(lapDraft.addGoal))return true;
+  if($('#improve')){
+    return Boolean(
+      ['improve','reflection','lap-movement','lap-page','lap-measures','lap-left','lap-right','lap-together',
+       'resume-page','resume-measure','resume-end','resume-note','body-note','body-part-other','body-feeling-other'].some(id=>V(id).trim())||
+      $('#lap-add-goal')?.checked||
+      document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked')
+    );
+  }
+  return draftHasJournalText(activePracticeDraft());
+}
+
+function syncJournalUI(){
+  resizeJournalInputs();
+  const root=$('#practice-journal-section');
+  if(!root)return;
+  const hasAny=ids=>ids.some(id=>Boolean($('#'+id)?.value.trim()));
+  const has={
+    pos:hasAny(['lap-movement','lap-page','lap-measures'])||hasLapFields(lapDraft,lapLocationFields),
+    methods:hasAny(['lap-left','lap-right','lap-together'])||hasLapFields(lapDraft,lapMethodFields),
+    next:hasAny(['resume-page','resume-measure','resume-end','resume-note'])||Boolean($('#lap-add-goal')?.checked||lapDraft.addGoal),
+    body:Boolean(
+      hasAny(['body-note','body-part-other','body-feeling-other'])||
+      document.querySelector('[name="body-part"]:checked,[name="body-feeling"]:checked,[name="body-level"]:checked')
+    )
+  };
+  root.querySelectorAll('[data-journal-pill]').forEach(btn=>{
+    const key=btn.dataset.journalPill;
+    const panel=root.querySelector('[data-journal-panel="'+key+'"]');
+    btn.setAttribute('aria-expanded',String(Boolean(panel?.open)));
+    btn.classList.toggle('has-data',Boolean(has[key]));
+  });
+  const lapPill=$('#lap-live-pill');
+  if(lapPill)lapPill.hidden=practiceLaps.length===0;
+  const resetBtn=$('#journal-reset-btn');
+  if(resetBtn)resetBtn.disabled=!hasJournalFormContent();
+}
+
+function toggleJournalPanel(key){
+  const panel=document.querySelector('[data-journal-panel="'+key+'"]');
+  if(!panel)return;
+  panel.open=!panel.open;
+  syncJournalUI();
+  if(panel.open)panel.querySelector('input,textarea')?.focus({preventScroll:true});
+}
+
+function resetPracticeJournal(){
+  if(!hasJournalFormContent())return;
+  const msg=practiceLaps.length
+    ?'確定要清空目前填寫的練習紀錄與已記分段嗎？（計時器時間會保留）'
+    :'確定要清空目前填寫的練習紀錄嗎？（計時器時間會保留）';
+  if(!confirm(msg))return;
+  practiceLaps=[];
+  lapStartedAt=0;
+  lapDraft={};
+  ['improve','reflection','lap-movement','lap-page','lap-measures','lap-left','lap-right','lap-together',
+   'resume-page','resume-measure','resume-end','resume-note','body-note','body-part-other','body-feeling-other'].forEach(id=>{
+    const el=$('#'+id);if(el){el.value='';el.setCustomValidity?.('');}
+  });
+  document.querySelectorAll('[name="body-part"],[name="body-feeling"],[name="body-level"]').forEach(el=>{el.checked=false;});
+  const addGoal=$('#lap-add-goal');if(addGoal)addGoal.checked=false;
+  const partOther=$('#body-part-other-row');if(partOther)partOther.hidden=true;
+  const feelingOther=$('#body-feeling-other-row');if(feelingOther)feelingOther.hidden=true;
+  document.querySelectorAll('[data-journal-panel]').forEach(p=>{p.open=false;});
+  const dr=activePracticeDraft();
+  if(dr){
+    dr.improve='';dr.reflection='';dr.resumePage='';dr.resumeMeasure='';dr.resumeEnd='';dr.resumeNote='';
+    dr.bodyParts=[];dr.bodyFeelings=[];dr.bodyPartOther='';dr.bodyFeelingOther='';dr.bodyLevel='';dr.bodyNote='';
+    dr.laps=[];dr.lapStartedAt=0;dr.lapDraft={};
+  }
+  syncRecordedLapsUI();
+  syncJournalUI();
+  saveLivePracticeSession();
+  syncDiscardDraftButton();
+  if(timedPractice)syncPracticeSaveButtons();
+  if($('#lap-status'))$('#lap-status').textContent='已清空練習紀錄（計時已保留）。';
 }
 
 function openEditLapDialog(index){
@@ -810,7 +903,8 @@ function markPracticeLap(){
   if(timedPractice)syncPracticeSaveButtons();
   const label=lap.movement||'第 '+practiceLaps.length+' 段';
   if($('#lap-status'))$('#lap-status').textContent='已記下「'+label+'」（'+practiceDuration(lap.seconds)+'），總計時持續中，可繼續寫下一樂章。';
-  $('#lap-movement')?.focus();
+  syncJournalUI();
+  $('#improve')?.focus();
 }
 
 function resetPracticeLaps(){
@@ -879,14 +973,15 @@ function lapHistory(log,index){
 }
 
 function resumeLocationFields(){
-  return `<details id="journal-next-details" class="journal-body journal-compact-details">
-    <summary>下次從哪裡開始（選填）</summary>
+  return `<details id="journal-next-details" class="journal-body journal-compact-details journal-opt-panel" data-journal-panel="next">
+    <summary>下次從哪裡開始</summary>
+    <div class="journal-panel-head"><span>下次從哪裡開始</span><button type="button" class="journal-panel-close" data-a="journal-toggle:next" aria-label="收合">×</button></div>
     <div class="journal-location">
-      <label>頁碼<input id="resume-page" type="number" min="1" step="1" inputmode="numeric" placeholder="如 3"></label>
-      <label>起始小節<input id="resume-measure" type="number" min="1" step="1" inputmode="numeric" placeholder="如 24"></label>
+      <label>頁碼<input id="resume-page" type="number" min="1" step="1" inputmode="numeric" placeholder="3"></label>
+      <label>起始小節<input id="resume-measure" type="number" min="1" step="1" inputmode="numeric" placeholder="24"></label>
       <label>結束小節<input id="resume-end" type="number" min="1" step="1" inputmode="numeric" placeholder="選填"></label>
     </div>
-    <label>下次重點／補充<input id="resume-note" maxlength="300" placeholder="例如 第二樂章弱起前一拍、加強換把準度"></label>
+    <label>下次重點<input id="resume-note" maxlength="300" placeholder="例如 加強換把準度"></label>
     <label class="journal-check-inline"><input type="checkbox" id="lap-add-goal" ${lapDraft.addGoal?'checked':''}> 儲存時加入「練習目標」</label>
   </details>`;
 }
@@ -898,14 +993,15 @@ function journalChoices(group,legend,choices,type='checkbox'){
 }
 
 function bodyFeelingFields(){
-  return `<details id="journal-body-details" class="journal-body">
-    <summary>身體感受（選填・私人）</summary>
+  return `<details id="journal-body-details" class="journal-body journal-opt-panel" data-journal-panel="body">
+    <summary>身體感受（私人）</summary>
+    <div class="journal-panel-head"><span>身體感受（私人）</span><button type="button" class="journal-panel-close" data-a="journal-toggle:body" aria-label="收合">×</button></div>
     ${journalChoices('body-part','哪裡有感覺？',bodyParts)}
     <label class="journal-other" id="body-part-other-row" hidden>其他部位<input id="body-part-other" maxlength="80"></label>
     ${journalChoices('body-feeling','是什麼感覺？',bodyFeelings)}
     <label class="journal-other" id="body-feeling-other-row" hidden>其他感受<input id="body-feeling-other" maxlength="80"></label>
     ${journalChoices('body-level','程度（選填）',bodyLevels,'radio')}
-    <label>何時出現，休息後有什麼變化？<textarea id="body-note" rows="2" placeholder="例如反覆練八度後手腕緊，休息後有緩解"></textarea></label>
+    <label>補充說明<textarea id="body-note" rows="2" placeholder="何時出現、休息後是否緩解"></textarea></label>
   </details>`;
 }
 
@@ -1874,13 +1970,6 @@ function restoreJournalFormFromDraft(draft){
   });
   const addGoal=$('#lap-add-goal');
   if(addGoal)addGoal.checked=Boolean(lapDraft.addGoal);
-  const methodsDetails=$('#lap-methods-details');
-  if(methodsDetails)methodsDetails.open=hasLapFields(lapDraft,lapMethodFields);
-  const nextDetails=$('#journal-next-details');
-  if(nextDetails)nextDetails.open=Boolean(
-    String(draft.resumePage||'').trim()||String(draft.resumeMeasure||'').trim()||
-    String(draft.resumeEnd||'').trim()||String(draft.resumeNote||'').trim()||lapDraft.addGoal
-  );
   const parts=new Set(draft.bodyParts||[]);
   document.querySelectorAll('[name="body-part"]').forEach(i=>{i.checked=parts.has(i.value);});
   const feelings=new Set(draft.bodyFeelings||[]);
@@ -1890,8 +1979,8 @@ function restoreJournalFormFromDraft(draft){
   if(partOtherRow)partOtherRow.hidden=!parts.has('其他');
   const feelingOtherRow=$('#body-feeling-other-row');
   if(feelingOtherRow)feelingOtherRow.hidden=!feelings.has('其他');
-  const bodyDetails=$('#journal-body-details');
-  if(bodyDetails)bodyDetails.open=Boolean(parts.size||feelings.size||draft.bodyLevel||String(draft.bodyNote||'').trim());
+  document.querySelectorAll('[data-journal-panel]').forEach(p=>{p.open=false;});
+  syncJournalUI();
 }
 
 function draftHasJournalText(draft){
@@ -2000,10 +2089,12 @@ function toggleTimerAlarm(){
   timerAlarmEnabled=!timerAlarmEnabled;
   saveTimerPrefs();
   if(timerAlarmEnabled)playTimerPing();
+  const pi=planIcons();
   document.querySelectorAll('[data-a="toggle-timer-alarm"]').forEach(btn=>{
-    btn.textContent=timerAlarmEnabled?'🔔 提示音':'🔕 靜音';
+    btn.innerHTML=timerAlarmEnabled?pi.bellOn:pi.bellOff;
     btn.setAttribute('aria-pressed',String(timerAlarmEnabled));
     btn.title=timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）';
+    btn.setAttribute('aria-label',timerAlarmEnabled?'時間到提示音：開啟':'時間到提示音：靜音');
   });
 }
 
@@ -2023,7 +2114,7 @@ function syncTargetAdjustControls(){
   const target=activeTargetMinutes();
   const minMin=timedPractice?1:0;
   const label=$('#clock-target-label');
-  if(label)label.textContent=target?'目標 '+formatPlanMinutes(target,true):'目標時間';
+  if(label)label.textContent=target?'目標 '+formatPlanMinutes(target,true):'設目標';
   document.querySelectorAll('[data-a^="adjust-target:"]').forEach(btn=>{
     const delta=Number(btn.dataset.a.split(':')[1]);
     btn.disabled=delta<0?target<=minMin:target>=maxPracticePlanMinutes;
@@ -2154,6 +2245,7 @@ function openSwitchPieceDialog(targetLabel,onReassign){
 function syncDiscardDraftButton(){
   const btn=$('#discard-draft-btn');
   if(btn)btn.hidden=Boolean(timedPractice)||!hasPracticeDraft();
+  syncJournalUI();
 }
 
 function discardPracticeDraft(){
@@ -2176,10 +2268,7 @@ function discardPracticeDraft(){
   if(nextDetails)nextDetails.open=false;
   const methodsDetails=$('#lap-methods-details');
   if(methodsDetails)methodsDetails.open=false;
-  document.querySelectorAll('[data-a="timer"]').forEach(button=>{
-    if(button.classList.contains('floating-timer-toggle'))button.textContent='繼續';
-    else button.textContent=button.classList.contains('mini-timer-toggle')?'開始':'開始計時';
-  });
+  syncTimerToggleButtons(false);
   window.practiceBuddies?.timerChanged(false);
   void syncPracticeWakeLock();
   tick();
@@ -2395,7 +2484,9 @@ function restoreLivePracticeSession(){
   if(Number.isInteger(raw.selectedPiece))selectedPiece=raw.selectedPiece;
   detachedPracticeItem=snapshotPracticeItem(raw.detachedPracticeItem);
   liveSessionPieceSnapshot=snapshotPracticeItem(raw.pieceSnapshot);
-  if(raw.toolsTab==='audio'||raw.toolsTab==='session')toolsTab=raw.toolsTab;
+  let savedSessionToolsTab=null;
+  try{savedSessionToolsTab=sessionStorage.getItem(TOOLS_TAB_KEY);}catch{}
+  if(!savedSessionToolsTab&&(raw.toolsTab==='audio'||raw.toolsTab==='session'))toolsTab=raw.toolsTab;
   if(Number.isFinite(raw.bpm))bpm=Math.min(220,Math.max(30,Math.round(raw.bpm)));
   practiceLaps=Array.isArray(raw.practiceLaps)?raw.practiceLaps:[];
   lapStartedAt=Math.max(0,Number(raw.lapStartedAt)||0);
@@ -2602,20 +2693,21 @@ function switchTimedBlock(targetIndex,autoStart=true){
 }
 
 function practiceSaveButtons(){
+  const pi=planIcons();
   if(!timedPractice||timedPractice.blocks.length<=1){
-    return '<div class="buddy-buttons"><button type="button" class="primary" data-a="log">儲存練習</button><button type="button" data-a="log-share">儲存並分享給好友</button></div>';
+    return '<div class="buddy-buttons tools-save-bar"><button type="button" class="primary" data-a="log">儲存紀錄</button><button type="button" class="plan-icon-btn tools-share-btn" data-a="log-share" title="儲存並分享給好友" aria-label="儲存並分享給好友">'+pi.share+'</button></div>';
   }
   const staged=unsavedTimedBlockIndices();
   const otherStaged=staged.some(idx=>idx!==timedPractice.index);
   if(staged.length>=2||otherStaged){
     const count=staged.length;
-    return '<div class="buddy-buttons"><button type="button" class="primary" data-a="log-all">一次儲存全部（'+count+' 段）</button>'+
-      '<button type="button" data-a="log-all-share">全部儲存並分享</button>'+
-      '<button type="button" class="plan-btn-ghost" data-a="log">只存這一段</button></div>';
+    return '<div class="buddy-buttons tools-save-bar"><button type="button" class="primary" data-a="log-all">全部儲存 ('+count+')</button>'+
+      '<button type="button" class="plan-icon-btn tools-share-btn" data-a="log-all-share" title="全部儲存並分享" aria-label="全部儲存並分享">'+pi.share+'</button>'+
+      '<button type="button" class="plan-btn-ghost" data-a="log">只存這段</button></div>';
   }
-  return '<div class="buddy-buttons"><button type="button" class="primary" data-a="log">儲存這一段</button>'+
-    '<button type="button" data-a="log-share">儲存並分享</button></div>'+
-    '<p class="timed-save-hint"><small>切換到其他段時，這段的計時與心得會自動暫存，全部練完後可一次儲存。</small></p>';
+  return '<div class="buddy-buttons tools-save-bar"><button type="button" class="primary" data-a="log">儲存這段</button>'+
+    '<button type="button" class="plan-icon-btn tools-share-btn" data-a="log-share" title="儲存並分享" aria-label="儲存並分享">'+pi.share+'</button></div>'+
+    '<p class="timed-save-hint"><small>切換段落會自動暫存，練完可一次儲存。</small></p>';
 }
 
 function syncPracticeSaveButtons(){
@@ -2752,13 +2844,14 @@ function openPlanPresetsDialog(){
 }
 
 function todayPlanCard(){
+  const pi=planIcons();
   if(timedPractice){
     const block=timedPracticeBlock();
     const stagedCount=unsavedTimedBlockIndices().length;
     return `<section class="today-plan today-plan-running">
       <div class="row plan-section-head">
         <div class="plan-title-group"><h2>今日練習課表</h2><span class="plan-running-pill">進行中 · 第 ${timedPractice.index+1}/${timedPractice.blocks.length} 段</span></div>
-        <div class="goal-actions"><button type="button" class="primary" data-a="resume-timed-plan">回到時間計畫</button><button type="button" class="plan-btn-ghost" data-a="end-timed-plan">結束計畫</button></div>
+        <div class="goal-actions"><button type="button" class="primary" data-a="resume-timed-plan">繼續計時</button><button type="button" class="plan-btn-ghost plan-btn-danger" data-a="end-timed-plan">結束</button></div>
       </div>
       ${block?`<p class="plan-running-now">目前曲目：<strong>${esc(block.item.name)}</strong>（預計 ${formatPlanMinutes(block.minutes)}${stagedCount?' · 已暫存 '+stagedCount+' 段未儲存':''}）</p>`:''}
     </section>`;
@@ -2770,24 +2863,24 @@ function todayPlanCard(){
   return `<section class="today-plan">
     <div class="row plan-section-head">
       <div class="plan-title-group"><h2>今日練習課表</h2><span class="plan-total-pill${allDone?' is-complete':''}" id="plan-total-pill">${esc(planTotalPillText(state))}</span></div>
-      <button type="button" class="primary" data-a="start-inline-plan" ${state.items.length?'':'disabled'}>開始計畫</button>
+      <button type="button" class="primary plan-start-btn" data-a="start-inline-plan" ${state.items.length?'':'disabled'}>${pi.play}<span>開始</span></button>
     </div>
     ${state.items.length?`<div id="plan-timeline-bar" class="plan-timeline-bar" aria-hidden="true">${planTimelineSegments(state.items)}</div>
       <ol class="today-plan-list">${state.items.map((entry,index)=>`<li class="today-plan-row${entry.doneToday?' is-done-today':''}">
         <input type="checkbox" class="plan-daily-check" data-plan-check="${index}" ${entry.doneToday?'checked':''} aria-label="標記「${esc(entry.title)}」今日已練" title="${entry.autoDone?'已依今日練習紀錄達標，點擊可手動切換':'標記今天已練（隔天自動重置）'}">
         <div class="plan-step-info"><div class="plan-item-title"><strong>${esc(entry.title)}</strong>${entry.loggedMinutes?`<span class="plan-logged-tag">今日已練 ${formatPlanMinutes(entry.loggedMinutes,true)}</span>`:''}</div>${entry.meta?`<small>${esc(entry.meta)}</small>`:''}</div>
-        <div class="plan-step-min" data-plan-duration="${index}" role="group" aria-label="${esc(entry.title)}練習時間"><input type="number" inputmode="numeric" data-plan-hr="${index}" min="0" max="24" step="1" value="${Math.floor(entry.block.minutes/60)}" aria-label="${esc(entry.title)}練習小時"><span>小時</span><input type="number" inputmode="numeric" data-plan-min="${index}" min="0" max="${maxPracticePlanMinutes}" step="1" value="${entry.block.minutes%60}" aria-label="${esc(entry.title)}練習分鐘"><span>分</span></div>
+        <div class="plan-step-min" data-plan-duration="${index}" role="group" aria-label="${esc(entry.title)}練習時間"><input type="number" inputmode="numeric" data-plan-hr="${index}" min="0" max="24" step="1" value="${Math.floor(entry.block.minutes/60)}" aria-label="${esc(entry.title)}練習小時"><span>時</span><input type="number" inputmode="numeric" data-plan-min="${index}" min="0" max="${maxPracticePlanMinutes}" step="1" value="${entry.block.minutes%60}" aria-label="${esc(entry.title)}練習分鐘"><span>分</span></div>
         <div class="plan-step-ops">
-          <button type="button" data-a="plan-move-up:${index}" aria-label="上移 ${esc(entry.title)}" ${index===0?'disabled':''}>↑</button>
-          <button type="button" data-a="plan-move-down:${index}" aria-label="下移 ${esc(entry.title)}" ${index===state.items.length-1?'disabled':''}>↓</button>
-          <button type="button" data-a="plan-remove:${index}" aria-label="移除 ${esc(entry.title)}">×</button>
+          <button type="button" data-a="plan-move-up:${index}" title="上移" aria-label="上移 ${esc(entry.title)}" ${index===0?'disabled':''}>${pi.up}</button>
+          <button type="button" data-a="plan-move-down:${index}" title="下移" aria-label="下移 ${esc(entry.title)}" ${index===state.items.length-1?'disabled':''}>${pi.down}</button>
+          <button type="button" data-a="plan-remove:${index}" title="移除" aria-label="移除 ${esc(entry.title)}">${pi.close}</button>
         </div></li>`).join('')}</ol>`:
-      '<p class="plan-empty">點下方目標或曲目旁的「＋ 排進今日」，或新增自訂段落，就能排出今天的練習順序。每日進度會依練習紀錄自動統計，隔天自動歸零。</p>'}
+      '<p class="plan-empty">從下方排入目標／曲目，或點「自訂」建立今日課表。</p>'}
     <div class="today-plan-toolbar">
-      <button type="button" data-a="plan-add-custom">＋ 自訂段落</button>
-      <button type="button" data-a="plan-distribute" ${state.items.length?'':'disabled'}>平均分配</button>
-      <button type="button" data-a="plan-presets">課表範本${presetCount?' ('+presetCount+')':''}</button>
-      ${state.items.length?'<button type="button" data-a="plan-clear">清空</button>':''}
+      <button type="button" class="plan-tool-chip" data-a="plan-add-custom" title="新增自訂段落">${pi.plusSm}<span>自訂</span></button>
+      <button type="button" class="plan-tool-chip" data-a="plan-distribute" title="平均分配各段時間" ${state.items.length?'':'disabled'}>${pi.dist}<span>均分</span></button>
+      <button type="button" class="plan-tool-chip" data-a="plan-presets" title="儲存或套用課表範本">${pi.preset}<span>範本${presetCount?' '+presetCount:''}</span></button>
+      ${state.items.length?'<button type="button" class="plan-icon-btn plan-btn-subtle plan-btn-danger plan-clear-btn" data-a="plan-clear" title="清空今日課表" aria-label="清空今日課表">'+pi.trash+'</button>':''}
     </div>
     <p id="timed-plan-status" role="status">${esc(planNotice)}</p>
   </section>`;
@@ -2930,6 +3023,7 @@ function timedPracticeBlock(){
 function timedPracticePanel(){
   const block=timedPracticeBlock();
   if(!block)return '';
+  const pi=planIcons();
   const total=timedPractice.blocks.length;
   const idx=timedPractice.index;
   const stepsHtml=total>1?'<div class="timed-plan-steps" role="group" aria-label="切換課表段落">'+
@@ -2947,14 +3041,15 @@ function timedPracticePanel(){
     '<span>第 '+(idx+1)+' / '+total+' 段 · 預計 '+formatPlanMinutes(block.minutes)+(block.draft?.saved?' · 已儲存':'')+'</span></div>'+
     '<output id="timed-plan-remaining" aria-label="本段剩餘時間"></output></div>'+stepsHtml+
     '<div class="timed-plan-controls">'+
-      (total>1?'<button type="button" data-a="timed-plan-prev"'+(idx===0?' disabled':'')+'>← 上一段</button>'+
-        '<button type="button" data-a="timed-plan-next"'+(idx===total-1?' disabled':'')+'>下一段 →</button>':'')+
-      '<button type="button" class="plan-btn-ghost timed-alarm-btn" data-a="toggle-timer-alarm" aria-pressed="'+timerAlarmEnabled+'" title="'+(timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）')+'">'+(timerAlarmEnabled?'🔔 提示音':'🔕 靜音')+'</button>'+
-      '<button type="button" class="plan-btn-ghost plan-btn-danger timed-plan-end" data-a="end-timed-plan">結束計畫</button></div></div>';
+      (total>1?'<button type="button" class="plan-icon-btn" data-a="timed-plan-prev" title="上一段" aria-label="上一段"'+(idx===0?' disabled':'')+'>'+pi.prev+'</button>'+
+        '<button type="button" class="plan-icon-btn" data-a="timed-plan-next" title="下一段" aria-label="下一段"'+(idx===total-1?' disabled':'')+'>'+pi.next+'</button>':'')+
+      '<button type="button" class="plan-icon-btn timed-alarm-btn" data-a="toggle-timer-alarm" aria-pressed="'+timerAlarmEnabled+'" title="'+(timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）')+'" aria-label="'+(timerAlarmEnabled?'時間到提示音：開啟':'時間到提示音：靜音')+'">'+(timerAlarmEnabled?pi.bellOn:pi.bellOff)+'</button>'+
+      '<button type="button" class="plan-btn-ghost plan-btn-danger timed-plan-end" data-a="end-timed-plan">結束</button></div></div>';
 }
 
 function setToolsTab(nextTab){
   toolsTab=nextTab==='audio'?'audio':'session';
+  saveToolsTab();
   const sTab=$('#tools-tab-session'), aTab=$('#tools-tab-audio');
   const sPanel=$('#tools-panel-session'), aPanel=$('#tools-panel-audio');
   if(!sTab||!aTab||!sPanel||!aPanel)return;
@@ -2963,10 +3058,12 @@ function setToolsTab(nextTab){
   aTab.setAttribute('aria-selected',String(!isSession));
   sPanel.hidden=!isSession;
   aPanel.hidden=isSession;
+  if(!isSession)window.practiceAudio?.mount();
   if(hasActiveLiveSession())scheduleLiveSessionSave();
 }
 
 function toolsPage(){
+  const pi=planIcons();
   const isSession=toolsTab!=='audio';
   const pieceName=practicePiece().name;
   const playing=Boolean(metro||singleStarting);
@@ -2982,10 +3079,10 @@ function toolsPage(){
       <div class="tools-mini-bar tools-mini-metro" aria-label="節拍器快速控制">
         <div class="tools-mini-lead"><span class="tools-mini-label">節拍器</span><output id="mini-metro-bpm">${bpm}</output><small>BPM</small></div>
         <div class="tools-mini-actions">
-          <button type="button" data-a="single-tempo:-1" aria-label="降低 1 BPM">−</button>
-          <button type="button" data-a="single-tempo:1" aria-label="提高 1 BPM">＋</button>
-          <button type="button" class="single-play${playing?' is-playing':''}" data-a="metro">${playing?'停止':'播放'}</button>
-          <button type="button" class="plan-btn-ghost" data-a="tools-tab:audio">展開工具 →</button>
+          <button type="button" class="plan-icon-btn" data-a="single-tempo:-1" title="降低 1 BPM" aria-label="降低 1 BPM">${pi.minus}</button>
+          <button type="button" class="plan-icon-btn" data-a="single-tempo:1" title="提高 1 BPM" aria-label="提高 1 BPM">${pi.plusSm}</button>
+          <button type="button" class="plan-icon-btn single-play mini-play-icon${playing?' is-playing':''}" data-a="metro" title="${playing?'停止節拍器':'播放節拍器'}" aria-label="${playing?'停止節拍器':'播放節拍器'}">${playing?pi.stop:pi.play}</button>
+          <button type="button" class="plan-icon-btn plan-btn-subtle mini-expand-btn" data-a="tools-tab:audio" title="展開節拍器與調音" aria-label="展開節拍器與調音">${pi.external}</button>
         </div>
       </div>
       <section class="tools-timer-card">
@@ -2997,54 +3094,64 @@ function toolsPage(){
           <button type="button" class="clock clock-toggle" id="clock" data-a="toggle-clock-mode" ${hasTarget?'':'disabled'} title="${hasTarget?'點擊切換正計時／倒數顯示':''}" aria-label="練習計時器"></button>
           <div id="clock-progress-wrap" class="clock-progress-wrap" ${hasTarget?'':'hidden'}>
             <div class="clock-progress-track" aria-hidden="true"><i id="clock-progress-fill"></i></div>
-            <div class="clock-sub-row"><span id="clock-sub-text"></span><div class="clock-sub-actions"><button type="button" class="clock-mode-pill" id="clock-free-alarm" data-a="toggle-timer-alarm" aria-pressed="${timerAlarmEnabled}" title="${timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）'}" ${timedPractice?'hidden':''}>${timerAlarmEnabled?'🔔 提示音':'🔕 靜音'}</button><button type="button" class="clock-mode-pill" id="clock-mode-pill" data-a="toggle-clock-mode"></button></div></div>
+            <div class="clock-sub-row"><span id="clock-sub-text"></span><div class="clock-sub-actions"><button type="button" class="clock-mode-pill clock-alarm-btn" id="clock-free-alarm" data-a="toggle-timer-alarm" aria-pressed="${timerAlarmEnabled}" title="${timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）'}" aria-label="${timerAlarmEnabled?'時間到提示音：開啟':'時間到提示音：靜音'}" ${timedPractice?'hidden':''}>${timerAlarmEnabled?pi.bellOn:pi.bellOff}</button><button type="button" class="clock-mode-pill" id="clock-mode-pill" data-a="toggle-clock-mode"></button></div></div>
           </div>
         </div>
         <div class="tools-clock-actions">
-          <button type="button" class="primary" data-a="timer">${running?'暫停':'開始計時'}</button>
-          <button type="button" data-a="reset">歸零</button>
-          <button type="button" class="plan-btn-ghost plan-btn-danger" id="discard-draft-btn" data-a="discard-practice-draft" ${!timedPractice&&hasPracticeDraft()?'':'hidden'}>清空草稿</button>
+          <button type="button" class="primary tools-timer-toggle" data-a="timer">${running?pi.pause+'<span>暫停</span>':pi.play+'<span>開始</span>'}</button>
+          <button type="button" class="plan-icon-btn tools-timer-reset" data-a="reset" title="歸零計時" aria-label="歸零計時">${pi.restore}</button>
         </div>
         <div class="tools-clock-adjust" role="group" aria-label="調整目標時間">
-          <span class="clock-adjust-label" id="clock-target-label">${targetMin?'目標 '+formatPlanMinutes(targetMin,true):'目標時間'}</span>
-          <button type="button" data-a="adjust-target:-5" ${targetMin<=minTarget?'disabled':''}>−5 分</button>
-          <button type="button" data-a="adjust-target:-1" ${targetMin<=minTarget?'disabled':''}>−1 分</button>
-          <button type="button" data-a="adjust-target:1" ${targetMin>=maxPracticePlanMinutes?'disabled':''}>＋1 分</button>
-          <button type="button" data-a="adjust-target:5" ${targetMin>=maxPracticePlanMinutes?'disabled':''}>＋5 分</button>
-          <button type="button" data-a="edit-target-dialog">自訂時間</button>
+          <button type="button" class="clock-target-pill" id="clock-target-label" data-a="edit-target-dialog" title="點擊自訂目標時間">${targetMin?'目標 '+formatPlanMinutes(targetMin,true):'設目標'}</button>
+          <button type="button" data-a="adjust-target:-5" ${targetMin<=minTarget?'disabled':''}>−5</button>
+          <button type="button" data-a="adjust-target:-1" ${targetMin<=minTarget?'disabled':''}>−1</button>
+          <button type="button" data-a="adjust-target:1" ${targetMin>=maxPracticePlanMinutes?'disabled':''}>+1</button>
+          <button type="button" data-a="adjust-target:5" ${targetMin>=maxPracticePlanMinutes?'disabled':''}>+5</button>
         </div>
       </section>
       <section id="practice-journal-section" class="tools-journal-card">
         <div class="tools-journal-head">
           <h2>練習紀錄<small id="practice-journal-piece">${timedPractice?'（'+esc(pieceName)+'）':''}</small></h2>
           <div class="lap-bar-actions">
-            <span class="lap-live-pill">本段 <output id="lap-clock" aria-label="目前分段時間">${practiceDuration(secs()-lapStartedAt)}</output></span>
-            <button type="button" class="lap-split-btn" data-a="practice-lap" title="記錄目前樂章並切到下一樂章，總計時不中斷">＋ 切到下一樂章</button>
+            <span id="lap-live-pill" class="lap-live-pill"${practiceLaps.length?'':' hidden'}>本段 <output id="lap-clock" aria-label="目前分段時間">${practiceDuration(secs()-lapStartedAt)}</output></span>
+            <button type="button" class="plan-tool-chip lap-split-btn" data-a="practice-lap" title="記錄目前樂章分段並繼續計時">${pi.plusSm}<span>分段</span></button>
+            <button type="button" id="journal-reset-btn" class="plan-icon-btn plan-btn-subtle plan-btn-danger" data-a="reset-practice-journal" title="清空目前填寫的練習紀錄（保留計時）" aria-label="清空練習紀錄" disabled>${pi.restore}</button>
           </div>
         </div>
         <div id="practice-reminders">${lapReminders()}</div>
         <div id="practice-recorded-laps">${recordedLapsHtml()}</div>
         <p id="lap-status" role="status"></p>
-        <div class="journal-location journal-pos-row">
-          <label>樂章<input id="lap-movement" data-lap-field="movement" maxlength="120" placeholder="選填，如 第一樂章" value="${esc(lapDraft.movement||'')}"></label>
-          <label>頁碼<input id="lap-page" data-lap-field="page" maxlength="60" placeholder="如 3–4" value="${esc(lapDraft.page||'')}"></label>
-          <label>小節<input id="lap-measures" data-lap-field="measures" maxlength="80" placeholder="如 24–32" value="${esc(lapDraft.measures||'')}"></label>
+        <div class="journal-notes-grid">
+          <label class="journal-note-field"><span>今天的進步</span><textarea id="improve" rows="1" class="journal-autogrow" placeholder="比上次順或穩的地方…"></textarea></label>
+          <label class="journal-note-field"><span>心得與卡關</span><textarea id="reflection" rows="1" class="journal-autogrow" placeholder="卡關點、節奏或音色觀察…"></textarea></label>
         </div>
-        <label for="improve">今天的進步</label>
-        <textarea id="improve" rows="2" placeholder="例如 右手十六分音符較均勻、速度穩在 84"></textarea>
-        <label for="reflection">心得與卡關</label>
-        <textarea id="reflection" rows="2" placeholder="記錄卡關原因、節奏或音色問題…"></textarea>
-        <details id="lap-methods-details" class="journal-body journal-compact-details" ${hasLapFields(lapDraft,lapMethodFields)?'open':''}>
-          <summary>練法筆記（選填：左手／右手／雙手）</summary>
+        <div class="journal-opt-pills" role="toolbar" aria-label="選填練習項目">
+          <button type="button" class="journal-opt-pill" data-a="journal-toggle:pos" data-journal-pill="pos" aria-expanded="false">${pi.pin}<span>位置</span></button>
+          <button type="button" class="journal-opt-pill" data-a="journal-toggle:methods" data-journal-pill="methods" aria-expanded="false">${pi.notes}<span>練法</span></button>
+          <button type="button" class="journal-opt-pill" data-a="journal-toggle:next" data-journal-pill="next" aria-expanded="false">${pi.target}<span>下次</span></button>
+          <button type="button" class="journal-opt-pill" data-a="journal-toggle:body" data-journal-pill="body" aria-expanded="false">${pi.heart}<span>身體</span></button>
+        </div>
+        <details id="journal-pos-details" class="journal-body journal-compact-details journal-opt-panel" data-journal-panel="pos">
+          <summary>樂章與頁碼小節</summary>
+          <div class="journal-panel-head"><span>樂章與位置</span><button type="button" class="journal-panel-close" data-a="journal-toggle:pos" aria-label="收合">×</button></div>
+          <div class="journal-location journal-pos-row">
+            <label>樂章<input id="lap-movement" data-lap-field="movement" maxlength="120" placeholder="如 第一樂章" value="${esc(lapDraft.movement||'')}"></label>
+            <label>頁碼<input id="lap-page" data-lap-field="page" maxlength="60" placeholder="3–4" value="${esc(lapDraft.page||'')}"></label>
+            <label>小節<input id="lap-measures" data-lap-field="measures" maxlength="80" placeholder="24–32" value="${esc(lapDraft.measures||'')}"></label>
+          </div>
+        </details>
+        <details id="lap-methods-details" class="journal-body journal-compact-details journal-opt-panel" data-journal-panel="methods">
+          <summary>練法筆記（左手／右手／雙手）</summary>
+          <div class="journal-panel-head"><span>練法筆記</span><button type="button" class="journal-panel-close" data-a="journal-toggle:methods" aria-label="收合">×</button></div>
           <label>左手練法<textarea id="lap-left" rows="2" maxlength="600" data-lap-field="left">${esc(lapDraft.left||'')}</textarea></label>
           <label>右手練法<textarea id="lap-right" rows="2" maxlength="600" data-lap-field="right">${esc(lapDraft.right||'')}</textarea></label>
-          <label>雙手／其他練法<textarea id="lap-together" rows="2" maxlength="600" data-lap-field="together">${esc(lapDraft.together||'')}</textarea></label>
+          <label>雙手／其他<textarea id="lap-together" rows="2" maxlength="600" data-lap-field="together">${esc(lapDraft.together||'')}</textarea></label>
         </details>
         ${resumeLocationFields()}
         ${bodyFeelingFields()}
         <div class="tools-journal-footer-meta">
-          <p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'這次已記錄節拍器使用':'播放站內節拍器時會自動記錄'}</p>
-          <div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週好友排行</label><small id="practice-weekly-status" role="status"></small></div>
+          <p id="practice-metronome-status" role="status" data-used="${metronomeUse.modes.size>0}">${metronomeUse.modes.size?'♩ 已記錄節拍器':''}</p>
+          <div class="weekly-opt-in"><label><input id="practice-weekly" type="checkbox" disabled> 計入本週排行</label><small id="practice-weekly-status" role="status"></small></div>
         </div>
         <div id="practice-save-buttons">${practiceSaveButtons()}</div>
       </section>
@@ -3057,8 +3164,8 @@ function toolsPage(){
           <span id="mini-timer-rem" class="tools-mini-rem" ${hasTarget?'':'hidden'}></span>
         </div>
         <div class="tools-mini-actions">
-          <button type="button" class="primary mini-timer-toggle" data-a="timer">${running?'暫停':'開始'}</button>
-          <button type="button" class="plan-btn-ghost" data-a="tools-tab:session">回到計時 →</button>
+          <button type="button" class="primary mini-timer-toggle" data-a="timer">${running?pi.pause+'<span>暫停</span>':pi.play+'<span>開始</span>'}</button>
+          <button type="button" class="plan-btn-ghost" data-a="tools-tab:session">回到計時</button>
         </div>
       </div>
       <div id="practice-audio">${singleMetronome()}</div>
@@ -3207,6 +3314,21 @@ function syncTimedPractice(seconds){
     '<p role="alert">'+message+'</p><div class="buddy-buttons">'+actions+'</div></aside>');
 }
 
+function syncTimerToggleButtons(active){
+  const pi=planIcons();
+  document.querySelectorAll('[data-a="timer"]').forEach(button=>{
+    if(button.classList.contains('floating-timer-toggle')){
+      button.textContent=active?'暫停':'繼續';
+      button.setAttribute('aria-label',active?'暫停計時':'繼續計時');
+    }else if(button.classList.contains('tools-timer-toggle')||button.classList.contains('mini-timer-toggle')){
+      button.innerHTML=(active?pi.pause:pi.play)+'<span>'+(active?'暫停':'開始')+'</span>';
+      button.setAttribute('aria-label',active?'暫停計時':'開始計時');
+    }else{
+      button.textContent=active?'暫停':'開始';
+    }
+  });
+}
+
 function setPracticeTimer(active){
   if(running===active)return;
   if(active){
@@ -3218,14 +3340,7 @@ function setPracticeTimer(active){
     started=0;
   }
   running=active;
-  document.querySelectorAll('[data-a="timer"]').forEach(button=>{
-    if(button.classList.contains('floating-timer-toggle')){
-      button.textContent=active?'暫停':'繼續';
-      button.setAttribute('aria-label',active?'暫停計時':'繼續計時');
-    }else{
-      button.textContent=active?'暫停':(button.classList.contains('mini-timer-toggle')?'開始':'開始計時');
-    }
-  });
+  syncTimerToggleButtons(active);
   window.practiceBuddies?.timerChanged(active);
   void syncPracticeWakeLock();
   saveLivePracticeSession();
@@ -3233,7 +3348,50 @@ function setPracticeTimer(active){
   tick();
 }
 
+function planIcons(){
+  return {
+    plusLg:scoreSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',18),
+    plusSm:scoreSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',14),
+    minus:scoreSvg('<line x1="5" y1="12" x2="19" y2="12"/>',14),
+    calPlus:scoreSvg('<rect x="3" y="5" width="18" height="16" rx="2"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="12" y1="10" x2="12" y2="16"/><line x1="9" y1="13" x2="15" y2="13"/>',15),
+    calCheck:scoreSvg('<rect x="3" y="5" width="18" height="16" rx="2"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><polyline points="9 13 11 15 15 11"/>',15),
+    play:scoreSvg('<polygon points="7 4 20 12 7 20 7 4" fill="currentColor" stroke="none"/>',13),
+    pause:scoreSvg('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',13),
+    stop:scoreSvg('<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',13),
+    edit:scoreSvg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',15),
+    trash:scoreSvg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',15),
+    gear:scoreSvg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',16),
+    restore:scoreSvg('<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',15),
+    up:scoreSvg('<polyline points="18 15 12 9 6 15"/>',14),
+    down:scoreSvg('<polyline points="6 9 12 15 18 9"/>',14),
+    prev:scoreSvg('<polyline points="15 18 9 12 15 6"/>',15),
+    next:scoreSvg('<polyline points="9 18 15 12 9 6"/>',15),
+    close:scoreSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',14),
+    dist:scoreSvg('<line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="10" cy="8" r="2"/><circle cx="14" cy="16" r="2"/>',14),
+    preset:scoreSvg('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',14),
+    checkSm:scoreSvg('<polyline points="20 6 9 17 4 12"/>',13),
+    bellOn:scoreSvg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',15),
+    bellOff:scoreSvg('<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',15),
+    share:scoreSvg('<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',15),
+    external:scoreSvg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',14),
+    pin:scoreSvg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',13),
+    target:scoreSvg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',13),
+    notes:scoreSvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',13),
+    heart:scoreSvg('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',13)
+  };
+}
+
+function planRowIconActions(queueAct,startAct,editAct,delAct,rawName,queued=false){
+  const pi=planIcons(), name=esc(rawName||'');
+  return '<div class="goal-actions plan-icon-actions">'+
+    '<button type="button" class="plan-icon-btn plan-btn-queue'+(queued?' is-queued':'')+'" data-a="'+queueAct+'" aria-pressed="'+queued+'" title="'+(queued?'已在今日課表（點擊可再排一段）':'排進今日課表')+'" aria-label="'+(queued?'已在今日課表，再排入 ':'排進今日課表：')+name+'">'+(queued?pi.calCheck:pi.calPlus)+'</button>'+
+    '<button type="button" class="plan-icon-btn plan-btn-practice" data-a="'+startAct+'" title="開始練習" aria-label="開始練習 '+name+'">'+pi.play+'</button>'+
+    '<button type="button" class="plan-icon-btn plan-btn-subtle" data-a="'+editAct+'" title="編輯" aria-label="編輯 '+name+'">'+pi.edit+'</button>'+
+    '<button type="button" class="plan-icon-btn plan-btn-subtle plan-btn-danger" data-a="'+delAct+'" title="刪除" aria-label="刪除 '+name+'">'+pi.trash+'</button></div>';
+}
+
 function practicePlanPage(){
+  const pi=planIcons();
   const allGoals=activeTasks();
   const pendingGoals=allGoals.filter(t=>!t.done);
   const achievedGoals=allGoals.filter(t=>t.done);
@@ -3246,25 +3404,25 @@ function practicePlanPage(){
     const detail=[task.instrument,task.bars,task.goal].filter(Boolean).join(' · ');
     return '<div class="row goal-deleted-row"><div class="plan-item-main"><span>'+esc(task.name)+'</span>'+
       (detail?'<small>'+esc(detail)+'</small>':'')+'</div>'+
-      '<button type="button" data-a="goal-reopen:'+index+'" aria-label="重新啟用 '+esc(task.name)+'">重新啟用</button></div>';
+      '<button type="button" class="plan-icon-btn plan-btn-subtle" data-a="goal-reopen:'+index+'" title="重新啟用" aria-label="重新啟用 '+esc(task.name)+'">'+pi.restore+'</button></div>';
   }).join('');
   const deleted=d.tasks.map((task,index)=>task.deleted?'<div class="row goal-deleted-row"><span>'+esc(task.name)+'</span>'+
-    '<button type="button" data-a="goal-restore:'+index+'" aria-label="復原 '+esc(task.name)+'">復原</button></div>':'').join('');
+    '<button type="button" class="plan-icon-btn plan-btn-subtle" data-a="goal-restore:'+index+'" title="復原目標" aria-label="復原 '+esc(task.name)+'">'+pi.restore+'</button></div>':'').join('');
   const goalListHtml=filteredGoals.length?filteredGoals.map(t=>{
     const i=d.tasks.indexOf(t);
     const queued=plannedKeys.has('goal:'+i);
     const meta=[t.instrument,t.movement,t.bars,t.goal,t.bpm?'♩ '+t.bpm:''].filter(Boolean).join(' · ');
-    return `<div class="task row"><button type="button" class="plan-achieve-btn" data-a="goal-achieve:${i}" title="標記為已達成（收至下方折疊區）" aria-label="標記 ${esc(t.name)} 為已達成">✓</button><div class="plan-item-main"><div class="plan-item-title"><b>${esc(t.name)}</b>${queued?'<span class="plan-queued-tag">已排今日</span>':''}</div>${meta?`<small>${esc(meta)}</small>`:''}</div>${goalActions(i)}</div>`;
-  }).join(''):(pendingGoals.length?'<p class="plan-empty">這個樂器分類下沒有待練目標。</p>':
-    (achievedGoals.length?'<p class="plan-empty">目前的階段性目標都已達成！點右上角「＋ 新增目標」建立下一階段的課題。</p>':
-      '<p class="plan-empty">還沒有練習目標。點右上角「＋ 新增目標」記錄想攻克的小節或技術課題。</p>'));
+    return `<div class="task row"><button type="button" class="plan-achieve-btn" data-a="goal-achieve:${i}" title="標記為已達成（收至下方折疊區）" aria-label="標記 ${esc(t.name)} 為已達成">${pi.checkSm}</button><div class="plan-item-main"><div class="plan-item-title"><b>${esc(t.name)}</b></div>${meta?`<small>${esc(meta)}</small>`:''}</div>${goalActions(i,queued)}</div>`;
+  }).join(''):(pendingGoals.length?'<p class="plan-empty">此樂器目前沒有待練目標。</p>':
+    (achievedGoals.length?'<p class="plan-empty">目標已全數達成，點右上角 ＋ 新增下一階段。</p>':
+      '<p class="plan-empty">尚無練習目標，點右上角 ＋ 新增。</p>'));
   return '<h1>練習計畫</h1>'+
     todayPlanCard()+
     '<section class="goal-list plan-section">'+
       '<div class="row plan-section-head"><div class="plan-title-group"><h2>練習目標</h2><small class="plan-count">'+pendingGoals.length+' 項</small></div>'+
-      '<button type="button" class="plan-add-btn" data-a="goal-edit:-1">＋ 新增目標</button></div>'+
-      (instruments.length>1||removedInstruments().length?'<div class="plan-filter-bar">'+(instruments.length>1?'<label class="plan-inline-select"><span>樂器</span><select id="plan-goal-instrument"><option value="all">全部樂器</option>'+
-        instruments.map(name=>'<option value="'+esc(name)+'" '+(planGoalInstrument===name?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>':'')+'<button type="button" class="plan-btn-ghost plan-manage-inst" data-a="manage-instruments">管理樂器</button></div>':'')+
+      '<button type="button" class="plan-icon-btn plan-add-btn" data-a="goal-edit:-1" title="新增目標" aria-label="新增目標">'+pi.plusLg+'</button></div>'+
+      (instruments.length>1||removedInstruments().length?'<div class="plan-filter-bar">'+(instruments.length>1?'<select id="plan-goal-instrument" aria-label="篩選樂器"><option value="all">全部樂器</option>'+
+        instruments.map(name=>'<option value="'+esc(name)+'" '+(planGoalInstrument===name?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select>':'')+'<button type="button" class="plan-icon-btn plan-btn-subtle plan-manage-inst" data-a="manage-instruments" title="管理樂器" aria-label="管理樂器">'+pi.gear+'</button></div>':'')+
       '<div id="goal-status" role="status"></div>'+goalListHtml+
       (achievedHtml?'<details id="completed-goals" class="plan-deleted-details"><summary>已達成的目標（'+achievedGoals.length+'）</summary>'+achievedHtml+'</details>':'')+
       (deleted?'<details id="deleted-goals" class="plan-deleted-details"><summary>已刪除的目標</summary>'+deleted+'</details>':'')+
@@ -3297,12 +3455,8 @@ function setGoalAchieved(index,done){
   }
 }
 
-function goalActions(index){
-  const name=esc(d.tasks[index].name);
-  return '<div class="goal-actions"><button type="button" class="plan-btn-queue" data-a="plan-add-goal:'+index+'">＋ 排進今日</button>'+
-    '<button type="button" class="plan-btn-practice" data-a="start:'+index+'">練習</button>'+
-    '<button type="button" class="plan-btn-ghost" data-a="goal-edit:'+index+'" aria-label="編輯 '+name+'">編輯</button>'+
-    '<button type="button" class="plan-btn-ghost plan-btn-danger" data-a="goal-delete:'+index+'" aria-label="刪除 '+name+'">刪除</button></div>';
+function goalActions(index,queued=false){
+  return planRowIconActions('plan-add-goal:'+index,'start:'+index,'goal-edit:'+index,'goal-delete:'+index,d.tasks[index].name,queued);
 }
 
 function setGoalDeleted(index,deleted){
@@ -3700,22 +3854,29 @@ const isMetronomeVoiceWave=wave=>wave==='voice-zh'||wave==='voice-zh-click';
 let showMetronomePendulum=true;
 try{showMetronomePendulum=localStorage.getItem('practice-metronome-pendulum')!=='hidden';}catch{}
 function metronomePendulum(volumeControl){
+  const eyeOn=scoreSvg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',15);
+  const eyeOff=scoreSvg('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',15);
   return '<div class="beat-visual">'+volumeControl+
     '<div class="beat-visual-controls"><div class="beat-pendulum" aria-hidden="true"'+
     (showMetronomePendulum?'':' hidden')+'><i></i><b></b><i></i></div>'+
-    '<label class="beat-visual-toggle"><input type="checkbox" data-metronome-visual'+
-    (showMetronomePendulum?' checked':'')+'> 顯示鐘擺</label></div></div>';
+    '<button type="button" class="beat-visual-btn" data-metronome-visual aria-pressed="'+showMetronomePendulum+
+    '" title="'+(showMetronomePendulum?'隱藏鐘擺':'顯示鐘擺')+'" aria-label="'+(showMetronomePendulum?'隱藏鐘擺':'顯示鐘擺')+'">'+
+    (showMetronomePendulum?eyeOn:eyeOff)+'</button></div></div>';
 }
 
 function metronomeVolumeControl(id,value){
-  return '<div class="beat-volume"><label for="'+id+'">總音量 <output id="'+id+'-value" for="'+id+'">'+value+'%</output></label>'+
-    '<input type="range" id="'+id+'" min="0" max="100" value="'+value+'" style="--volume-fill:'+value+'%"></div>';
+  const volIcon=scoreSvg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',15);
+  return '<div class="beat-volume"><span class="beat-vol-icon" aria-hidden="true">'+volIcon+'</span>'+
+    '<input type="range" id="'+id+'" min="0" max="100" value="'+value+'" aria-label="總音量" style="--volume-fill:'+value+'%">'+
+    '<output id="'+id+'-value" for="'+id+'">'+value+'%</output></div>';
 }
 
 function syncMetronomeVolume(input,value){
+  if(!input)return;
   input.value=value;
   input.style.setProperty('--volume-fill',value+'%');
-  document.getElementById(input.id+'-value').textContent=value+'%';
+  const out=input.parentElement?.querySelector('#'+input.id+'-value')||document.getElementById(input.id+'-value');
+  if(out)out.textContent=value+'%';
 }
 
 function metronomeOutputTime(context){
@@ -3875,11 +4036,19 @@ function drawMetronomePendulum(node,beatPosition){
   node.dataset.endpoint=nearLeft?'left':nearRight?'right':'';
 }
 
-document.addEventListener('change',event=>{
-  if(!event.target.matches('[data-metronome-visual]'))return;
-  showMetronomePendulum=event.target.checked;
+document.addEventListener('click',event=>{
+  const btn=event.target.closest?.('[data-metronome-visual]');
+  if(!btn)return;
+  showMetronomePendulum=!showMetronomePendulum;
   try{localStorage.setItem('practice-metronome-pendulum',showMetronomePendulum?'shown':'hidden');}catch{}
-  for(const input of document.querySelectorAll('[data-metronome-visual]'))input.checked=showMetronomePendulum;
+  const eyeOn=scoreSvg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',15);
+  const eyeOff=scoreSvg('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',15);
+  for(const ctrl of document.querySelectorAll('[data-metronome-visual]')){
+    ctrl.setAttribute('aria-pressed',String(showMetronomePendulum));
+    ctrl.innerHTML=showMetronomePendulum?eyeOn:eyeOff;
+    ctrl.title=showMetronomePendulum?'隱藏鐘擺':'顯示鐘擺';
+    ctrl.setAttribute('aria-label',ctrl.title);
+  }
   for(const pendulum of document.querySelectorAll('.beat-pendulum'))pendulum.hidden=!showMetronomePendulum;
 });
 
@@ -3930,13 +4099,14 @@ function singlePulseButtons(){
 }
 
 function singleMeterHelp(){
-  return '每聲為 1/'+singleRhythm.unit+' 音符。第 1 拍是首拍。開啟重音後，可點選要加重的拍。';
+  return '1/'+singleRhythm.unit+' 拍'+(singleRhythm.accent?' · 點拍點設重音':'');
 }
 
 function drawSinglePulses(){
   const pulses=$('#single-pulses');
   if(!pulses)return;
   pulses.dataset.offset=String(singlePulseOffset());
+  pulses.classList.toggle('is-plain',!singleRhythm.accent);
   pulses.innerHTML=singlePulseButtons();
 }
 
@@ -3949,15 +4119,15 @@ function singleRhythmFields(){
     '<div><label for="single-wave">音色</label><select id="single-wave">'+
     Object.entries(metronomeClickSounds).map(([value,label])=>'<option value="'+value+'"'+(value===wave?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
     '</div><div id="single-custom-meter" class="single-settings-grid"'+(meter!=='custom'?' hidden':'')+'>'+
-    '<div><label for="single-beats">每循環拍數</label><input type="number" inputmode="numeric" id="single-beats" min="1" step="1" value="'+beats+'"></div>'+
-    '<div><label for="single-unit">拍號分母</label><input type="number" inputmode="numeric" id="single-unit" min="1" step="1" value="'+unit+'"></div></div>'+
-    '<label class="single-accent-toggle"><input type="checkbox" id="single-accent-enabled"'+(accent?' checked':'')+'> 開啟重音</label>'+
-    '<p id="single-meter-help">'+singleMeterHelp()+'</p>'+
-    '<div id="single-pulses" class="single-pulses" role="group" aria-label="每拍重音" data-offset="'+singlePulseOffset()+'">'+singlePulseButtons()+'</div>'+
+    '<div><label for="single-beats">拍數</label><input type="number" inputmode="numeric" id="single-beats" min="1" step="1" value="'+beats+'"></div>'+
+    '<div><label for="single-unit">分母</label><input type="number" inputmode="numeric" id="single-unit" min="1" step="1" value="'+unit+'"></div></div>'+
+    '<div class="single-accent-row"><label class="single-accent-toggle"><input type="checkbox" id="single-accent-enabled"'+(accent?' checked':'')+'><span>重音</span></label>'+
+    '<span id="single-meter-help" class="single-meter-pill">'+singleMeterHelp()+'</span></div>'+
+    '<div id="single-pulses" class="single-pulses'+(accent?'':' is-plain')+'" role="group" aria-label="每拍重音" data-offset="'+singlePulseOffset()+'">'+singlePulseButtons()+'</div>'+
     '<div id="single-distant-accent"'+(!accent||beats<=singlePulseWindow?' hidden':'')+'>'+
-    '<label for="single-accent-at">指定第幾拍設定重音</label>'+
+    '<label for="single-accent-at">指定拍</label>'+
     '<input type="number" inputmode="numeric" id="single-accent-at" min="1" step="1" max="'+beats+'">'+
-    '<button type="button" data-a="single-accent-at">切換指定拍的重音</button><p id="single-accent-status" role="status"></p></div></div>';
+    '<button type="button" data-a="single-accent-at">切換</button><p id="single-accent-status" role="status"></p></div></div>';
 }
 
 function updateSingleRhythm(event){
@@ -4017,19 +4187,28 @@ document.addEventListener('input',event=>{
 });
 
 function singleMetronome(){
+  const pi=planIcons(), playing=Boolean(metro||singleStarting);
   return '<div class="single-metronome"><div class="single-tempo-row">'+
-    '<button type="button" data-a="single-tempo:-1" aria-label="降低 1 BPM">−</button>'+
+    '<button type="button" class="plan-icon-btn single-step-btn" data-a="single-tempo:-1" title="降低 1 BPM" aria-label="降低 1 BPM">'+pi.minus+'</button>'+
     '<div class="single-tempo-value"><output id="tempoText" for="tempo">'+bpm+'</output><small>BPM</small></div>'+
-    '<button type="button" data-a="single-tempo:1" aria-label="提高 1 BPM">＋</button></div>'+
+    '<button type="button" class="plan-icon-btn single-step-btn" data-a="single-tempo:1" title="提高 1 BPM" aria-label="提高 1 BPM">'+pi.plusSm+'</button></div>'+
     metronomePendulum(metronomeVolumeControl('single-volume',singleRhythm.volume))+
-    '<label for="tempo" class="single-tempo-label">速度</label><input id="tempo" type="range" min="30" max="220" value="'+bpm+'">'+
-    '<div class="single-actions"><button type="button" class="primary single-play'+(metro||singleStarting?' is-playing':'')+'" data-a="metro">'+(metro||singleStarting?'停止':'播放')+'</button>'+
-    '<button type="button" data-a="single-reset">恢復預設</button></div>'+singleRhythmFields()+
+    '<input id="tempo" type="range" min="30" max="220" value="'+bpm+'" aria-label="速度 BPM">'+
+    '<div class="single-actions"><button type="button" class="primary single-play'+(playing?' is-playing':'')+'" data-a="metro" aria-label="'+(playing?'停止節拍器':'播放節拍器')+'">'+(playing?pi.stop+'<span>停止</span>':pi.play+'<span>播放</span>')+'</button>'+
+    '<button type="button" class="plan-icon-btn single-reset-btn" data-a="single-reset" title="恢復預設（60 BPM・4/4 拍）" aria-label="恢復預設">'+pi.restore+'</button></div>'+singleRhythmFields()+
     '<p id="single-reset-status" role="status"></p></div>';
 }
 function syncSinglePlayButtons(playing){
+  const pi=planIcons();
   document.querySelectorAll('.single-play').forEach(button=>{
-    button.textContent=playing?'停止':'播放';
+    if(button.classList.contains('mini-play-icon')){
+      button.innerHTML=playing?pi.stop:pi.play;
+      button.title=playing?'停止節拍器':'播放節拍器';
+      button.setAttribute('aria-label',button.title);
+    }else{
+      button.innerHTML=(playing?pi.stop:pi.play)+'<span>'+(playing?'停止':'播放')+'</span>';
+      button.setAttribute('aria-label',playing?'停止節拍器':'播放節拍器');
+    }
     button.classList.toggle('is-playing',playing);
   });
 }
@@ -6016,6 +6195,8 @@ if(a==='next-practice'){nextPracticeReady=false;toolsTab='session';page=2;const 
 if(a==='practice-lap'){markPracticeLap();return;}
 if(a==='lap-edit'){openEditLapDialog(i);return;}
 if(a==='lap-delete'){deletePracticeLap(i);return;}
+if(a==='journal-toggle'){toggleJournalPanel(x);return;}
+if(a==='reset-practice-journal'){resetPracticeJournal();return;}
 if(a==='lap-goal'){
   const log=d.logs[i],lap=log?.laps?.[Number(b.dataset.a.split(':')[2])];
   if(!lap||d.tasks.some(goal=>goal.lapGoalId===lap.id&&!goal.deleted))return;
@@ -6028,7 +6209,7 @@ if(a==='lap-goal'){
   b.outerHTML='<small role="status">已加入練習目標</small>';
   return;
 }
-if(a==='go'){if(i===11){if(page===11){window.practiceBuddies?.openChatHome?.();return;}window.practiceBuddies?.resetChatHome?.();}page=i;}if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
+if(a==='go'){if(i===11){if(page===11){window.practiceBuddies?.openChatHome?.();return;}window.practiceBuddies?.resetChatHome?.();}if(i===2&&page===2){window.practiceAudio?.mount();window.scrollTo(0,0);return;}page=i;}if(a==='instrument')homeInstrument=[null,...instrumentNames()][i];if(a==='add-instrument'){addInstrument();return;}if(a==='manage-instruments'){manageInstruments();return;}
 if(a==='lesson-edit'){openLessonNote(i);return;}
 if(a==='lesson-share'){shareLessonNote(i);return;}
 if(a==='lesson-student-share'){shareLessonWithStudent(i);return;}
@@ -6057,7 +6238,7 @@ if(a==='goal-delete'||a==='goal-restore'){setGoalDeleted(i,a==='goal-delete');re
     $('#clock')?.focus();
   });
   return;
-}if(a==='start-piece'){detachedPracticeItem=null;toolsTab='session';selectedPiece=i;selected=-1;liveSessionPieceSnapshot=snapshotPracticeItem(savedPieces()[i]);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){detachedPracticeItem=null;toolsTab='session';selectedPiece=-1;selected=i;liveSessionPieceSnapshot=snapshotPracticeItem(d.tasks[i]);setSingleTempo(d.tasks[i].bpm);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){setPracticeTimer(!running);return}if(a==='reset'){if((practiceLaps.length||hasLapFields(lapDraft,lapFields))&&!confirm('歸零會清除這次尚未儲存的分段。要繼續嗎？'))return;elapsed=0;started=running?Date.now():0;const dr=activePracticeDraft();if(dr){dr.elapsed=0;dr.reminderDismissed=false;dr.alarmPlayed=false;}resetPracticeLaps();saveLivePracticeSession();syncDiscardDraftButton();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;if(timedPractice){page=2;toolsTab='session';save();render();if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」並開始計時。';if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);else $('#clock')?.focus();return;}page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){void setScoreFile(null);return;}if(a==='score-shelf-toggle'){scoreLibraryOpen=!scoreLibraryOpen;syncScoreShelfUI();return;}if(a==='score-import-pdf'){$('#pdf')?.click();return;}if(a==='score-shelf-open'){void openLibraryScore(b.dataset.scoreId||x);return;}if(a==='score-shelf-delete'){void deleteLibraryScore(b.dataset.scoreId||x);return;}if(a==='score-quick-ask'){toggleScoreQuestionCompose(true,{syncCurrentPage:true,scroll:true,focusField:true});return;}if(a==='score-q-compose-toggle'){toggleScoreQuestionCompose(undefined,{focusField:true});return;}if(a==='score-q-filter'){scoreQuestionFilter=x==='current'?'current':'all';syncScoreQuestionsUI();return;}
+}if(a==='start-piece'){detachedPracticeItem=null;toolsTab='session';selectedPiece=i;selected=-1;liveSessionPieceSnapshot=snapshotPracticeItem(savedPieces()[i]);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='start'){detachedPracticeItem=null;toolsTab='session';selectedPiece=-1;selected=i;liveSessionPieceSnapshot=snapshotPracticeItem(d.tasks[i]);setSingleTempo(d.tasks[i].bpm);page=2;setPracticeTimer(true);window.practiceBuddies?.practiceTargetChanged();}if(a==='timer'){setPracticeTimer(!running);return}if(a==='reset'){if(practiceLaps.length&&!confirm('歸零會同時清除已記錄的分段時間，要繼續嗎？'))return;elapsed=0;started=running?Date.now():0;const dr=activePracticeDraft();if(dr){dr.elapsed=0;dr.reminderDismissed=false;dr.alarmPlayed=false;}if(practiceLaps.length){practiceLaps=[];lapStartedAt=0;syncRecordedLapsUI();}saveLivePracticeSession();syncDiscardDraftButton();tick();window.practiceBuddies?.practiceTargetChanged();return}if(a==='single-tempo'){setSingleTempo(bpm+i);return}if(a==='metro'){void toggleSingleMetronome();return}if(a==='log'||a==='log-share'){const entry=saveCurrentPractice();if(!entry)return;if(timedPractice){page=2;toolsTab='session';save();render();if($('#practice-piece-status'))$('#practice-piece-status').textContent='已儲存「'+entry.name+'」，已切換至「'+timedPracticeBlock().item.name+'」並開始計時。';if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);else $('#clock')?.focus();return;}page=6;save();render();$('#studio-main').focus({preventScroll:true});window.scrollTo(0,0);if(a==='log-share')window.practiceBuddies?.openPracticeShare?.(entry);return;}if(a==='next'){let l=d.logs[i];d.tasks.push({name:l.name,goal:l.next,bars:/^(第 \d+ 頁|mm?\. )/.test(l.next)?l.next:'接續上次',bpm:l.bpm,done:false});page=1}if(a==='demo-score'){void setScoreFile(null);return;}if(a==='score-shelf-toggle'){scoreLibraryOpen=!scoreLibraryOpen;syncScoreShelfUI();return;}if(a==='score-import-pdf'){$('#pdf')?.click();return;}if(a==='score-shelf-open'){void openLibraryScore(b.dataset.scoreId||x);return;}if(a==='score-shelf-delete'){void deleteLibraryScore(b.dataset.scoreId||x);return;}if(a==='score-quick-ask'){toggleScoreQuestionCompose(true,{syncCurrentPage:true,scroll:true,focusField:true});return;}if(a==='score-q-compose-toggle'){toggleScoreQuestionCompose(undefined,{focusField:true});return;}if(a==='score-q-filter'){scoreQuestionFilter=x==='current'?'current':'all';syncScoreQuestionsUI();return;}
 if(a==='question'||a==='question-share'){void saveScoreQuestion(a==='question-share');return;}if(a==='question-share-saved'){void shareSavedScoreQuestion(i);return;}if(a==='question-edit'){editScoreQuestion(i);return;}if(a==='question-delete'){deleteScoreQuestion(i);return;}if(a==='question-load-pdf'){void loadScoreQuestionPdf(i);return;}if(a==='score-jump-page'){scoreNumber=Math.max(1,i||1);persistLastScoreState();void mountScore();$('#score-editor')?.scrollIntoView({behavior:'smooth',block:'start'});return;}if(a==='question-reply-adopt'){const draft=d.questions[i],replyId=b.dataset.replyId;const reply=questionVisibleReplies(draft,i).find(r=>r.id===replyId);if(draft&&reply){if(adoptScoreReplyAsGoal(draft,reply)){syncScoreQuestionsUI();}else if($('#score-question-status'))$('#score-question-status').textContent='無法儲存練習目標。';}return;}if(a==='question-reply-delete'){deleteSavedScoreReply(i,b.dataset.replyId);return;}if(a==='review')review=!review;if(a==='listening-edit'){openListeningEditor(i);return;}if(a==='listening-delete'||a==='listening-restore'){setListeningDeleted(i,a==='listening-delete');return;}if(a==='track'){saveListeningNote(i);return;}
 if(a==='today')day=date();
 if(a==='day')day=x;
@@ -6076,4 +6257,4 @@ if(timedPractice){
   return;
 }
 const hadDraft=hasPracticeDraft();
-detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=metronome-voice-v1"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-home-v3"></script></html>
+detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){if(x.classList?.contains('journal-autogrow'))resizeJournalInputs();scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=audio-nav-v4"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=audio-nav-v4"></script></html>
