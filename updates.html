@@ -15,38 +15,75 @@
     ul{margin:0;padding-left:1.3rem}
     li+li{margin-top:.55rem}
     p{margin:.4rem 0}
+    label{display:block;margin:.8rem 0 .25rem}
+    textarea{display:block;width:100%;padding:.65rem;border:1px solid #c4cec2;border-radius:8px;background:#f5f4ee;color:inherit;font:inherit;resize:vertical}
+    button{margin:.6rem 0;padding:.5rem .8rem;border:1px solid #bfcdbf;border-radius:8px;background:#e3ece0;color:inherit;font:inherit;cursor:pointer}
+    #copy-status:empty{display:none}
+    #voice-credits{font-size:.9rem;margin-top:1.4rem}
+    #voice-credits summary{cursor:pointer}
   </style>
 </head>
 <body>
   <main>
     <a href="./#home">← 返回 Practice Studio</a>
     <h1>版本更新</h1>
-    <p><time datetime="2026-12-06">2026 年 12 月 6 日</time> · Fei 協作更新</p>
+    <p><time datetime="2026-12-08">2026 年 12 月 8 日</time> · 公開測試版</p>
     <section>
-      <h2>這次的改動</h2>
+      <h2>練習與節拍器</h2>
       <ul>
-        <li><strong>聊天室</strong>可從標題左側回到練習搭子。群組成員清單可查看名片、送出好友邀請，已加好友可設星標或私人暱稱。</li>
-        <li><strong>本週好友排行</strong>採統一週次。儲存時勾選分享可計入計時或手動補登分鐘。自己的名字和名次數字使用同一個藍色。</li>
-        <li><strong>已儲存曲目</strong>可修改曲名、作曲家和樂器，也可依作曲家查看。</li>
-        <li><strong>單節奏</strong>可自訂循環拍數、拍號分母、音色、音量與要加重的拍次。</li>
-        <li><strong>我的樂譜</strong>可逐頁畫記、自選筆刷和顏色，並分享或下載含畫記的 PDF。</li>
+        <li><strong>首頁</strong>可查看今日課表、本週練習時間、最近練習的曲目及工作室提醒。</li>
+        <li><strong>練習計畫 → 今日練習課表</strong>可排入既有曲目或自訂項目，平均分配或手動調整時間，重新排序及儲存範本。時間到會在站內提醒換曲。</li>
+        <li><strong>練習工具 → 計時與心得</strong>可切換樂章和段落，記下頁碼、小節、練法及難點，也可以一次儲存多段。已移除手動補登總分鐘。<strong>練習分析</strong>可按曲目及日期展開紀錄，把難點加入練習目標。</li>
+        <li><strong>練習工具 → 節拍器與調音</strong>支援單節奏、五軌複節奏、漸進速度、調音器和參考音。單節奏與複節奏可選國語女聲數拍，支援一到十二。</li>
+        <li><strong>練習搭子 → 本週好友排行</strong>只計入儲存時有勾選排行的計時紀錄，每週一 00:00 UTC 重計。</li>
       </ul>
     </section>
     <section>
-      <h2>使用與回報</h2>
+      <h2>聊天室與求助搭子</h2>
       <ul>
-        <li>沿用原帳號登入。既有群組成員各自登入新版後，名片資料才會同步。</li>
-        <li>私人暱稱、星標和樂譜畫記存在目前瀏覽器。含畫記的 PDF 可以用裝置的分享功能或下載後傳送。</li>
-        <li>排行只計入儲存時勾選的練習，每週一 00:00 UTC 重計。舊紀錄保留原週次。</li>
-        <li>回報問題時，請附發生的頁面、瀏覽器或裝置、操作順序和錯誤訊息。截圖請遮住個人資料。</li>
+        <li><strong>聊天室</strong>可傳照片、表情和最多 20 秒的語音。點麥克風開始錄音並查看秒數，停止後可先預聽再送出。播放時可拖曳圓點跳到指定位置。</li>
+        <li><strong>收回自己的訊息</strong>可在手機長按訊息，或在電腦按右鍵，再選「收回這則訊息」。群組成員可查看名片，並在個人資料選擇是否對群組成員顯示頭像。</li>
+        <li><strong>我的樂譜 → 求助搭子</strong>可填頁碼、小節和問題，將含畫記的 PDF 一起傳給好友或群組。對方可在聊天室內預覽、翻頁並回覆，PDF 傳送上限為 4 MiB。</li>
+        <li><strong>已儲存草稿</strong>可以收合、編輯或刪除。從草稿分享後，可在「朋友的練法」更新回覆，再點「採納為練習目標」。直接傳送的求助會留在聊天室。</li>
       </ul>
     </section>
-    <section id="voice-credits">
-      <h2>國語數拍錄音來源</h2>
+    <section>
+      <h2>帳號與資料</h2>
+      <p>可沿用原帳號。已驗證的帳號能在「我的帳號」查看同步狀態，並跨裝置同步練習計畫、行事曆、私人上課筆記、聽辨資料和偏好。正在計時的進度、樂譜畫記和私人求助草稿的 PDF 附件保存在使用的裝置上。</p>
+    </section>
+    <section>
+      <h2>怎麼回報問題</h2>
+      <p>可以從「練習搭子 → 聊天室」把回報傳給邀請你試用的人。如果遇到登入或聊天室問題，可以用原本聯絡對方的方式傳送。</p>
+      <label for="report-template"><strong>回報範本</strong></label>
+      <textarea id="report-template" rows="6" readonly>發生在哪個頁面／功能：
+操作順序：
+預期看到什麼：
+實際發生什麼／錯誤訊息：
+裝置和瀏覽器：
+發生時間：</textarea>
+      <button type="button" id="copy-report">複製回報範本</button>
+      <p id="copy-status" role="status"></p>
+      <p>有截圖的話，請先遮住電子郵件、好友 ID 或私人訊息。</p>
+    </section>
+    <details id="voice-credits">
+      <summary>舊版國語數拍錄音來源</summary>
       <p>Wei Gao、Vion Nicolas 為 The Shtooka Project 錄製。音檔已裁切、調整音量並合併，依 <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 France</a> 使用。</p>
       <p>原始錄音 <a href="https://commons.wikimedia.org/wiki/File:Zh-y%C4%AB.ogg">一</a>、<a href="https://commons.wikimedia.org/wiki/File:Zh-%C3%A8r.ogg">二</a>、<a href="https://commons.wikimedia.org/wiki/File:Zh-s%C4%81n.ogg">三</a>、<a href="https://commons.wikimedia.org/wiki/File:Zh-s%C3%AC.ogg">四</a></p>
-    </section>
-    <p><a href="https://github.com/claire5283-afk/fei/blob/main/DEVLOG/2026-12-06-1650-DEVLOG.md">GitHub 開發日誌與交接</a></p>
+    </details>
   </main>
+  <script>
+    const report=document.querySelector('#report-template');
+    const status=document.querySelector('#copy-status');
+    document.querySelector('#copy-report').addEventListener('click',async()=>{
+      try{
+        await navigator.clipboard.writeText(report.value);
+        status.textContent='已複製。貼到訊息後，填上你的使用情況。';
+      }catch{
+        report.focus();
+        report.select();
+        status.textContent='已選取範本，可以手動複製。';
+      }
+    });
+  </script>
 </body>
 </html>
