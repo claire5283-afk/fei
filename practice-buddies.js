@@ -19,10 +19,25 @@ window.practiceBuddies = (() => {
   let socialProfile, socialEditor, activeThread, shareDialog, chatDetails;
   let groups=new Map(), groupStops=new Map(), groupState='loading', groupEditor;
   const sentMemberCards=new Map();
-  let friendPreferences={};
+  let friendPreferences={}, chatReadCursors={};
+  const CHAT_DRAFTS_KEY='practice-chat-drafts';
   let chatFilter='all', chatSearch='', chatSelectedKey='', chatMobileThread=false;
   let chatThreadStop=null, chatThreadKey='', chatThreadEpoch=0;
   const chatDrafts=new Map();
+  try{
+    const savedDrafts=JSON.parse(sessionStorage.getItem(CHAT_DRAFTS_KEY)||'{}');
+    if(savedDrafts&&typeof savedDrafts==='object'&&!Array.isArray(savedDrafts)){
+      for(const [k,v] of Object.entries(savedDrafts)){
+        if(typeof v==='string'&&v)chatDrafts.set(k,v);
+      }
+    }
+  }catch{}
+  function saveChatDrafts(){
+    try{
+      if(chatDrafts.size)sessionStorage.setItem(CHAT_DRAFTS_KEY,JSON.stringify(Object.fromEntries(chatDrafts)));
+      else sessionStorage.removeItem(CHAT_DRAFTS_KEY);
+    }catch{}
+  }
   let chatNotifications;
   const chatToasts=new Map();
   let socialLoadState='loading', stopSocialLoad, socialLoadTimer, socialLoadVersion=0;
@@ -273,13 +288,26 @@ window.practiceBuddies = (() => {
   let studioPending={}, studioRemotePayload={}, studioLocalPayload={};
   let studioSyncState='idle', studioSyncMessage='', studioLoadedFromServer=false, studioFlushing=false;
 
+  function pruneReadCursors(obj){
+    if(!obj||typeof obj!=='object'||Array.isArray(obj))return {};
+    const out={};
+    let count=0;
+    for(const [k,v] of Object.entries(obj)){
+      if(typeof k==='string'&&k&&typeof v==='string'&&v){
+        out[k]=v;
+        if(++count>=150)break;
+      }
+    }
+    return out;
+  }
+
   function defaultStudioSections(){
     return {
       plan:{tasks:[],repertoire:[],timedPracticePlan:[],timedPracticePresets:[],instruments:[],removedInstruments:[]},
       calendar:{events:[]},
       notes:{lessonNotes:[],questions:[]},
       listening:{tracks:[],playlist:'',listname:''},
-      prefs:{theme:0,sticker:'♫',rhythmPresets:[],friendPreferences:{}}
+      prefs:{theme:0,sticker:'♫',rhythmPresets:[],friendPreferences:{},uiPrefs:{},chatReadCursors:{}}
     };
   }
 
@@ -356,7 +384,9 @@ window.practiceBuddies = (() => {
         theme:Number.isInteger(d.theme)?d.theme:0,
         sticker:typeof d.sticker==='string'&&d.sticker?d.sticker:'♫',
         rhythmPresets:Array.isArray(rhythmPresets)?rhythmPresets:[],
-        friendPreferences:friendPreferences&&typeof friendPreferences==='object'?friendPreferences:{}
+        friendPreferences:friendPreferences&&typeof friendPreferences==='object'?friendPreferences:{},
+        uiPrefs:window.getStudioUiPrefs?.()||{},
+        chatReadCursors:pruneReadCursors(chatReadCursors)
       };
     }
     return {};
@@ -401,6 +431,17 @@ window.practiceBuddies = (() => {
         friendPreferences=data.friendPreferences;
         if(user?.uid)try{localStorage.setItem('buddy-preferences:'+user.uid,JSON.stringify(friendPreferences));}catch{}
       }
+      if(data.uiPrefs&&typeof data.uiPrefs==='object'){
+        window.applyStudioUiPrefs?.(data.uiPrefs);
+      }
+      if(data.chatReadCursors&&typeof data.chatReadCursors==='object'){
+        const cleaned=pruneReadCursors(data.chatReadCursors);
+        for(const [k,id] of Object.entries(cleaned)){
+          chatReadCursors[k]=id;
+          if(user?.uid)try{localStorage.setItem(threadReadKey(k),id);}catch{}
+        }
+        syncUnreadFromReadCursors();
+      }
     }
   }
 
@@ -408,8 +449,13 @@ window.practiceBuddies = (() => {
     try{
       let base={};
       try{base=JSON.parse(localStorage.getItem('practice-studio-share')||'{}');}catch{}
-      base.marks=d.marks||{};
-      if(d.scoreMarks)base.scoreMarks=d.scoreMarks;
+      if(window.areScoreMarksInIndexedDb?.()){
+        base.marks={};
+        delete base.scoreMarks;
+      }else{
+        base.marks=d.marks||{};
+        if(d.scoreMarks)base.scoreMarks=d.scoreMarks;
+      }
       base.questions=d.questions||[];
       base.posts=d.posts||[];
       base.logs=guestLogs();
@@ -431,14 +477,66 @@ window.practiceBuddies = (() => {
     }catch{}
   }
 
+  const STUDIO_SECTION_LIMIT=195000;
+  const STUDIO_SECTION_LABELS={plan:'課表與曲庫',calendar:'行事曆',notes:'上課與求助筆記',listening:'聽辨筆記',prefs:'偏好設定'};
+
+  function computeStudioSectionUsage(){
+    const sections=STUDIO_SECTIONS.map(sec=>{
+      let bytes=0;
+      try{bytes=new Blob([JSON.stringify(readSectionData(sec))]).size;}catch{}
+      return {sec,label:STUDIO_SECTION_LABELS[sec]||sec,bytes,pct:Math.round((bytes/STUDIO_SECTION_LIMIT)*100)};
+    });
+    const peak=sections.reduce((best,cur)=>cur.bytes>best.bytes?cur:best,sections[0]);
+    const countDeleted=arr=>Array.isArray(arr)?arr.filter(x=>x&&x.deleted).length:0;
+    const deletedCount=countDeleted(d.tasks)+countDeleted(d.repertoire)+countDeleted(d.lessonNotes)+countDeleted(d.tracks);
+    return {
+      sections,
+      maxPct:peak?.pct||0,
+      maxLabel:peak?.label||'',
+      totalBytes:sections.reduce((sum,s)=>sum+s.bytes,0),
+      deletedCount
+    };
+  }
+
+  function pruneDeletedStudioItems(){
+    const info=computeStudioSectionUsage();
+    if(!info.deletedCount)return;
+    if(!window.confirm('永久清理 '+info.deletedCount+' 筆已刪除的目標、曲目、上課筆記與聽辨資料以釋放雲端同步空間？'))return;
+    if(Array.isArray(d.tasks))d.tasks=d.tasks.filter(x=>!x?.deleted);
+    if(Array.isArray(d.repertoire))d.repertoire=d.repertoire.filter(x=>!x?.deleted);
+    if(Array.isArray(d.lessonNotes))d.lessonNotes=d.lessonNotes.filter(x=>!x?.deleted);
+    if(Array.isArray(d.tracks))d.tracks=d.tracks.filter(x=>!x?.deleted);
+    save();
+    studioChanged();
+    updateStudioSyncUI();
+    notify('已清理 '+info.deletedCount+' 筆已刪除資料。');
+  }
+
+  function renderStudioUsageUI(){
+    const box=select('account-studio-usage');
+    if(!box)return;
+    const info=computeStudioSectionUsage();
+    const peakKb=(Math.max(...info.sections.map(s=>s.bytes))/1024).toFixed(1);
+    const totalKb=(info.totalBytes/1024).toFixed(1);
+    const warn=info.maxPct>=75;
+    box.className='studio-usage-box'+(warn?' is-warn':'');
+    box.innerHTML='<div class="studio-usage-meta"><small>'+(warn
+      ?'⚠️ 雲端區塊容量接近上限：「'+safe(info.maxLabel)+'」已用 '+info.maxPct+'%（'+peakKb+' / 190 KB），全部 '+totalKb+' KB'
+      :'雲端同步空間：最大區塊「'+safe(info.maxLabel)+'」'+info.maxPct+'%（'+peakKb+' / 190 KB）· 共 '+totalKb+' KB')+
+      '</small>'+(info.deletedCount?'<button type="button" class="plan-btn-ghost" data-prune-deleted>清理已刪除項目 ('+info.deletedCount+')</button>':'')+'</div>';
+    const pruneBtn=box.querySelector('[data-prune-deleted]');
+    if(pruneBtn)pruneBtn.onclick=pruneDeletedStudioItems;
+  }
+
   function updateStudioSyncUI(){
     const el=select('account-studio-status');
+    renderStudioUsageUI();
     if(!el)return;
     const pendingCount=Object.keys(studioPending).length;
     if(studioSyncMessage){el.textContent=studioSyncMessage;return;}
     if(studioSyncState==='syncing'||pendingCount){el.textContent='正在同步帳號資料（剩餘 '+Math.max(1,pendingCount)+' 項）…';return;}
     if(studioSyncState==='loading'){el.textContent='正在載入雲端帳號資料…';return;}
-    if(studioSyncState==='synced'){el.textContent='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記與偏好設定）';return;}
+    if(studioSyncState==='synced'){el.textContent='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記、偏好與聊天已讀）';return;}
     el.textContent='等待同步。';
   }
 
@@ -447,7 +545,11 @@ window.practiceBuddies = (() => {
       const t=themes[d.theme]||themes[0];
       document.body.dataset.theme=t[0].toLowerCase();
       ['bg','paper','ink','accent','soft'].forEach((k,i)=>document.body.style.setProperty('--'+k,t[i+1]));
-      drawFriends();drawChatHubList();drawWeekly();
+      drawFriends();drawGroups();drawChatHubList();drawWeekly();
+    }
+    if(page===11&&isChatHubMounted()){
+      drawChatHubList();updateMessageBadge();
+      return;
     }
     if(page===2&&((typeof toolsTab!=='undefined'&&toolsTab==='audio')||(typeof hasPracticeDraft==='function'&&hasPracticeDraft()))){
       window.syncPracticePickOptions?.();
@@ -656,7 +758,7 @@ window.practiceBuddies = (() => {
         scheduleStudioFlush(uid,epoch,300);
       }else if(studioLoadedFromServer){
         studioSyncState='synced';
-        studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記與偏好設定）';
+        studioSyncMessage='已同步（課表、目標、曲庫、行事曆、上課筆記、樂譜求助與回覆、聽辨筆記、偏好與聊天已讀）';
       }
       updateStudioSyncUI();
     },error=>{
@@ -702,9 +804,10 @@ window.practiceBuddies = (() => {
     chatMobileThread=false;
     chatSearch='';
     chatFilter='all';
-    chatDrafts.clear();
+    expiryCleanupAttempted.clear();
     sentMemberCards.clear();
     friendPreferences={};
+    chatReadCursors={};
     chatDetails?.close();
     weeklyOptIn=false;
     socialEditor?.close();
@@ -905,7 +1008,8 @@ window.practiceBuddies = (() => {
       stopChatHubThread();
       root.innerHTML=html+'<section id="account-social"></section>'+
         '<section id="account-studio-sync"><h2>帳號雲端同步</h2><p id="account-studio-status" role="status"></p>'+
-        '<p><small>同步範圍：今日練習課表與範本、練習目標、已儲存曲目、樂器分類、行事曆、私人上課筆記、樂譜求助與好友回覆、聽辨筆記、主題貼圖、複節奏組合與好友備註。（PDF 樂譜檔與畫記維持本機儲存）</small></p>'+
+        '<div id="account-studio-usage" class="studio-usage-box"></div>'+
+        '<p><small>同步範圍：今日練習課表與範本、練習目標、已儲存曲目、樂器分類、行事曆、私人上課筆記、樂譜求助與好友回覆、聽辨筆記、主題貼圖、複節奏組合、計時器／鐘擺偏好、好友備註與聊天室已讀狀態。（PDF 樂譜檔與畫記維持本機儲存）</small></p>'+
         '<div class="buddy-buttons">'+action('立即同步','account-studio-retry')+
         (guestStudioSnapshot?action('匯入本機訪客計畫與資料','account-studio-import-guest'):'')+'</div></section>'+
         '<section><h2>練習紀錄</h2><p id="account-history-status" role="status">'+safe(historyStatus)+'</p>'
@@ -1002,6 +1106,7 @@ window.practiceBuddies = (() => {
       drawWeekly();
     }
     select('buddy-signout').onclick=()=>tryAction(async()=>{
+      chatDrafts.clear();saveChatDrafts();
       try{if(user?.emailVerified&&Object.keys(studioPending).length)await flushStudioSync(user.uid,authEpoch);}catch{}
       try{await publishPresence(false);}finally{await api.signOut(api.auth);}
     });
@@ -1324,10 +1429,33 @@ window.practiceBuddies = (() => {
   const friendMessages=edgeId=>api.collection(api.db,'buddyInvites',edgeId,'messages');
   const threadReadKey=edgeId=>'practice-message-read:'+user.uid+':'+edgeId;
   function hasReadThread(edgeId,messageId){
+    if(chatReadCursors[edgeId]===messageId)return true;
     try{return localStorage.getItem(threadReadKey(edgeId))===messageId;}catch{return false;}
   }
   function markThreadRead(edgeId,messageId){
+    if(!messageId)return;
     try{localStorage.setItem(threadReadKey(edgeId),messageId);}catch{}
+    if(chatReadCursors[edgeId]!==messageId){
+      chatReadCursors[edgeId]=messageId;
+      studioChanged('prefs');
+    }
+  }
+  function syncUnreadFromReadCursors(){
+    if(!user?.uid)return;
+    invites.forEach(edge=>{
+      const other=edge.from===user.uid?edge.to:edge.from;
+      const friend=friends.get(other);
+      if(friend?.lastMessage){
+        friend.unread=Boolean(friend.lastFrom!==user.uid&&!hasReadThread(edge.id,friend.lastMessage)&&!isViewingThread(edge.id));
+      }
+    });
+    groups.forEach(group=>{
+      const key='group:'+group.id;
+      if(group?.lastMessage){
+        group.unread=Boolean(group.lastFrom!==user.uid&&!hasReadThread(key,group.lastMessage)&&!isViewingThread(key));
+      }
+    });
+    drawFriends();drawGroups();drawChatHubList();updateMessageBadge();
   }
   function updateMessageBadge(){
     const unreadCount=[...friends.values(),...groups.values()].filter(entry=>entry.unread).length;
@@ -2569,6 +2697,152 @@ window.practiceBuddies = (() => {
   const chatAttachmentPartSize=700*1024;
   const chatAttachmentMax=4*1024*1024;
   const chatAttachmentMimes={photo:'image/jpeg',pdf:'application/pdf'};
+  const CHAT_ATTACHMENT_TTL_DAYS=15;
+  const CHAT_ATTACHMENT_TTL_MS=CHAT_ATTACHMENT_TTL_DAYS*24*60*60*1000;
+  const CHAT_MEDIA_DB='practice-studio-chat-media-cache';
+  const CHAT_MEDIA_MAX_ITEMS=20;
+  const CHAT_MEDIA_MEM_MAX=8;
+  const chatMediaMemCache=new Map();
+  const expiryCleanupAttempted=new Set();
+
+  function openChatMediaDb(){
+    return new Promise((resolve,reject)=>{
+      if(typeof indexedDB==='undefined'){reject(Error('IndexedDB unavailable'));return;}
+      const req=indexedDB.open(CHAT_MEDIA_DB,1);
+      req.onupgradeneeded=()=>{
+        const db=req.result;
+        if(!db.objectStoreNames.contains('items'))db.createObjectStore('items',{keyPath:'key'});
+      };
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>resolve(req.result);
+    });
+  }
+  async function chatMediaCacheGet(key){
+    const db=await openChatMediaDb();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('items','readwrite');
+      const store=tx.objectStore('items');
+      const req=store.get(key);
+      req.onsuccess=()=>{
+        const item=req.result;
+        if(item){
+          if(item.expiresAtMs&&Date.now()>=item.expiresAtMs){
+            store.delete(key);
+            resolve(null);
+            return;
+          }
+          item.lastAccessAt=Date.now();
+          store.put(item);
+        }
+        resolve(item||null);
+      };
+      tx.oncomplete=()=>{db.close();};
+      tx.onabort=()=>{db.close();reject(tx.error);};
+      tx.onerror=()=>{db.close();reject(tx.error);};
+    });
+  }
+  async function chatMediaCachePut(entry){
+    const db=await openChatMediaDb();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('items','readwrite');
+      const store=tx.objectStore('items');
+      store.put(entry);
+      const listReq=store.getAll();
+      listReq.onsuccess=()=>{
+        const all=Array.isArray(listReq.result)?listReq.result:[];
+        const now=Date.now();
+        const active=[];
+        for(const item of all){
+          if(item.expiresAtMs&&now>=item.expiresAtMs)store.delete(item.key);
+          else active.push(item);
+        }
+        if(active.length>CHAT_MEDIA_MAX_ITEMS){
+          active.sort((a,b)=>(a.lastAccessAt||0)-(b.lastAccessAt||0));
+          for(const old of active.slice(0,active.length-CHAT_MEDIA_MAX_ITEMS))store.delete(old.key);
+        }
+      };
+      tx.oncomplete=()=>{db.close();resolve();};
+      tx.onabort=()=>{db.close();reject(tx.error);};
+      tx.onerror=()=>{db.close();reject(tx.error);};
+    });
+  }
+  async function chatMediaCacheDelete(key){
+    if(!key)return;
+    chatMediaMemCache.delete(key);
+    try{
+      const db=await openChatMediaDb();
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction('items','readwrite');
+        tx.objectStore('items').delete(key);
+        tx.oncomplete=()=>{db.close();resolve();};
+        tx.onabort=()=>{db.close();reject(tx.error);};
+        tx.onerror=()=>{db.close();reject(tx.error);};
+      });
+    }catch{}
+  }
+  function putChatMediaMem(key,blob,bytes,expiresAtMs){
+    if(!key||!blob)return;
+    if(chatMediaMemCache.has(key))chatMediaMemCache.delete(key);
+    chatMediaMemCache.set(key,{blob,bytes,expiresAtMs});
+    while(chatMediaMemCache.size>CHAT_MEDIA_MEM_MAX){
+      const first=chatMediaMemCache.keys().next().value;
+      chatMediaMemCache.delete(first);
+    }
+  }
+  function chatAttachmentExpiryInfo(data){
+    const sentMs=data?.sentAt?.toMillis?.()||0;
+    const cleared=Boolean(data?.attachmentClearedAt);
+    if(cleared)return {expired:true,remainingDays:0,expiresAtMs:sentMs?sentMs+CHAT_ATTACHMENT_TTL_MS:0};
+    if(!sentMs)return {expired:false,remainingDays:CHAT_ATTACHMENT_TTL_DAYS,expiresAtMs:0};
+    const expiresAtMs=sentMs+CHAT_ATTACHMENT_TTL_MS;
+    const leftMs=expiresAtMs-Date.now();
+    if(leftMs<=0)return {expired:true,remainingDays:0,expiresAtMs};
+    return {expired:false,remainingDays:Math.max(1,Math.ceil(leftMs/86400000)),expiresAtMs};
+  }
+  async function cleanupExpiredChatAttachment(collectionRef,messageId,attachment){
+    const msgRef=api.doc(collectionRef,messageId);
+    const cacheKey=msgRef.path;
+    if(!cacheKey||expiryCleanupAttempted.has(cacheKey))return;
+    expiryCleanupAttempted.add(cacheKey);
+    void chatMediaCacheDelete(cacheKey);
+    try{
+      const batch=api.writeBatch(api.db);
+      batch.update(msgRef,{attachmentClearedAt:api.serverTimestamp()});
+      for(let i=0;i<attachment.count;i++)batch.delete(api.doc(msgRef,'parts',String(i)));
+      await batch.commit();
+    }catch{}
+  }
+  async function loadChatAttachmentBlob(message,file,sentMs=0){
+    const key=message?.path||'';
+    const expiresAtMs=sentMs?sentMs+CHAT_ATTACHMENT_TTL_MS:(Date.now()+CHAT_ATTACHMENT_TTL_MS);
+    if(sentMs&&Date.now()>=sentMs+CHAT_ATTACHMENT_TTL_MS){
+      await chatMediaCacheDelete(key);
+      throw fail('這個附件已超過 15 天保存期限並已清除。');
+    }
+    const mem=key?chatMediaMemCache.get(key):null;
+    if(mem&&mem.bytes===file.bytes&&(!mem.expiresAtMs||Date.now()<mem.expiresAtMs)){
+      putChatMediaMem(key,mem.blob,mem.bytes,mem.expiresAtMs);
+      return mem.blob;
+    }
+    if(key){
+      try{
+        const cached=await chatMediaCacheGet(key);
+        if(cached?.blob&&cached.bytes===file.bytes){
+          putChatMediaMem(key,cached.blob,file.bytes,cached.expiresAtMs||expiresAtMs);
+          return cached.blob;
+        }
+      }catch{}
+    }
+    const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
+    const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
+    if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
+    const blob=new Blob(bytes,{type:chatAttachmentMimes[file.kind]||'application/octet-stream'});
+    if(key){
+      putChatMediaMem(key,blob,file.bytes,expiresAtMs);
+      void chatMediaCachePut({key,blob,bytes:file.bytes,kind:file.kind,expiresAtMs,lastAccessAt:Date.now()}).catch(()=>{});
+    }
+    return blob;
+  }
 
   function chatAttachmentValid(file){
     return file&&Object.hasOwn(chatAttachmentMimes,file.kind)&&typeof file.name==='string'&&
@@ -2592,12 +2866,26 @@ window.practiceBuddies = (() => {
       readChatAttachmentPart(file.slice(i*chatAttachmentPartSize,(i+1)*chatAttachmentPartSize))));
     if(epoch!==authEpoch||!user?.emailVerified||!chatThreads().some(t=>t.key===thread.key))throw fail('這個聊天室目前無法使用。');
     const message=api.doc(thread.collection);
-    const batch=api.writeBatch(api.db);
-    const payload={from:user.uid,text:text.slice(0,500),attachment,sentAt:api.serverTimestamp()};
-    if(thread.type==='group')payload.name=socialProfile?.name||profile.name;
-    batch.set(message,payload);
-    data.forEach((part,index)=>batch.set(api.doc(message,'parts',String(index)),{data:part}));
-    await batch.commit();
+    const expiresAtMs=Date.now()+CHAT_ATTACHMENT_TTL_MS;
+    const expiresAt=api.Timestamp?.fromMillis?api.Timestamp.fromMillis(expiresAtMs):new Date(expiresAtMs);
+    const commitBatch=withExpiry=>{
+      const batch=api.writeBatch(api.db);
+      const payload={from:user.uid,text:text.slice(0,500),attachment,sentAt:api.serverTimestamp()};
+      if(thread.type==='group')payload.name=socialProfile?.name||profile.name;
+      batch.set(message,payload);
+      data.forEach((part,index)=>batch.set(api.doc(message,'parts',String(index)),withExpiry?{data:part,expiresAt}:{data:part}));
+      return batch.commit();
+    };
+    try{await commitBatch(true);}
+    catch(error){
+      if(error?.code!=='permission-denied')throw error;
+      await commitBatch(false);
+    }
+    const cacheKey=message.path;
+    if(cacheKey){
+      putChatMediaMem(cacheKey,file,file.size,expiresAtMs);
+      void chatMediaCachePut({key:cacheKey,blob:file,bytes:file.size,kind,expiresAtMs,lastAccessAt:Date.now()}).catch(()=>{});
+    }
     return message.id;
   }
 
@@ -2634,7 +2922,7 @@ window.practiceBuddies = (() => {
     shareDialog=dialog;
     dialog.className='cal-editor chat-dialog';
     dialog.setAttribute('aria-labelledby','score-chat-share-title');
-    dialog.innerHTML='<form><h2 id="score-chat-share-title">分享求助搭子</h2><p>附上 PDF：'+safe(filename)+'</p><p class="chat-score-header">'+safe(header)+'</p>'+
+    dialog.innerHTML='<form><h2 id="score-chat-share-title">分享求助搭子</h2><p>附上 PDF：'+safe(filename)+' <small>（附件將於 '+CHAT_ATTACHMENT_TTL_DAYS+' 天後自動清除）</small></p><p class="chat-score-header">'+safe(header)+'</p>'+
       (threads.length?'<label>聊天室<select name="target" required><option value="">選擇好友或群組</option>'+
         threads.map(thread=>'<option value="'+safe(thread.key)+'">'+safe(thread.title)+(thread.type==='group'?'（群組）':'')+'</option>').join('')+
         '</select></label><label>求助內容<textarea name="text" rows="4" required maxlength="'+maxQuestionLength+'">'+safe(question.text.slice(0,maxQuestionLength))+'</textarea></label>':
@@ -2736,18 +3024,16 @@ window.practiceBuddies = (() => {
       dialog.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url);},{once:true});
       const status=dialog.querySelector('[data-pdf-status]'), preview=dialog.querySelector('[data-file-preview]');
       try{
-        const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
+        const blob=await loadChatAttachmentBlob(message,file,meta.sentMs||0);
         if(!dialog.open)return;
-        const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
-        if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
-        url=URL.createObjectURL(new Blob(bytes,{type:chatAttachmentMimes.photo}));
+        url=URL.createObjectURL(blob);
         const photo=document.createElement('img');
         photo.className='chat-attachment-preview';
         photo.alt=file.name;
         photo.src=url;
         preview.append(photo);
         status.textContent='';
-      }catch{if(dialog.open)status.textContent='無法載入附件。訊息可能已收回，或目前無法連線。';}
+      }catch(error){if(dialog.open)status.textContent=error?.messageZh||'無法載入附件。訊息可能已收回或已過期，或目前無法連線。';}
       return;
     }
     const ctx=parseScoreHelpContext(meta.text,file.name);
@@ -2771,13 +3057,28 @@ window.practiceBuddies = (() => {
     bindScoreChatReplies(dialog,message,{...meta,ctx});
     const status=dialog.querySelector('[data-pdf-status]'), preview=dialog.querySelector('[data-file-preview]');
     try{
-      const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
+      const blob=await loadChatAttachmentBlob(message,file,meta.sentMs||0);
       if(!dialog.open)return;
-      const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
-      if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
-      const fileBytes=await new Blob(bytes,{type:chatAttachmentMimes.pdf}).arrayBuffer();
+      const fileBytes=await blob.arrayBuffer();
       if(dialog.open)await renderChatPdf(dialog,preview,status,fileBytes,ctx.page);
-    }catch{if(dialog.open)status.textContent='無法載入附件。訊息可能已收回，或目前無法連線。';}
+    }catch(error){if(dialog.open)status.textContent=error?.messageZh||'無法載入附件。訊息可能已收回或已過期，或目前無法連線。';}
+  }
+
+  function openExpiredPdfReplies(message,file,meta={}){
+    const ctx=parseScoreHelpContext(meta.text,file.name);
+    const promptHtml=(ctx.locationLabel||ctx.question)
+      ?'<div class="chat-score-prompt">'+
+        (ctx.locationLabel?'<span class="chat-score-prompt-page">'+safe(ctx.locationLabel)+'</span>':'')+
+        (ctx.question?'<p class="chat-score-prompt-text">'+safe(ctx.question)+'</p>':'')+
+      '</div>':'';
+    const body='<div class="chat-pdf-shell">'+promptHtml+
+      '<p class="chat-attachment-expired-note" role="status">此 PDF 附件已超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天保存期限並已自動清除，以下仍保留好友回覆。</p>'+
+      '<div class="chat-score-replies"><div class="chat-score-replies-header-static">好友回覆與練法 <span class="chat-reply-count" data-reply-count></span></div>'+
+      '<div class="chat-score-replies-body"><div data-replies class="chat-score-replies-list"></div>'+
+      '<form data-score-reply><textarea name="reply" rows="3" maxlength="500" placeholder="寫下你的練法建議或指法提示…" aria-label="你的練法" required></textarea>'+
+      '<p role="status"></p><button type="submit" class="primary">送出回覆</button></form></div></div></div>';
+    const dialog=openChatDetails(ctx.title||'求助搭子 · 好友回覆',body);
+    bindScoreChatReplies(dialog,message,{...meta,ctx});
   }
 
   function scoreReplyQuery(message){
@@ -3053,16 +3354,28 @@ window.practiceBuddies = (() => {
     const attachments=new Map();
     const messageBox=select('chat-hub-messages');
     messageBox.addEventListener('click',event=>{
+      const replyId=event.target.closest('[data-chat-expired-replies]')?.dataset.chatExpiredReplies;
+      if(replyId){
+        const item=attachments.get(replyId);
+        if(item?.file?.kind==='pdf')openExpiredPdfReplies(api.doc(thread.collection,replyId),item.file,{text:item.text,from:item.from,thread,sentMs:item.sentMs});
+        return;
+      }
       const id=event.target.closest('[data-chat-attachment]')?.dataset.chatAttachment;
       const item=attachments.get(id);
-      if(item)void viewChatAttachment(api.doc(thread.collection,id),item.file,{text:item.text,from:item.from,thread});
+      if(item){
+        if(item.expired){
+          if(item.file?.kind==='pdf')openExpiredPdfReplies(api.doc(thread.collection,id),item.file,{text:item.text,from:item.from,thread,sentMs:item.sentMs});
+          return;
+        }
+        void viewChatAttachment(api.doc(thread.collection,id),item.file,{text:item.text,from:item.from,thread,sentMs:item.sentMs});
+      }
     });
     const photoButton=form.querySelector('[data-chat-photo]'), photoInput=form.querySelector('[data-chat-photo-file]');
     photoButton.onclick=()=>photoInput.click();
     photoInput.onchange=async()=>{
       const file=photoInput.files[0];
       photoInput.value='';
-      if(!file||!window.confirm('要把這張照片傳到「'+thread.title+'」嗎？'))return;
+      if(!file||!window.confirm('要把這張照片傳到「'+thread.title+'」嗎？（照片將於 '+CHAT_ATTACHMENT_TTL_DAYS+' 天後自動清除）'))return;
       photoButton.disabled=true;
       status.textContent='正在傳送照片…';
       try{
@@ -3081,8 +3394,10 @@ window.practiceBuddies = (() => {
       const message=api.doc(thread.collection,id);
       const updates={text:'已收回訊息',recalledAt:api.serverTimestamp(),
         audio:api.deleteField(),audioMime:api.deleteField(),attachment:api.deleteField()};
-      const attachment=attachments.get(id)?.file;
-      if(!attachment){await api.updateDoc(message,updates);return;}
+      const attachmentInfo=attachments.get(id);
+      const attachment=attachmentInfo?.file;
+      void chatMediaCacheDelete(message.path);
+      if(!attachment||attachmentInfo.cleared){await api.updateDoc(message,updates);return;}
       const batch=api.writeBatch(api.db);
       batch.update(message,updates);
       for(let i=0;i<attachment.count;i++)batch.delete(api.doc(message,'parts',String(i)));
@@ -3103,6 +3418,7 @@ window.practiceBuddies = (() => {
     input.oninput=()=>{
       if(input.value)chatDrafts.set(thread.key,input.value);
       else chatDrafts.delete(thread.key);
+      saveChatDrafts();
       resizeInput();
     };
     const profileButton=select('chat-hub-profile');
@@ -3172,12 +3488,30 @@ window.practiceBuddies = (() => {
         const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
           voice?chatVoicePlayer(item.id):'<p>'+safe(data.text)+'</p>';
         const attachment=!data.recalledAt&&chatAttachmentValid(data.attachment)?data.attachment:null;
-        if(attachment)attachments.set(item.id,{file:attachment,text:data.text||'',from:data.from||''});
-        const attachmentButton=attachment?'<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
-          (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF 與回覆')+'<small>'+safe(attachment.name)+'</small></button>':'';
+        let attachmentButton='';
+        let hidePhotoText=false;
+        if(attachment){
+          const exp=chatAttachmentExpiryInfo(data);
+          const cleared=Boolean(data.attachmentClearedAt);
+          attachments.set(item.id,{file:attachment,text:data.text||'',from:data.from||'',expired:exp.expired,cleared,sentMs:ms});
+          if(exp.expired){
+            if(!cleared)void cleanupExpiredChatAttachment(thread.collection,item.id,attachment);
+            if(attachment.kind==='photo'){
+              hidePhotoText=true;
+              attachmentButton='<div class="chat-attachment-expired"><span>🖼 照片已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span><small>'+safe(attachment.name)+'</small></div>';
+            }else{
+              attachmentButton='<div class="chat-attachment-expired"><span>📄 PDF 已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span><small>'+safe(attachment.name)+'</small><button type="button" class="chat-expired-replies-btn" data-chat-expired-replies="'+safe(item.id)+'">查看好友回覆</button></div>';
+            }
+          }else{
+            hidePhotoText=attachment.kind==='photo';
+            const ttlNote=exp.remainingDays<=1?'即將到期':'剩 '+exp.remainingDays+' 天';
+            attachmentButton='<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
+              (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF 與回覆')+'<small>'+safe(attachment.name)+' · '+ttlNote+'</small></button>';
+          }
+        }
         const actionable=mine&&!data.recalledAt?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
         return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble"'+actionable+'>'+sender+
-          (attachment?.kind==='photo'?'':body)+attachmentButton+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';
+          (hidePhotoText?'':body)+attachmentButton+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';
       }).join('');
       voicePlayer.setMessages(voiceMessages);
       if(nearBottom||latest?.data().from===uid)box.scrollTop=box.scrollHeight;
@@ -3190,7 +3524,7 @@ window.practiceBuddies = (() => {
       status.textContent='';submitBtn.disabled=true;input.readOnly=true;
       try{
         await sendMessage({text});
-        input.value='';chatDrafts.delete(thread.key);resizeInput();input.focus();
+        input.value='';chatDrafts.delete(thread.key);saveChatDrafts();resizeInput();input.focus();
       }catch{status.textContent='訊息未送出，請確認你仍有這個聊天室的使用權限。';}
       finally{submitBtn.disabled=false;input.readOnly=false;}
     };

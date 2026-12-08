@@ -9,8 +9,8 @@
 .cal-editor{width:min(calc(100% - 24px),520px);max-height:90dvh;border:1px solid #8885;border-radius:16px;background:var(--paper);color:var(--ink);padding:18px}
 .cal-editor::backdrop{background:#18251d77}.cal-editor button[type=submit]{display:block;margin:16px 0 0 auto}
 @media(max-width:600px){.cal-editor{margin:auto auto 0;width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><link rel="stylesheet" href="practice-audio.css?v=audio-size-v4"><link rel="stylesheet" href="studio-layout.css?v=measure-notes-v1"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;const TOOLS_TAB_KEY='practice-studio-tools-tab';function readInitialToolsTab(){try{const saved=sessionStorage.getItem(TOOLS_TAB_KEY);if(saved==='audio'||saved==='session')return saved;}catch{}return 'session';}function saveToolsTab(){try{sessionStorage.setItem(TOOLS_TAB_KEY,toolsTab);}catch{}}let homeInstrument=null, toolsTab=readInitialToolsTab();
+</style><link rel="stylesheet" href="practice-audio.css?v=audio-size-v4"><link rel="stylesheet" href="studio-layout.css?v=storage-ttl-v1"><script src="spotify-playlist.js"></script><script src="listening-player.js"></script><script src="listening-composers.js"></script><header class="studio-header"><div class="studio-header-inner"><button type="button" class="studio-brand" data-a="go:0" aria-label="Practice Studio 回到首頁"><b>Practice Studio.</b><small>音樂練習工作室</small></button><div class="studio-header-actions"><button id="studio-chat" class="studio-icon-btn" type="button" data-a="go:11" aria-label="聊天室" title="聊天室"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="studio-chat-badge" class="studio-badge" hidden></span></button><button id="studio-account" class="studio-icon-btn studio-avatar-btn" type="button" data-a="go:10" aria-label="登入" title="登入"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></button></div></div></header><nav class="studio-nav" aria-label="主要導覽"></nav><main id="studio-main" tabindex="-1"><section class="hero"><h1>Practice Studio</h1><p>音樂練習工作室</p><p>若此畫面沒有載入互動功能，請使用完整瀏覽器開啟網站。檔案預覽可能不支援 JavaScript。</p></section></main><noscript>請使用支援 JavaScript 的瀏覽器。</noscript><footer>Made for musicians · <a href="updates.html">版本更新</a></footer><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=()=>new Date().toLocaleDateString('sv-SE'),future=()=>{let x=new Date();x.setDate(x.getDate()+12);return x.toLocaleDateString('sv-SE')};let d={tasks:[{name:'Clara Schumann · Romance Op. 11',instrument:'鋼琴',bars:'mm. 17–24',goal:'旋律與聲部平衡',method:'分聲部慢練',bpm:60,done:false},{name:'長音與音色',instrument:'長笛',bars:'基本功',goal:'穩定氣息',method:'長音練習',bpm:72,done:false}],logs:[],events:[{name:'期末演奏考試（示範）',date:future(),type:'術科考試',piece:'Clara Schumann'}],tracks:[],playlist:'',listname:'Concerto B',posts:[],questions:[],marks:{},theme:0,sticker:'♫'};try{Object.assign(d,JSON.parse(localStorage.getItem('practice-studio-share')||'{}'))}catch{}function localStudioPayload(){const payload={...d,logs:window.practiceBuddies?.guestLogs()??d.logs,marks:{}};if(typeof scoreMarksInIdb!=='undefined'&&scoreMarksInIdb){delete payload.scoreMarks;}else{payload.marks=d.marks||{};}return payload;}function save(){try{if(window.practiceBuddies?.saveStudio?.())return;localStorage.setItem('practice-studio-share',JSON.stringify(localStudioPayload()))}catch{}}const names=['首頁','練習計畫','練習工具','我的樂譜','聽辨筆記','行事曆','練習分析','練習搭子','主題商店','上課筆記','我的帳號','聊天室'],pageSlugs=['home','plan','tools','scores','listening','calendar','analysis','buddies','themes','notes','account','chat'],themes=[['Botanical','#f5f4ee','#fffefa','#294439','#54765e','#e3eadd','免費'],['Midnight','#1b2635','#243244','#e5e8f0','#657d9d','#29394e','$2.99'],['Lavender','#f5f0f8','#fffaff','#624f77','#927aa8','#e7def0','$1.99'],['Vintage','#f4ecdd','#fff9ef','#6e513b','#987453','#ecdfc8','$2.99']];function pageFromHash(){const slug=location.hash.replace(/^#/,'').toLowerCase();return pageSlugs.indexOf(slug);}function readInitialPage(){const hashed=pageFromHash();if(hashed>=0)return hashed;try{const raw=sessionStorage.getItem('practice-studio-page');if(raw!==null){const saved=Number(raw);if(Number.isInteger(saved)&&saved>=0&&saved<names.length)return saved;}}catch{}return 0;}let page=readInitialPage(),selected=0,bpm=60,elapsed=0,started=0,running=false,metro=null,audio,beat=0,pdf=null,pdfname='Harp Assignment',review=false;const TOOLS_TAB_KEY='practice-studio-tools-tab';function readInitialToolsTab(){try{const saved=sessionStorage.getItem(TOOLS_TAB_KEY);if(saved==='audio'||saved==='session')return saved;}catch{}return 'session';}function saveToolsTab(){try{sessionStorage.setItem(TOOLS_TAB_KEY,toolsTab);}catch{}}let homeInstrument=null, toolsTab=readInitialToolsTab();
 const NAV_HISTORY_KEY='practice-studio-nav-history';
 function readPageHistory(initialPage){try{const arr=JSON.parse(sessionStorage.getItem(NAV_HISTORY_KEY)||'[]');if(!Array.isArray(arr))return [];const valid=arr.filter(n=>Number.isInteger(n)&&n>=0&&n<names.length);while(valid.length&&valid[valid.length-1]===initialPage)valid.pop();return valid.slice(-25);}catch{return [];}}
 function savePageHistory(){try{sessionStorage.setItem(NAV_HISTORY_KEY,JSON.stringify(pageHistory.slice(-25)));}catch{}}
@@ -2070,8 +2070,9 @@ try{
   }
 }catch{}
 
-function saveTimerPrefs(){
+function saveTimerPrefs(syncCloud=true){
   try{localStorage.setItem(TIMER_PREFS_KEY,JSON.stringify({alarmEnabled:timerAlarmEnabled,clockMode:timerClockMode}));}catch{}
+  if(syncCloud)window.practiceBuddies?.studioChanged?.('prefs');
 }
 
 function unlockTimerAudio(){
@@ -2150,10 +2151,7 @@ async function syncPracticeWakeLock(){
   }
 }
 
-function toggleTimerAlarm(){
-  timerAlarmEnabled=!timerAlarmEnabled;
-  saveTimerPrefs();
-  if(timerAlarmEnabled)playTimerPing();
+function syncTimerAlarmUI(){
   const pi=planIcons();
   document.querySelectorAll('[data-a="toggle-timer-alarm"]').forEach(btn=>{
     btn.innerHTML=timerAlarmEnabled?pi.bellOn:pi.bellOff;
@@ -2161,6 +2159,13 @@ function toggleTimerAlarm(){
     btn.title=timerAlarmEnabled?'時間到時播放提示音（點擊靜音）':'提示音已靜音（點擊開啟）';
     btn.setAttribute('aria-label',timerAlarmEnabled?'時間到提示音：開啟':'時間到提示音：靜音');
   });
+}
+
+function toggleTimerAlarm(){
+  timerAlarmEnabled=!timerAlarmEnabled;
+  saveTimerPrefs();
+  if(timerAlarmEnabled)playTimerPing();
+  syncTimerAlarmUI();
 }
 
 function activeTargetMinutes(){
@@ -3725,7 +3730,7 @@ function storePracticeChanges(changes){
   try {
     Object.assign(d,changes);
     if(window.practiceBuddies?.saveStudio?.())return true;
-    localStorage.setItem('practice-studio-share',JSON.stringify({...d,logs:window.practiceBuddies?.guestLogs()??d.logs}));
+    localStorage.setItem('practice-studio-share',JSON.stringify(localStudioPayload()));
     return true;
   } catch {
     Object.assign(d,prev);
@@ -4100,11 +4105,7 @@ function drawMetronomePendulum(node,beatPosition){
   node.dataset.endpoint=nearLeft?'left':nearRight?'right':'';
 }
 
-document.addEventListener('click',event=>{
-  const btn=event.target.closest?.('[data-metronome-visual]');
-  if(!btn)return;
-  showMetronomePendulum=!showMetronomePendulum;
-  try{localStorage.setItem('practice-metronome-pendulum',showMetronomePendulum?'shown':'hidden');}catch{}
+function syncMetronomePendulumUI(){
   const eyeOn=scoreSvg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',15);
   const eyeOff=scoreSvg('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',15);
   for(const ctrl of document.querySelectorAll('[data-metronome-visual]')){
@@ -4114,6 +4115,40 @@ document.addEventListener('click',event=>{
     ctrl.setAttribute('aria-label',ctrl.title);
   }
   for(const pendulum of document.querySelectorAll('.beat-pendulum'))pendulum.hidden=!showMetronomePendulum;
+}
+
+window.getStudioUiPrefs=()=>({
+  timerAlarmEnabled:Boolean(timerAlarmEnabled),
+  timerClockMode:timerClockMode==='remaining'?'remaining':'elapsed',
+  showMetronomePendulum:Boolean(showMetronomePendulum)
+});
+
+window.applyStudioUiPrefs=prefs=>{
+  if(!prefs||typeof prefs!=='object')return;
+  let timerChanged=false, pendChanged=false;
+  if(typeof prefs.timerAlarmEnabled==='boolean'&&prefs.timerAlarmEnabled!==timerAlarmEnabled){
+    timerAlarmEnabled=prefs.timerAlarmEnabled;timerChanged=true;
+  }
+  if((prefs.timerClockMode==='remaining'||prefs.timerClockMode==='elapsed')&&prefs.timerClockMode!==timerClockMode){
+    timerClockMode=prefs.timerClockMode;timerChanged=true;
+  }
+  if(typeof prefs.showMetronomePendulum==='boolean'&&prefs.showMetronomePendulum!==showMetronomePendulum){
+    showMetronomePendulum=prefs.showMetronomePendulum;pendChanged=true;
+  }
+  if(timerChanged){saveTimerPrefs(false);syncTimerAlarmUI();tick();}
+  if(pendChanged){
+    try{localStorage.setItem('practice-metronome-pendulum',showMetronomePendulum?'shown':'hidden');}catch{}
+    syncMetronomePendulumUI();
+  }
+};
+
+document.addEventListener('click',event=>{
+  const btn=event.target.closest?.('[data-metronome-visual]');
+  if(!btn)return;
+  showMetronomePendulum=!showMetronomePendulum;
+  try{localStorage.setItem('practice-metronome-pendulum',showMetronomePendulum?'shown':'hidden');}catch{}
+  syncMetronomePendulumUI();
+  window.practiceBuddies?.studioChanged?.('prefs');
 });
 
 let singleFrame=0,singleRequest=0,singleStarting=false,singleBus,singlePreBus,singleLimiter;
@@ -4700,6 +4735,8 @@ const SCORE_LAST_KEY='practice-studio-last-score';
 let scoreNumber=1, scoreTask, scoreRenderTask, scoreBytes, scoreMount=0;
 let scoreColor='#b45b51', scoreWidth=3, scoreBrush='pen', scoreBrowse=true, scoreZoom=1, scoreQuestionFilter='all';
 let scoreId='', scoreLibrary=[], scoreLibraryReady=false, scoreLibraryOpen=false, scoreLibraryAvailable=true, scoreShelfNotice='', scoreSelectionSeq=0;
+let scoreMarksStore={}, scoreMarksInIdb=false;
+window.areScoreMarksInIndexedDb=()=>scoreMarksInIdb;
 function scoreSvg(path,size=16){
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
@@ -4733,15 +4770,116 @@ function saveLastScorePref(id,pageNum){
 function openScoreLibraryDb(){
   return new Promise((resolve,reject)=>{
     if(typeof indexedDB==='undefined'){reject(Error('IndexedDB unavailable'));return;}
-    const req=indexedDB.open(SCORE_LIB_DB,1);
+    const req=indexedDB.open(SCORE_LIB_DB,2);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains('meta'))db.createObjectStore('meta',{keyPath:'id'});
       if(!db.objectStoreNames.contains('files'))db.createObjectStore('files');
+      if(!db.objectStoreNames.contains('marks'))db.createObjectStore('marks');
     };
     req.onerror=()=>reject(req.error);
     req.onsuccess=()=>resolve(req.result);
   });
+}
+async function scoreLibraryLoadAllMarks(){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const result={};
+    const tx=db.transaction('marks','readonly');
+    const req=tx.objectStore('marks').openCursor();
+    req.onsuccess=()=>{
+      const cursor=req.result;
+      if(!cursor)return;
+      if(Array.isArray(cursor.value)&&cursor.value.length)result[String(cursor.key)]=cursor.value;
+      cursor.continue();
+    };
+    tx.oncomplete=()=>{db.close();resolve(result);};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibraryPutMarksBatch(entries){
+  if(!entries.length)return;
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('marks','readwrite');
+    const store=tx.objectStore('marks');
+    for(const [k,v] of entries)store.put(v,k);
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibraryPutMarks(key,strokes){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('marks','readwrite');
+    const store=tx.objectStore('marks');
+    if(Array.isArray(strokes)&&strokes.length)store.put(strokes,key);
+    else store.delete(key);
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function scoreLibraryDeleteMarksByPrefix(prefix){
+  const db=await openScoreLibraryDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('marks','readwrite');
+    const store=tx.objectStore('marks');
+    const req=store.openCursor();
+    req.onsuccess=()=>{
+      const cursor=req.result;
+      if(!cursor)return;
+      if(String(cursor.key).startsWith(prefix))cursor.delete();
+      cursor.continue();
+    };
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+  });
+}
+async function initScoreMarks(){
+  const stored=await scoreLibraryLoadAllMarks();
+  for(const [k,v] of Object.entries(stored)){
+    if(!scoreMarksStore[k]?.length)scoreMarksStore[k]=v;
+  }
+  const toWrite=[];
+  let hadLegacy=false;
+  if(d.scoreMarks&&typeof d.scoreMarks==='object'){
+    for(const [k,v] of Object.entries(d.scoreMarks)){
+      hadLegacy=true;
+      if(Array.isArray(v)&&v.length&&!scoreMarksStore[k]?.length){
+        scoreMarksStore[k]=v;
+        toWrite.push([k,v]);
+      }
+    }
+  }
+  if(d.marks&&typeof d.marks==='object'){
+    for(const [name,v] of Object.entries(d.marks)){
+      hadLegacy=true;
+      const key='name:'+name;
+      if(Array.isArray(v)&&v.length&&!scoreMarksStore[key]?.length){
+        scoreMarksStore[key]=v;
+        toWrite.push([key,v]);
+      }
+    }
+  }
+  if(toWrite.length)await scoreLibraryPutMarksBatch(toWrite);
+  scoreMarksInIdb=true;
+  if(hadLegacy){
+    d.marks={};
+    delete d.scoreMarks;
+    try{
+      const raw=JSON.parse(localStorage.getItem('practice-studio-share')||'{}');
+      if(raw&&typeof raw==='object'){
+        raw.marks={};
+        delete raw.scoreMarks;
+        localStorage.setItem('practice-studio-share',JSON.stringify(raw));
+      }
+    }catch{}
+  }
+  return Object.keys(scoreMarksStore).length;
 }
 async function scoreLibraryListMeta(){
   const db=await openScoreLibraryDb();
@@ -5741,11 +5879,15 @@ async function deleteLibraryScore(id){
   const meta=scoreLibrary.find(item=>item.id===id);
   if(!meta)return;
   if(!confirm('從本機樂譜櫃移除「'+meta.title+'」？（會一併清除這份樂譜的本機畫記，已保存的求助紀錄會保留。）'))return;
-  try{await scoreLibraryRemoveEntry(id);}catch{}
+  try{
+    await scoreLibraryRemoveEntry(id);
+    await scoreLibraryDeleteMarksByPrefix('id:'+id+':');
+  }catch{}
   scoreLibrary=scoreLibrary.filter(item=>item.id!==id);
+  for(const k of Object.keys(scoreMarksStore))if(k.startsWith('id:'+id+':'))delete scoreMarksStore[k];
   for(const k of Object.keys(d.scoreMarks||{}))if(k.startsWith('id:'+id+':'))delete d.scoreMarks[k];
   for(const k of [...scoreRedoMap.keys()])if(k.startsWith('id:'+id+':'))scoreRedoMap.delete(k);
-  save();
+  if(!scoreMarksInIdb)save();
   if(scoreId===id){
     if(scoreLibrary.length)await openLibraryScore(scoreLibrary[0].id);
     else await setScoreFile(null);
@@ -5758,8 +5900,9 @@ async function initScoreLibrary(){
   const bootSeq=scoreSelectionSeq;
   const pref=readLastScorePref();
   const waitedForRestore=Boolean(pref?.id&&pref.id!=='demo');
-  let restored=false;
+  let restored=false, loadedMarksCount=0;
   try{
+    loadedMarksCount=await initScoreMarks();
     scoreLibrary=await scoreLibraryListMeta();
     if(scoreSelectionSeq!==bootSeq)return;
     if(pref?.id&&pref.id!=='demo'){
@@ -5794,7 +5937,10 @@ async function initScoreLibrary(){
   }
   if(page===3){
     if(restored||waitedForRestore)render();
-    else syncScoreShelfUI();
+    else{
+      syncScoreShelfUI();
+      if(loadedMarksCount>0)void mountScore();
+    }
   }
 }
 
@@ -5822,27 +5968,66 @@ function getScoreDocument(){
   return scoreTask.then(task=>task.promise);
 }
 
+function scoreMarksKey(number=scoreNumber){
+  return scoreId?('id:'+scoreId+':'+number):JSON.stringify([pdf?.name||'',pdf?.size||0,pdf?.lastModified||0,number]);
+}
+
+function saveScorePageMarks(key,strokes){
+  if(!key)return;
+  if(Array.isArray(strokes)&&strokes.length){
+    scoreMarksStore[key]=strokes;
+  }else{
+    delete scoreMarksStore[key];
+  }
+  if(scoreMarksInIdb){
+    void scoreLibraryPutMarks(key,Array.isArray(strokes)&&strokes.length?strokes:null).catch(()=>{});
+  }else{
+    if(Array.isArray(strokes)&&strokes.length)(d.scoreMarks??={})[key]=strokes;
+    else if(d.scoreMarks)delete d.scoreMarks[key];
+    save();
+  }
+}
+
 function scoreMarks(number,create=true){
   const legacyKey=JSON.stringify([pdf?.name||'',pdf?.size||0,pdf?.lastModified||0,number]);
+  const store=scoreMarksInIdb?scoreMarksStore:(d.scoreMarks??={});
+  const promote=(fromKey,toKey)=>{
+    const list=store[fromKey];
+    store[toKey]=list;
+    delete store[fromKey];
+    if(scoreMarksInIdb){
+      void scoreLibraryPutMarks(toKey,list).catch(()=>{});
+      void scoreLibraryPutMarks(fromKey,null).catch(()=>{});
+    }
+    return list;
+  };
   if(scoreId){
     const stableKey='id:'+scoreId+':'+number;
-    if(d.scoreMarks&&Object.hasOwn(d.scoreMarks,stableKey))return d.scoreMarks[stableKey];
-    if(d.scoreMarks&&Array.isArray(d.scoreMarks[legacyKey])&&d.scoreMarks[legacyKey].length){
-      if(create){
-        d.scoreMarks[stableKey]=d.scoreMarks[legacyKey];
-        delete d.scoreMarks[legacyKey];
-        return d.scoreMarks[stableKey];
-      }
-      return d.scoreMarks[legacyKey];
+    if(Array.isArray(store[stableKey]))return store[stableKey];
+    if(Array.isArray(store[legacyKey])&&store[legacyKey].length){
+      return create?promote(legacyKey,stableKey):store[legacyKey];
     }
-    if(number===1&&Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname])&&d.marks[pdfname].length){
+    if(number===1){
+      const nameKey='name:'+pdfname;
+      if(scoreMarksInIdb&&Array.isArray(store[nameKey])&&store[nameKey].length){
+        return create?promote(nameKey,stableKey):store[nameKey];
+      }
+      if(Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname])&&d.marks[pdfname].length){
+        return d.marks[pdfname];
+      }
+    }
+    return create?(store[stableKey]??=[]):[];
+  }
+  if(number===1){
+    const nameKey='name:'+pdfname;
+    if(scoreMarksInIdb&&Array.isArray(store[nameKey])&&store[nameKey].length){
+      return create?promote(nameKey,legacyKey):store[nameKey];
+    }
+    if(Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname])&&d.marks[pdfname].length){
       return d.marks[pdfname];
     }
-    return create?((d.scoreMarks??={})[stableKey]??=[]):[];
   }
-  const legacy=number===1&&Object.hasOwn(d.marks||{},pdfname)&&Array.isArray(d.marks[pdfname]);
-  if(legacy)return d.marks[pdfname];
-  return create?((d.scoreMarks??={})[legacyKey]??=[]):d.scoreMarks?.[legacyKey]||[];
+  return create?(store[legacyKey]??=[]):store[legacyKey]||[];
 }
 
 function paintScoreMarks(canvas,marks){
@@ -5895,6 +6080,7 @@ async function mountScore(){
   const active=()=>root.isConnected&&id===scoreMount;
   let loading=true, stroke=null;
   const pageKey=scorePageKey(scoreNumber);
+  const marksKey=scoreMarksKey(scoreNumber);
   const marks=scoreMarks(scoreNumber);
   const redoStack=scoreRedoMap.get(pageKey)||[];
   scoreRedoMap.set(pageKey,redoStack);
@@ -5966,15 +6152,15 @@ async function mountScore(){
   undo.onclick=()=>{
     if(!marks.length)return;
     redoStack.push(marks.pop());
-    save();draw();
+    saveScorePageMarks(marksKey,marks);draw();
   };
   redo.onclick=()=>{
     if(!redoStack.length)return;
     marks.push(redoStack.pop());
-    save();draw();
+    saveScorePageMarks(marksKey,marks);draw();
   };
   clear.onclick=()=>{
-    if(window.confirm('清除這一頁的所有畫記？')){marks.length=0;redoStack.length=0;save();draw();}
+    if(window.confirm('清除這一頁的所有畫記？')){marks.length=0;redoStack.length=0;saveScorePageMarks(marksKey,marks);draw();}
   };
   const point=event=>{
     const bounds=overlay.getBoundingClientRect();
@@ -5997,7 +6183,7 @@ async function mountScore(){
     if(stroke?.pointerId!==event.pointerId)return;
     delete stroke.pointerId;
     stroke=null;
-    save();
+    saveScorePageMarks(marksKey,marks);
   };
 
   scoreRenderTask?.cancel();
@@ -6321,4 +6507,4 @@ if(timedPractice){
   return;
 }
 const hadDraft=hasPracticeDraft();
-detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.matches('[data-measure-range],[data-measure-note]')){syncDraftMeasureNotes(x.closest('[data-measure-editor]'));return;}if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){if(x.classList?.contains('journal-autogrow'))resizeJournalInputs();scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=audio-nav-v4"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=chat-group-preview-v2"></script></html>
+detachedPracticeItem=null;selectedPiece=nextPiece;selected=nextGoal;liveSessionPieceSnapshot=snapshotPracticeItem(practicePiece());x.querySelector('option[value=custom]')?.remove();if(!hadDraft)setSingleTempo(d.tasks[selected]?.bpm||60);window.practiceBuddies?.practiceTargetChanged();$('#practice-reminders').innerHTML=lapReminders();if($('#mini-timer-name'))$('#mini-timer-name').textContent=practicePiece().name;if($('#practice-piece-status'))$('#practice-piece-status').textContent=hadDraft?'已改歸屬至「'+practicePiece().name+'」，目前計時與草稿已保留。':'已切換至「'+practicePiece().name+'」並開始計時。';setPracticeTimer(true);if(hasActiveLiveSession())saveLivePracticeSession();syncFloatingTimer(secs());}if(x.id==='pdf'&&x.files[0]){const f=x.files[0];x.value='';void setScoreFile(f);}if(page===2&&x.closest?.('#practice-journal-section')){saveLivePracticeSession();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.oninput=e=>{let x=e.target;if(x.matches('[data-measure-range],[data-measure-note]')){syncDraftMeasureNotes(x.closest('[data-measure-editor]'));return;}if(x.dataset.planHr!==undefined||x.dataset.planMin!==undefined){const group=x.closest('[data-plan-duration]');if(group)updatePlanBlockMinutes(Number(group.dataset.planDuration),group,false);return;}if(x.dataset.lapField)lapDraft[x.dataset.lapField]=x.value;if(x.id==='resume-measure'||x.id==='resume-end')$('#resume-end')?.setCustomValidity('');if(x.id==='instrument')syncRepertoire();if(x.id==='tempo')setSingleTempo(x.value);if(page===2&&x.closest?.('#practice-journal-section')){if(x.classList?.contains('journal-autogrow'))resizeJournalInputs();scheduleLiveSessionSave();syncDiscardDraftButton();}if(page===2&&timedPractice)syncPracticeSaveButtons();};document.addEventListener('focusout',e=>{const group=e.target?.closest?.('[data-plan-duration]');if(!group)return;if(e.relatedTarget&&group.contains(e.relatedTarget))return;updatePlanBlockMinutes(Number(group.dataset.planDuration),group,true);});removeDefaultListeningExample();restoreLivePracticeSession();render();void initScoreLibrary();setTimeout(()=>{if(running){window.practiceBuddies?.timerChanged(true);void syncPracticeWakeLock();}},0);resumeSpotifyImport().catch(()=>{});</script><script src="practice-audio.js?v=audio-nav-v4"></script><script src="buddy-config.js"></script><script src="practice-buddies.js?v=storage-ttl-v1"></script></html>

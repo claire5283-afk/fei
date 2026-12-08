@@ -120,19 +120,42 @@ service cloud.firestore {
         && file.count is int && file.count >= 1 && file.count <= 6
         && (file.count - 1) * 716800 < file.bytes && file.bytes <= file.count * 716800);
     }
+    function isAttachmentExpired(parent) {
+      return 'attachment' in parent
+        && parent.sentAt is timestamp
+        && request.time >= parent.sentAt + duration.value(15, 'd');
+    }
+    function validAttachmentExpiryMark(before, after) {
+      return !('recalledAt' in before)
+        && !('attachmentClearedAt' in before)
+        && isAttachmentExpired(before)
+        && after.diff(before).affectedKeys().hasOnly(['attachmentClearedAt'])
+        && after.attachmentClearedAt == request.time;
+    }
     function validChatPart(data, part, parent) {
       return parent.from == request.auth.uid && parent.sentAt == request.time
         && 'attachment' in parent && validChatAttachment(parent)
         && part.matches('^[0-5]$') && int(part) < parent.attachment.count
-        && data.keys().hasOnly(['data']) && data.data is string
-        && data.data.size() > 0 && data.data.size() <= 955736;
+        && data.keys().hasAll(['data'])
+        && data.keys().hasOnly(['data','expiresAt'])
+        && data.data is string
+        && data.data.size() > 0 && data.data.size() <= 955736
+        && (!('expiresAt' in data) || (
+          data.expiresAt is timestamp
+          && data.expiresAt >= request.time + duration.value(14, 'd')
+          && data.expiresAt <= request.time + duration.value(16, 'd')
+        ));
     }
     function canReadChatPart(parent) {
-      return 'attachment' in parent && !('recalledAt' in parent);
+      return 'attachment' in parent
+        && !('recalledAt' in parent)
+        && !('attachmentClearedAt' in parent)
+        && !isAttachmentExpired(parent);
     }
     function canDeleteChatPart(before, after) {
-      return before.from == request.auth.uid && 'attachment' in before
-        && !('attachment' in after) && after.recalledAt == request.time;
+      return (before.from == request.auth.uid && 'attachment' in before
+        && !('attachment' in after) && after.recalledAt == request.time)
+        || isAttachmentExpired(before);
     }
     function validChatRecall(before,after) {
       return before.from == request.auth.uid && !('recalledAt' in before)
@@ -168,7 +191,7 @@ service cloud.firestore {
         && request.resource.data.from == request.auth.uid
         && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
         && request.resource.data.sentAt == request.time;
-      allow update: if verified() && participants() && validChatRecall(resource.data,request.resource.data);
+      allow update: if verified() && participants() && (validChatRecall(resource.data,request.resource.data) || validAttachmentExpiryMark(resource.data,request.resource.data));
       match /scoreReplies/{replyId} {
         function questionOpen() {
           return scoreQuestionOpen(get(/databases/$(database)/documents/buddyInvites/$(edgeId)/messages/$(messageId)).data);
@@ -299,7 +322,7 @@ service cloud.firestore {
             && data.removedMember in before.members
             && !(data.removedMember in getAfter(path).data.members);
         }
-        allow update: if verified() && member() && validChatRecall(resource.data,request.resource.data);
+        allow update: if verified() && member() && (validChatRecall(resource.data,request.resource.data) || validAttachmentExpiryMark(resource.data,request.resource.data));
         match /scoreReplies/{replyId} {
           function questionOpen() {
             return scoreQuestionOpen(get(/databases/$(database)/documents/buddyGroups/$(groupId)/messages/$(messageId)).data);
