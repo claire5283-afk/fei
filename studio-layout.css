@@ -694,6 +694,8 @@ body.has-floating-timer footer{padding-bottom:88px}
 
 .chat-composer-row .chat-mic{padding-inline:.55rem;background:var(--soft);color:var(--ink)}
 .chat-composer-row .chat-mic[aria-pressed=true]{background:#a12c43;color:white}
+.chat-recording-clock{margin:.4rem 0 0;font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums}
+.chat-recording-clock[hidden]{display:none}
 .chat-voice-preview{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-block-start:.5rem}
 .chat-voice-preview[hidden]{display:none}
 .chat-voice-player{display:flex;align-items:center;gap:.65rem;width:clamp(120px,40vw,210px);max-width:100%;color:inherit}

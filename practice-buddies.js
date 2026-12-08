@@ -2006,7 +2006,8 @@ window.practiceBuddies = (() => {
     const audio=new Audio();
     audio.preload='metadata';
     const durations=new Map();
-    let clips=new Map(), preview='', active=null, activePlayer=null, progressFrame=0;
+    const decoding=new Map();
+    let clips=new Map(), preview='', active=null, activePlayer=null, progressFrame=0, decoder=null, disposed=false;
     const source=id=>id==='preview'?preview:clips.get(id);
     const seconds=time=>{
       const whole=Math.floor(Math.max(time||0,0));
@@ -2021,17 +2022,38 @@ window.practiceBuddies = (() => {
         slider.style.setProperty('--voice-position',(duration?Math.min(elapsed/duration*100,100):0)+'%');
       }
       const clock=player.querySelector('[data-voice-time]');
-      const time=seconds(elapsed)+(duration?' / '+seconds(duration):'');
+      const time=seconds(elapsed)+(duration?' / '+seconds(Math.round(duration)):'');
       if(clock.textContent!==time){
         clock.textContent=time;
         slider.setAttribute('aria-valuetext',time);
       }
     }
-    function paint(){
+    function rememberDuration(){
+      if(!active)return;
       const seekable=audio.seekable;
       const duration=Number.isFinite(audio.duration)?audio.duration:
         audio.ended?audio.currentTime:seekable.length?seekable.end(seekable.length-1):0;
-      if(active&&Number.isFinite(duration)&&duration>0)durations.set(active,duration);
+      if(Number.isFinite(duration)&&duration>0&&
+        (Number.isFinite(audio.duration)||audio.ended||!durations.has(active)))durations.set(active,duration);
+    }
+    function loadDuration(id,url){
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context||durations.has(id)||decoding.has(id))return;
+      decoding.set(id,url);
+      void (async()=>{
+        try{
+          decoder ||= new Context();
+          const response=await fetch(url);
+          const sample=await decoder.decodeAudioData(await response.arrayBuffer());
+          if(!disposed&&source(id)===url&&sample.duration>0){
+            if(active!==id||!Number.isFinite(audio.duration))durations.set(id,sample.duration);
+            syncPlayback();
+          }
+        }catch{}finally{if(decoding.get(id)===url)decoding.delete(id);}
+      })();
+    }
+    function paint(){
+      rememberDuration();
       activePlayer=null;
       for(const player of host.querySelectorAll('[data-voice-id]')){
         const id=player.dataset.voiceId, selected=id===active;
@@ -2047,6 +2069,7 @@ window.practiceBuddies = (() => {
     function updateProgress(){
       progressFrame=0;
       if(!activePlayer||audio.paused||audio.ended)return;
+      if(!durations.has(active))rememberDuration();
       paintProgress(activePlayer,audio.currentTime,durations.get(active));
       progressFrame=requestAnimationFrame(updateProgress);
     }
@@ -2073,6 +2096,7 @@ window.practiceBuddies = (() => {
         stop();
         audio.src=url;
         active=id;
+        loadDuration(id,url);
       }
       if(audio.ended)audio.currentTime=0;
       audio.playbackRate=1;
@@ -2088,13 +2112,13 @@ window.practiceBuddies = (() => {
       try{
         audio.currentTime=position;
         slider.style.setProperty('--voice-position',position/duration*100+'%');
-        slider.setAttribute('aria-valuetext',seconds(position)+' / '+seconds(duration));
-        activePlayer.querySelector('[data-voice-time]').textContent=seconds(position)+' / '+seconds(duration);
+        slider.setAttribute('aria-valuetext',seconds(position)+' / '+seconds(Math.round(duration)));
+        activePlayer.querySelector('[data-voice-time]').textContent=seconds(position)+' / '+seconds(Math.round(duration));
       }catch{syncPlayback();}
     };
     host.addEventListener('click',click);
     host.addEventListener('input',seek);
-    for(const event of ['playing','pause','ended','durationchange','seeked'])audio.addEventListener(event,syncPlayback);
+    for(const event of ['loadedmetadata','playing','pause','ended','durationchange','seeked'])audio.addEventListener(event,syncPlayback);
     return {
       setMessages(next){
         if(active&&active!=='preview'&&clips.get(active)!==next.get(active))stop();
@@ -2102,13 +2126,20 @@ window.practiceBuddies = (() => {
         clips=next;
         syncPlayback();
       },
-      setPreview(url){
+      setPreview(url,estimatedDuration=0){
         if(active==='preview')stop();
         durations.delete('preview');
+        if(estimatedDuration>0)durations.set('preview',estimatedDuration);
         preview=url;
         syncPlayback();
       },
-      cleanup(){host.removeEventListener('click',click);host.removeEventListener('input',seek);stop();}
+      cleanup(){
+        disposed=true;
+        host.removeEventListener('click',click);
+        host.removeEventListener('input',seek);
+        stop();
+        if(decoder)void decoder.close().catch(()=>{});
+      }
     };
   }
 
@@ -2116,8 +2147,21 @@ window.practiceBuddies = (() => {
     const button=form.querySelector('[data-record]');
     const preview=form.querySelector('[data-voice-preview]');
     const sendButton=preview.querySelector('[data-voice-send]');
-    let stream, recorder, timer, url, clip, closed=false;
-    const release=()=>{clearTimeout(timer);stream?.getTracks().forEach(track=>track.stop());stream=null;};
+    const recordingClock=form.querySelector('[data-recording-clock]');
+    const recordingLimit=20;
+    let stream, recorder, timer, clockTimer, recordingSince=0, recordedSeconds=0, url, clip, closed=false;
+    const updateRecordingClock=()=>{
+      const seconds=Math.min(recordingLimit,Math.floor((performance.now()-recordingSince)/1000));
+      const label='錄音 '+seconds+'／'+recordingLimit+' 秒';
+      if(recordingClock.textContent!==label)recordingClock.textContent=label;
+    };
+    const release=()=>{
+      clearTimeout(timer);
+      clearInterval(clockTimer);
+      recordingClock.hidden=true;
+      stream?.getTracks().forEach(track=>track.stop());
+      stream=null;
+    };
     const clear=()=>{
       player.setPreview('');
       if(url)URL.revokeObjectURL(url);
@@ -2131,6 +2175,7 @@ window.practiceBuddies = (() => {
     const stopRecording=()=>{
       if(recorder?.state!=='recording')return;
       button.disabled=true;
+      recordedSeconds=Math.min(recordingLimit,(performance.now()-recordingSince)/1000);
       recorder.stop();
     };
     button.onclick=async()=>{
@@ -2171,15 +2216,20 @@ window.practiceBuddies = (() => {
           }
           clip=new Blob(chunks,{type:mime});
           url=URL.createObjectURL(clip);
-          player.setPreview(url);
+          player.setPreview(url,recordedSeconds);
           preview.hidden=false;
           button.disabled=true;
           status.textContent='可以先播放，再傳送這段錄音。';
         };
         recorder.start(500);
+        recordingSince=performance.now();
+        recordedSeconds=0;
+        updateRecordingClock();
+        recordingClock.hidden=false;
+        clockTimer=setInterval(updateRecordingClock,100);
         setRecording(true);
-        status.textContent='正在錄音，最長 20 秒。';
-        timer=setTimeout(stopRecording,20000);
+        status.textContent='正在錄音，最長 '+recordingLimit+' 秒。';
+        timer=setTimeout(stopRecording,recordingLimit*1000);
       }catch{
         release();
         status.textContent='無法開始錄音，請確認麥克風權限。';
@@ -2312,6 +2362,7 @@ window.practiceBuddies = (() => {
       '<form id="chat-hub-form" class="chat-hub-composer">'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="輸入訊息（Enter 送出，Shift+Enter 換行）" aria-label="輸入訊息" required></textarea>'+
         chatEmojiPicker()+chatVoiceControls()+'<button class="primary" type="submit">送出</button></div>'+
+        '<p class="chat-recording-clock" data-recording-clock hidden></p>'+
         '<div class="chat-voice-preview" data-voice-preview hidden>'+chatVoicePlayer('preview','錄音預覽')+
         '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
         '<p id="chat-hub-send-status" role="status"></p></form>'+
