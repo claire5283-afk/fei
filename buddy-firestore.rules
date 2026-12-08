@@ -224,6 +224,12 @@ service cloud.firestore {
           && (members.size() < 4 || (members[3] is string && friend(members[3])))
           && (members.size() < 5 || (members[4] is string && friend(members[4])));
       }
+      function addsOneFriend(before, after) {
+        let added = after[after.size() - 1];
+        return after.size() == before.size() + 1 && after.size() <= 5
+          && after.toSet().size() == after.size() && after.toSet().hasAll(before)
+          && added is string && !(added in before) && friend(added);
+      }
       allow get, list: if verified() && request.auth.uid in resource.data.members;
       allow create: if verified()
         && request.resource.data.keys().hasOnly(['owner','name','members','createdAt'])
@@ -237,6 +243,10 @@ service cloud.firestore {
         && request.resource.data.members is list
         && request.resource.data.members.size() == resource.data.members.size() - 1
         && request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet());
+      allow update: if verified() && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members is list
+        && addsOneFriend(resource.data.members,request.resource.data.members);
       allow update: if verified()
         && request.auth.uid == resource.data.owner && request.auth.uid in resource.data.members
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])

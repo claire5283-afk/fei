@@ -1684,12 +1684,24 @@ window.practiceBuddies = (() => {
     };
   }
 
+  const groupMemberLimit=5;
+
   function openGroupMembers(id){
     const group=groups.get(id), uid=user?.uid;
     if(!group?.members.includes(uid))return;
-    const dialog=openChatDetails(group.name+' · 群組成員','<ul class="chat-member-list"></ul>');
-    const list=dialog.querySelector('ul');
-    const names=new Map(), cards=new Map();
+    const epoch=authEpoch;
+    const dialog=openChatDetails(group.name+' · 群組成員','<ul class="chat-member-list"></ul>'+
+      '<details><summary>＋ 新增成員</summary><form data-group-add-member>'+
+      '<label>選擇好友<select name="member" required></select></label>'+
+      '<p><small>新成員可以看到群組內原有的訊息和附件。</small></p>'+
+      '<p role="status"></p><button type="submit" class="primary">加入群組</button></form></details>');
+    const list=dialog.querySelector('ul'), addForm=dialog.querySelector('[data-group-add-member]');
+    const picker=addForm.elements.member, status=addForm.querySelector('[role=status]');
+    const addButton=addForm.querySelector('[type=submit]');
+    const names=new Map(), cards=new Map(), cardStops=new Map();
+    let adding=false;
+    const available=current=>[...friendStops.keys()].filter(member=>member!==uid&&!current.members.includes(member))
+      .sort((a,b)=>friendLabel(a).localeCompare(friendLabel(b),'zh-Hant'));
     const knownName=member=>{
       if(member===uid)return socialProfile?.name||profile?.name;
       const friend=friends.get(member);
@@ -1700,6 +1712,11 @@ window.practiceBuddies = (() => {
       const current=groups.get(id);
       if(!dialog.open)return;
       if(!current?.members.includes(uid)){dialog.close();return;}
+      const candidates=available(current), selected=picker.value, full=current.members.length>=groupMemberLimit;
+      picker.replaceChildren(new Option(full?'這個群組目前已滿 5 人':candidates.length?'選擇好友':'目前沒有可加入的好友',''),
+        ...candidates.map(member=>new Option(friendLabel(member),member)));
+      if(candidates.includes(selected))picker.value=selected;
+      picker.disabled=addButton.disabled=adding||full||!candidates.length;
       list.innerHTML=current.members.map((member,index)=>{
         const name=knownName(member);
         const label=(name||'成員 '+(index+1))+
@@ -1713,23 +1730,51 @@ window.practiceBuddies = (() => {
       const member=event.target.closest('[data-member]')?.dataset.member;
       if(groups.get(id)?.members.includes(member))openMemberProfile(member,id,cards.get(member),knownName(member));
     };
+    addForm.onsubmit=async event=>{
+      event.preventDefault();
+      const current=groups.get(id), member=picker.value;
+      if(adding||epoch!==authEpoch||!current?.members.includes(uid)||
+        current.members.length>=groupMemberLimit||!available(current).includes(member))return;
+      if(!window.confirm('將「'+friendLabel(member)+'」加入「'+current.name+'」？對方可以看到群組既有訊息。'))return;
+      adding=true;
+      status.textContent='正在加入…';
+      draw();
+      try{
+        await api.updateDoc(ref('buddyGroups',id),{members:api.arrayUnion(member)});
+        if(dialog.open)status.textContent='已加入「'+friendLabel(member)+'」。';
+      }catch(error){
+        if(dialog.open)status.textContent=error.code==='permission-denied'
+          ?'無法加入。請確認群組有空位，並已使用新版群組權限。':'無法加入成員，請稍後再試。';
+      }finally{adding=false;draw();}
+    };
     dialog.dataset.groupId=id;
-    dialog.addEventListener('group-change',draw);
-    for(const member of group.members){
-      if(knownName(member))continue;
-      const messages=api.query(groupMessages(id),api.where('from','==',member),api.limit(1));
-      api.getDocs(messages).then(snapshot=>{
-        const name=snapshot.docs[0]?.data().name;
-        if(name){names.set(member,name);draw();}
-      }).catch(()=>{});
-    }
-    const stops=group.members.filter(member=>member!==uid).map(member=>
-      api.onSnapshot(api.doc(memberCards(id),member),snapshot=>{
-        if(snapshot.exists())cards.set(member,snapshot.data());
-        else cards.delete(member);
-        draw();
-      },()=>{cards.delete(member);draw();}));
-    dialog.addEventListener('close',()=>stops.forEach(stop=>stop()),{once:true});
+    const syncCards=()=>{
+      const current=groups.get(id);
+      if(!dialog.open||!current?.members.includes(uid)){draw();return;}
+      for(const [member,stop] of cardStops){
+        if(current.members.includes(member))continue;
+        stop();cardStops.delete(member);cards.delete(member);
+      }
+      for(const member of current.members){
+        if(member===uid||cardStops.has(member))continue;
+        if(!knownName(member)){
+          const messages=api.query(groupMessages(id),api.where('from','==',member),api.limit(1));
+          api.getDocs(messages).then(snapshot=>{
+            const name=snapshot.docs[0]?.data().name;
+            if(name){names.set(member,name);draw();}
+          }).catch(()=>{});
+        }
+        cardStops.set(member,api.onSnapshot(api.doc(memberCards(id),member),snapshot=>{
+          if(snapshot.exists())cards.set(member,snapshot.data());
+          else cards.delete(member);
+          draw();
+        },()=>{cards.delete(member);draw();}));
+      }
+      draw();
+    };
+    dialog.addEventListener('group-change',syncCards);
+    dialog.addEventListener('close',()=>cardStops.forEach(stop=>stop()),{once:true});
+    syncCards();
   }
 
   function openFriendThread(edge){
