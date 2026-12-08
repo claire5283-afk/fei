@@ -248,10 +248,14 @@ service cloud.firestore {
         && request.resource.data.members is list
         && addsOneFriend(resource.data.members,request.resource.data.members);
       allow update: if verified()
-        && request.auth.uid == resource.data.owner && request.auth.uid in resource.data.members
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','avatar'])
         && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60;
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && (!('avatar' in request.resource.data) ||
+          (request.resource.data.avatar is string && request.resource.data.avatar.size() <= 45000
+            && (request.resource.data.avatar == '' ||
+              request.resource.data.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'))));
 
       match /messages/{messageId} {
         function member() {

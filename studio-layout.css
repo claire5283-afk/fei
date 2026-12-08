@@ -272,6 +272,22 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .presence-pill.online{color:#2c9c59}
 .presence-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e33;flex:none}
 #chat-thread-sub:has(.presence-pill){opacity:1}
+#studio-main #chat-hub-group-options{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 6px;border:0;background:transparent;font:inherit;text-align:left}
+#chat-hub-group-options #chat-thread-title{overflow:hidden;text-overflow:ellipsis}
+.chat-group-name-field{display:grid;gap:.5rem;margin-top:.75rem}
+.chat-group-name-field label,.chat-group-name-field input{margin:0}
+.chat-group-avatar-field{display:grid;gap:.75rem;margin-top:1rem;padding:1rem;border:1px solid #8883;border-radius:12px}
+.chat-details-heading{display:flex;align-items:center;gap:.5rem;min-width:0}
+.chat-dialog button.chat-group-icon{display:inline-grid;place-items:center;width:40px;height:40px;min-width:40px;padding:0;margin:0;flex:none}
+.chat-group-editor button[type="submit"].chat-group-icon{background:var(--accent);color:white}
+.chat-group-avatar-field h3{margin:0;font-size:1rem}
+.chat-group-avatar-row{display:flex;align-items:center;gap:1rem}
+.chat-group-avatar-row .social-avatar{width:56px;height:56px}
+.chat-group-avatar-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.chat-group-avatar-actions button{margin:0}
+.chat-group-avatar-actions input[hidden]{display:none}
+.chat-group-options{display:grid;gap:8px}
+.chat-group-options button{text-align:left}
 .chat-thread-meta small .presence-pill{font-size:inherit}
 .chat-group-avatar{display:grid;place-items:center;background:var(--accent);color:white;font-weight:700}
 .chat-hub-item-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
