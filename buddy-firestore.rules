@@ -247,6 +247,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
         && request.resource.data.members is list
         && addsOneFriend(resource.data.members,request.resource.data.members);
+      allow update: if verified() && request.auth.uid == resource.data.owner
+        && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members is list
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == resource.data.members.size() - 1
+        && request.resource.data.members.toSet().size() == request.resource.data.members.size()
+        && resource.data.members.toSet().hasAll(request.resource.data.members);
       allow update: if verified()
         && request.auth.uid in resource.data.members
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','avatar'])
@@ -272,6 +280,15 @@ service cloud.firestore {
           && validName(request.resource.data.name) && sender(request.resource.data.name)
           && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
           && request.resource.data.sentAt == request.time;
+        allow create: if verified() && member() && validJoinNotice(request.resource.data);
+        function validJoinNotice(data) {
+          let path = /databases/$(database)/documents/buddyGroups/$(groupId);
+          return data.keys().hasOnly(['from','joinedMember','sentAt'])
+            && data.from == request.auth.uid && data.sentAt == request.time
+            && data.joinedMember is string
+            && !(data.joinedMember in get(path).data.members)
+            && data.joinedMember in getAfter(path).data.members;
+        }
         allow update: if verified() && member() && validChatRecall(resource.data,request.resource.data);
         match /scoreReplies/{replyId} {
           function questionOpen() {

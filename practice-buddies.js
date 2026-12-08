@@ -1467,8 +1467,8 @@ window.practiceBuddies = (() => {
       '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>';
   }
 
-  function groupBackButton(attributes){
-    return groupIconButton('返回群組選單','m12 5-7 7 7 7M5 12h14','type="button" '+attributes);
+  function groupBackButton(attributes,label='返回群組選單'){
+    return groupIconButton(label,'m12 5-7 7 7 7M5 12h14','type="button" '+attributes);
   }
 
   function openGroupEditor(existing,back){
@@ -1637,14 +1637,14 @@ window.practiceBuddies = (() => {
     document.body.append(dialog);dialog.showModal();
   }
 
-  function openChatDetails(title,body,back){
+  function openChatDetails(title,body,back,backLabel){
     chatDetails?.close();
     const dialog=document.createElement('dialog');
     chatDetails=dialog;
     dialog.className='chat-dialog';
     dialog.setAttribute('aria-labelledby','chat-details-title');
     dialog.innerHTML='<div class="row"><div class="chat-details-heading">'+
-      (back?groupBackButton('data-chat-details-back'):'')+
+      (back?groupBackButton('data-chat-details-back',backLabel):'')+
       '<h2 id="chat-details-title">'+safe(title)+'</h2></div>'+
       '<button type="button" class="chat-modal-close-btn" data-close aria-label="關閉" title="關閉">×</button></div>'+body;
     if(back)dialog.querySelector('[data-chat-details-back]').onclick=()=>{dialog.close();back();};
@@ -1685,7 +1685,7 @@ window.practiceBuddies = (() => {
     openMemberProfile(edge.from===user.uid?edge.to:edge.from);
   }
 
-  function openMemberProfile(uid,groupId,card,fallback){
+  function openMemberProfile(uid,groupId,card,fallback,back){
     const mine=uid===user.uid, accepted=friendStops.has(uid);
     const friend=friends.get(uid);
     const social=mine?socialProfile:friend?.social||card;
@@ -1693,25 +1693,45 @@ window.practiceBuddies = (() => {
     const code=mine?profile?.code:friend?.code||card?.code;
     const pending=[...invites.values()].some(edge=>edge.state==='pending'&&(edge.from===uid||edge.to===uid));
     const prefs=friendPreferences[uid]||{};
-    const actions=accepted?'<form data-preferences><label for="friend-nickname">私人暱稱</label>'+
+    const group=groupId?groups.get(groupId):null;
+    const canRemove=!mine&&group?.owner===user.uid&&group.members.includes(uid);
+    const actions=accepted?'<form id="member-preferences" data-preferences><label for="friend-nickname">私人暱稱</label>'+
       '<input id="friend-nickname" name="nickname" maxlength="48" value="'+safe(prefs.nickname)+'">'+
       '<label class="buddy-toggle"><input type="checkbox" name="starred" '+(prefs.starred?'checked':'')+'> 星標好友</label>'+
-      '<p><small>設定只儲存在目前瀏覽器。</small></p><button type="submit">儲存</button></form>':
+      '<p><small>設定只儲存在目前瀏覽器。</small></p>'+
+      (groupId?'':'<button type="submit">儲存</button>')+'</form>':
       mine?'':pending?'<p>好友邀請處理中。</p>':code?'<button type="button" data-invite>新增好友</button>':
       '<p>這位成員的好友 ID 尚未同步。</p>';
+    const footer=groupId&&(canRemove||accepted)?'<div class="chat-member-profile-actions">'+
+      (canRemove?'<button type="button" data-remove-member>移除成員</button>':'')+
+      (accepted?'<button type="submit" form="member-preferences" class="primary">儲存</button>':'')+'</div>':'';
     const dialog=openChatDetails('個人資料','<div class="social-person">'+avatarHtml(social?.avatar||card?.avatar,name)+
       '<strong>'+safe(name)+'</strong></div><p>好友 ID '+safe(code||'尚未同步')+'</p><p>'+
-      safe(social?.bio||'尚無可顯示的簡介')+'</p>'+actions+'<p role="status"></p>'+
-      (groupId?'<button type="button" data-members>← 返回成員</button>':''));
+      safe(social?.bio||'尚無可顯示的簡介')+'</p>'+actions+'<p role="status"></p>'+footer,back,'返回成員');
     const status=dialog.querySelector('[role=status]');
     if(groupId){
       dialog.dataset.groupId=groupId;
-      dialog.querySelector('[data-members]').onclick=()=>openGroupMembers(groupId);
       dialog.addEventListener('group-change',()=>{
         const members=groups.get(groupId)?.members;
         if(!members?.includes(uid)||!members.includes(user?.uid))dialog.close();
       });
     }
+    const remove=dialog.querySelector('[data-remove-member]');
+    if(remove)remove.onclick=async()=>{
+      const current=groups.get(groupId), actor=user?.uid, epoch=authEpoch;
+      if(remove.disabled||current?.owner!==actor||!current?.members.includes(actor)||
+        actor===uid||!current.members.includes(uid))return;
+      if(!window.confirm('確定將「'+name+'」移出群組？'))return;
+      remove.disabled=true;
+      status.textContent='正在移除…';
+      try{
+        await api.updateDoc(ref('buddyGroups',groupId),{members:api.arrayRemove(uid)});
+        if(epoch===authEpoch&&(!chatDetails||chatDetails===dialog)){dialog.close();back?.();}
+      }catch{
+        status.textContent='無法移除成員。請確認你仍是群主，且 Firebase 已發布新版群組權限。';
+        remove.disabled=false;
+      }
+    };
     const invite=dialog.querySelector('[data-invite]');
     if(invite)invite.onclick=async()=>{
       const members=groups.get(groupId)?.members;
@@ -1779,7 +1799,9 @@ window.practiceBuddies = (() => {
     draw();
     list.onclick=event=>{
       const member=event.target.closest('[data-member]')?.dataset.member;
-      if(groups.get(id)?.members.includes(member))openMemberProfile(member,id,cards.get(member),knownName(member));
+      if(groups.get(id)?.members.includes(member)){
+        openMemberProfile(member,id,cards.get(member),knownName(member),()=>openGroupMembers(id,back));
+      }
     };
     addForm.onsubmit=async event=>{
       event.preventDefault();
@@ -1791,7 +1813,16 @@ window.practiceBuddies = (() => {
       status.textContent='正在加入…';
       draw();
       try{
-        await api.updateDoc(ref('buddyGroups',id),{members:api.arrayUnion(member)});
+        const batch=api.writeBatch(api.db);
+        batch.update(ref('buddyGroups',id),{members:api.arrayUnion(member)});
+        batch.set(api.doc(groupMessages(id)),{
+          from:uid,joinedMember:member,sentAt:api.serverTimestamp()
+        });
+        try{await batch.commit();}
+        catch(error){
+          if(error.code!=='permission-denied')throw error;
+          await api.updateDoc(ref('buddyGroups',id),{members:api.arrayUnion(member)});
+        }
         if(dialog.open)status.textContent='已加入「'+friendLabel(member)+'」。';
       }catch(error){
         if(dialog.open)status.textContent=error.code==='permission-denied'
@@ -3098,6 +3129,11 @@ window.practiceBuddies = (() => {
         const ms=data.sentAt?.toMillis?.()||0;
         const dayLabel=ms?formatDayDivider(ms):'';
         const divider=dayLabel&&dayLabel!==lastDay?(lastDay=dayLabel,'<div class="chat-day-divider"><span>'+safe(dayLabel)+'</span></div>'):'';
+        if(thread.type==='group'&&data.joinedMember){
+          const member=data.joinedMember;
+          const label=member===uid?'你':(friends.get(member)?.social?.name||friends.get(member)?.name||'新成員');
+          return divider+'<p class="chat-group-join-notice">'+safe(label)+'已加入群組</p>';
+        }
         const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
         const mine=data.from===uid;
         const sender=!mine&&thread.type==='group'?'<small class="chat-bubble-sender">'+safe(thread.nameFor(data))+'</small>':'';

@@ -313,6 +313,7 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .chat-thread-actions{display:flex;align-items:center;gap:6px;flex:none}
 .chat-thread-actions button{min-height:36px;padding:6px 10px;font-size:.85rem}
 .chat-hub-messages{flex:1;min-height:0;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.chat-group-join-notice{align-self:center;margin:.4rem 0;color:var(--muted);font-size:.85rem;text-align:center}
 .chat-loading{text-align:center;opacity:.7;margin:auto}
 .chat-day-divider{display:flex;justify-content:center;margin:6px 0}
 .chat-day-divider span{font-size:.76rem;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--ink);opacity:.85}
@@ -351,6 +352,7 @@ main#studio-main{max-width:960px;padding:clamp(16px,3vw,28px) clamp(12px,3vw,24p
 .chat-member-list{list-style:none;padding:0}
 .chat-member-list li{display:flex;align-items:center;gap:.75rem;padding:.45rem 0}
 .chat-member-list button{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left}
+.chat-member-profile-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 
 .sr-only-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .score-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
