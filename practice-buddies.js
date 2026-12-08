@@ -2375,17 +2375,28 @@ window.practiceBuddies = (() => {
     }finally{bitmap.close();}
   }
 
-  function openScoreQuestionShare(file,filename,text){
+  function formatScoreQuestionHeader(question){
+    const title='求助搭子 · '+String(question.name||'樂譜').trim().slice(0,100);
+    const location=question.scorePage?[
+      '頁碼：第 '+question.scorePage+' 頁','小節：'+(question.measures||'未填寫')
+    ]:['頁碼與小節：'+String(question.bars||'未填寫').trim().slice(0,100)];
+    return [title,...location].join('\n');
+  }
+
+  function openScoreQuestionShare(file,filename,question){
+    const header=formatScoreQuestionHeader(question);
+    const prefix=header+'\n問題：';
+    const maxQuestionLength=500-prefix.length;
     shareDialog?.close();
     const epoch=authEpoch, threads=user?.emailVerified&&profile?chatThreads():[];
     const dialog=document.createElement('dialog');
     shareDialog=dialog;
     dialog.className='cal-editor chat-dialog';
     dialog.setAttribute('aria-labelledby','score-chat-share-title');
-    dialog.innerHTML='<form><h2 id="score-chat-share-title">分享樂譜求助</h2><p>附上 PDF：'+safe(filename)+'</p>'+
+    dialog.innerHTML='<form><h2 id="score-chat-share-title">分享求助搭子</h2><p>附上 PDF：'+safe(filename)+'</p><p class="chat-score-header">'+safe(header)+'</p>'+
       (threads.length?'<label>聊天室<select name="target" required><option value="">選擇好友或群組</option>'+
         threads.map(thread=>'<option value="'+safe(thread.key)+'">'+safe(thread.title)+(thread.type==='group'?'（群組）':'')+'</option>').join('')+
-        '</select></label><label>求助內容<textarea name="text" rows="4" required maxlength="500">'+safe(text.slice(0,500))+'</textarea></label>':
+        '</select></label><label>求助內容<textarea name="text" rows="4" required maxlength="'+maxQuestionLength+'">'+safe(question.text.slice(0,maxQuestionLength))+'</textarea></label>':
         '<p>請先登入已驗證的帳號，並加入好友或群組。</p>')+
       '<p role="status"></p><div class="buddy-buttons"><button type="button" data-close>關閉</button>'+
       (threads.length?'<button type="submit" class="primary">傳送草稿與 PDF</button>':'')+'</div></form>';
@@ -2399,7 +2410,7 @@ window.practiceBuddies = (() => {
       button.disabled=true;
       status.textContent='正在傳送…';
       try{
-        await sendChatAttachment(thread,'pdf',file,filename,text,epoch);
+        await sendChatAttachment(thread,'pdf',file,filename,prefix+text.slice(0,maxQuestionLength),epoch);
         dialog.close();
         showChatToast('score-share',thread.title,()=>openConversationInHub(thread.key),'已分享樂譜求助','開啟聊天室');
       }catch(error){status.textContent=error.messageZh||'PDF 未送出，請確認網路或聊天室權限後重試。';button.disabled=false;}
@@ -2419,24 +2430,75 @@ window.practiceBuddies = (() => {
       if(!dialog.open)return;
       const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
       if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
-      url=URL.createObjectURL(new Blob(bytes,{type:chatAttachmentMimes[file.kind]}));
-      status.textContent='';
-      if(file.kind==='photo'){
-        const photo=document.createElement('img');
-        photo.className='chat-attachment-preview';
-        photo.alt=file.name;
-        photo.src=url;
-        preview.append(photo);
-      }else{
-        const link=document.createElement('a');
-        link.href=url;
-        link.rel='noopener';
-        link.target='_blank';
-        link.textContent='開啟 '+file.name;
-        preview.append(link);
-        link.focus();
+      if(file.kind==='pdf'){
+        const fileBytes=await new Blob(bytes,{type:chatAttachmentMimes.pdf}).arrayBuffer();
+        if(dialog.open)await renderChatPdf(dialog,preview,status,fileBytes);
+        return;
       }
+      url=URL.createObjectURL(new Blob(bytes,{type:chatAttachmentMimes.photo}));
+      const photo=document.createElement('img');
+      photo.className='chat-attachment-preview';
+      photo.alt=file.name;
+      photo.src=url;
+      preview.append(photo);
+      status.textContent='';
     }catch{if(dialog.open)status.textContent='無法載入附件。訊息可能已收回，或目前無法連線。';}
+  }
+
+  async function renderChatPdf(dialog,preview,status,bytes){
+    dialog.classList.add('chat-pdf-dialog');
+    status.textContent='正在載入 PDF 預覽…';
+    let task, rendering;
+    dialog.addEventListener('close',()=>{
+      rendering?.cancel();
+      if(task)void task.destroy().catch(()=>{});
+    },{once:true});
+    try{
+      const pdfjs=await import(pdfJsBase+'legacy/build/pdf.mjs');
+      if(!dialog.open)return;
+      pdfjs.GlobalWorkerOptions.workerSrc=pdfJsBase+'legacy/build/pdf.worker.mjs';
+      task=pdfjs.getDocument({
+        data:new Uint8Array(bytes),isEvalSupported:false,
+        cMapUrl:pdfJsBase+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfJsBase+'standard_fonts/'
+      });
+      const pdf=await task.promise;
+      if(!dialog.open)return;
+      preview.innerHTML='<div class="chat-pdf-pages"><button type="button" data-prev>上一頁</button>'+
+        '<output aria-live="polite"></output><button type="button" data-next>下一頁</button></div>'+
+        '<div class="chat-pdf-sheet"><canvas role="img" aria-label="PDF 樂譜"></canvas></div>';
+      const canvas=preview.querySelector('canvas'), output=preview.querySelector('output');
+      const prev=preview.querySelector('[data-prev]'), next=preview.querySelector('[data-next]');
+      let page=1;
+      const draw=async number=>{
+        prev.disabled=next.disabled=true;
+        status.textContent='正在呈現樂譜…';
+        try{
+          const sheet=await pdf.getPage(number);
+          if(!dialog.open)return;
+          const original=sheet.getViewport({scale:1});
+          const viewport=sheet.getViewport({scale:1200/Math.max(original.width,original.height)});
+          canvas.width=Math.ceil(viewport.width);
+          canvas.height=Math.ceil(viewport.height);
+          rendering=sheet.render({canvasContext:canvas.getContext('2d'),viewport});
+          await rendering.promise;
+          if(!dialog.open)return;
+          page=number;
+          output.textContent='第 '+page+'／'+pdf.numPages+' 頁';
+          canvas.setAttribute('aria-label','PDF 樂譜第 '+page+' 頁');
+          status.textContent='';
+          preview.querySelector('.chat-pdf-sheet').scrollTop=0;
+        }catch{
+          if(dialog.open)status.textContent='無法呈現這一頁，請重新開啟預覽。';
+        }finally{
+          if(dialog.open){prev.disabled=page<=1;next.disabled=page>=pdf.numPages;}
+        }
+      };
+      prev.onclick=()=>{if(page>1)void draw(page-1);};
+      next.onclick=()=>{if(page<pdf.numPages)void draw(page+1);};
+      await draw(1);
+    }catch{
+      if(dialog.open)status.textContent='無法開啟 PDF 預覽，請確認網路後重試。';
+    }
   }
 
   function syncChatHubThread(){
@@ -2586,7 +2648,7 @@ window.practiceBuddies = (() => {
         const attachment=!data.recalledAt&&chatAttachmentValid(data.attachment)?data.attachment:null;
         if(attachment)attachments.set(item.id,attachment);
         const attachmentButton=attachment?'<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
-          (attachment.kind==='photo'?'🖼 查看照片':'📄 查看 PDF')+'<small>'+safe(attachment.name)+'</small></button>':'';
+          (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF')+'<small>'+safe(attachment.name)+'</small></button>':'';
         const actionable=mine&&!data.recalledAt?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
         return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble"'+actionable+'>'+sender+
           (attachment?.kind==='photo'?'':body)+attachmentButton+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';

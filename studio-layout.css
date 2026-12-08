@@ -728,3 +728,9 @@ body.has-floating-timer footer{padding-bottom:88px}
 .chat-attachment small{color:inherit}
 .chat-attachment-preview{display:block;max-width:100%;max-height:72vh;object-fit:contain;margin:auto}
 .score-question .buddy-buttons{margin-top:.65rem}
+
+.chat-score-header{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-dialog.chat-pdf-dialog{width:min(94vw,820px);box-sizing:border-box}
+.chat-pdf-pages{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.5rem 0}
+.chat-pdf-sheet{max-height:65dvh;overflow:auto;background:var(--soft)}
+.chat-pdf-sheet canvas{display:block;width:100%;height:auto}
