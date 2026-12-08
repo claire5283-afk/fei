@@ -2006,35 +2006,53 @@ window.practiceBuddies = (() => {
     const audio=new Audio();
     audio.preload='metadata';
     const durations=new Map();
-    let clips=new Map(), preview='', active=null;
+    let clips=new Map(), preview='', active=null, activePlayer=null, progressFrame=0;
     const source=id=>id==='preview'?preview:clips.get(id);
     const seconds=time=>{
       const whole=Math.floor(Math.max(time||0,0));
       return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
     };
+    function paintProgress(player,elapsed,duration,playing){
+      const progress=player.querySelector('progress');
+      if(duration>0){progress.max=duration;progress.value=elapsed;}
+      else if(playing)progress.removeAttribute('value');
+      else{progress.max=1;progress.value=0;}
+      const clock=player.querySelector('[data-voice-time]');
+      const time=seconds(elapsed)+(duration?' / '+seconds(duration):'');
+      if(clock.textContent!==time)clock.textContent=time;
+    }
     function paint(){
       if(active&&Number.isFinite(audio.duration))durations.set(active,audio.duration);
+      activePlayer=null;
       for(const player of host.querySelectorAll('[data-voice-id]')){
         const id=player.dataset.voiceId, selected=id===active;
+        if(selected)activePlayer=player;
         const playing=selected&&!audio.paused&&!audio.ended;
-        const elapsed=selected?audio.currentTime:0, duration=durations.get(id);
         const button=player.querySelector('[data-voice-play]');
         const label=id==='preview'?'錄音預覽':'語音訊息';
         button.setAttribute('aria-label',(playing?'暫停':'播放')+label);
         button.firstElementChild.textContent=playing?'❚❚':'▶';
-        const progress=player.querySelector('progress');
-        if(duration>0){progress.max=duration;progress.value=elapsed;}
-        else if(playing)progress.removeAttribute('value');
-        else{progress.max=1;progress.value=0;}
-        player.querySelector('[data-voice-time]').textContent=seconds(elapsed)+(duration?' / '+seconds(duration):'');
+        paintProgress(player,selected?audio.currentTime:0,durations.get(id),playing);
       }
+    }
+    function updateProgress(){
+      progressFrame=0;
+      if(!activePlayer||audio.paused||audio.ended)return;
+      paintProgress(activePlayer,audio.currentTime,durations.get(active),true);
+      progressFrame=requestAnimationFrame(updateProgress);
+    }
+    function syncPlayback(){
+      cancelAnimationFrame(progressFrame);
+      progressFrame=0;
+      paint();
+      if(activePlayer&&!audio.paused&&!audio.ended)progressFrame=requestAnimationFrame(updateProgress);
     }
     function stop(){
       active=null;
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
-      paint();
+      syncPlayback();
     }
     const click=async event=>{
       const button=event.target.closest('[data-voice-play]');
@@ -2054,19 +2072,19 @@ window.practiceBuddies = (() => {
       catch(error){if(active===id&&error.name!=='AbortError')status.textContent='這段語音無法播放。';}
     };
     host.addEventListener('click',click);
-    for(const event of ['playing','pause','ended','timeupdate','durationchange'])audio.addEventListener(event,paint);
+    for(const event of ['playing','pause','ended','durationchange'])audio.addEventListener(event,syncPlayback);
     return {
       setMessages(next){
         if(active&&active!=='preview'&&clips.get(active)!==next.get(active))stop();
         for(const id of durations.keys())if(id!=='preview'&&!next.has(id))durations.delete(id);
         clips=next;
-        paint();
+        syncPlayback();
       },
       setPreview(url){
         if(active==='preview')stop();
         durations.delete('preview');
         preview=url;
-        paint();
+        syncPlayback();
       },
       cleanup(){host.removeEventListener('click',click);stop();}
     };
