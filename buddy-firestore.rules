@@ -98,6 +98,23 @@ service cloud.firestore {
         && (request.resource.data.avatar == '' ||
           request.resource.data.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'));
     }
+    // A voice clip is an optional bounded payload on a message. A recall leaves a text tombstone.
+    function validChatPayload(data) {
+      return data.text is string && data.text.size() > 0 && data.text.size() <= 500
+        && (!data.keys().hasAny(['audio','audioMime']) || (
+          data.keys().hasAll(['audio','audioMime']) && data.text == '語音訊息'
+          && data.audioMime in ['audio/webm','audio/ogg','audio/mp4']
+          && data.audio is string && data.audio.size() > 0 && data.audio.size() <= 280000
+          && data.audio.matches('^[A-Za-z0-9+/]+=*$')
+        ));
+    }
+    function validChatRecall(before,after) {
+      return before.from == request.auth.uid && !('recalledAt' in before)
+        && after.diff(before).affectedKeys().hasOnly(['text','audio','audioMime','recalledAt'])
+        && after.text == '已收回訊息' && after.recalledAt == request.time
+        && !after.keys().hasAny(['audio','audioMime']);
+    }
+
     match /buddyInvites/{edgeId}/messages/{messageId} {
       function participants() {
         let edge = get(/databases/$(database)/documents/buddyInvites/$(edgeId));
@@ -106,11 +123,11 @@ service cloud.firestore {
       }
       allow get, list: if verified() && participants();
       allow create: if verified() && participants()
-        && request.resource.data.keys().hasOnly(['from','text','sentAt'])
+        && request.resource.data.keys().hasOnly(['from','text','sentAt','audio','audioMime'])
         && request.resource.data.from == request.auth.uid
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && validChatPayload(request.resource.data)
         && request.resource.data.sentAt == request.time;
+      allow update: if verified() && participants() && validChatRecall(resource.data,request.resource.data);
     }
     match /buddyGroups/{groupId} {
       function roster() {
@@ -179,12 +196,12 @@ service cloud.firestore {
         }
         allow get, list: if verified() && member();
         allow create: if verified() && member()
-          && request.resource.data.keys().hasOnly(['from','name','text','sentAt'])
+          && request.resource.data.keys().hasOnly(['from','name','text','sentAt','audio','audioMime'])
           && request.resource.data.from == request.auth.uid
           && validName(request.resource.data.name) && sender(request.resource.data.name)
-          && request.resource.data.text is string
-          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && validChatPayload(request.resource.data)
           && request.resource.data.sentAt == request.time;
+        allow update: if verified() && member() && validChatRecall(resource.data,request.resource.data);
       }
     }
     match /practiceHistory/{uid}/entries/{entryId} {

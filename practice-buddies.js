@@ -1303,7 +1303,7 @@ window.practiceBuddies = (() => {
     const viewing=isViewingThread(key);
     if(incoming&&viewing)markThreadRead(key,message.id);
     entry.unread=Boolean(incoming&&!hasReadThread(key,message.id)&&!viewing);
-    entry.lastText=data?.text||'';
+    entry.lastText=data?.recalledAt?'已收回訊息':data?.audio?'語音訊息':data?.text||'';
     entry.lastFrom=data?.from||'';
     entry.lastSender=data?.name||'';
     entry.lastTime=data?.sentAt?.toMillis?.()||0;
@@ -1755,6 +1755,8 @@ window.practiceBuddies = (() => {
   }
 
   function stopChatHubThread(){
+    cleanupChatVoice?.();
+    cleanupChatVoice=null;
     chatThreadEpoch++;
     chatThreadStop?.();
     chatThreadStop=null;
@@ -1938,7 +1940,7 @@ window.practiceBuddies = (() => {
     }
   }
 
-  const chatEmojis=['😀','😊','😂','🥹','😍','😅','😭','🤔','😮','😴','❤️','🫶','👍','👏','🙏','💪','🎉','🔥','✨','🎵','🎶','🎹','🎻','🪉'];
+  const chatEmojis=['🎵','🎶','🎼','🎹','🎻','🪉','🎸','🎷','🎺','🪈','🥁','🎧','🎤','💿','🩷','✨','🐱🎹','🐻🥁','🐰🎻','🐥🎵','🎀🎶','🫶🎵','😊','👏'];
 
   function chatEmojiPicker(){
     return '<details class="chat-emoji"><summary aria-label="表情符號">☺</summary>'+
@@ -1968,6 +1970,130 @@ window.practiceBuddies = (() => {
         picker.open=false;
         picker.querySelector('summary').focus();
       }
+    };
+  }
+
+  const chatVoiceTypes=['audio/webm','audio/ogg','audio/mp4'];
+  const chatVoiceLimit=210000;
+  let cleanupChatVoice=null;
+
+  function chatVoiceControls(){
+    return '<button type="button" class="chat-mic" data-record aria-label="錄製語音訊息">🎙️</button>';
+  }
+
+  function chatMessageBody(data){
+    if(data.recalledAt)return '<p class="chat-recalled">已收回訊息</p>';
+    if(chatVoiceTypes.includes(data.audioMime)&&typeof data.audio==='string'&&
+      /^[A-Za-z0-9+/]+=*$/.test(data.audio)){
+      return '<audio controls preload="none" aria-label="語音訊息" src="data:'+data.audioMime+';base64,'+data.audio+'"></audio>';
+    }
+    return '<p>'+safe(data.text)+'</p>';
+  }
+
+  function bindChatVoice(form,status,send){
+    const button=form.querySelector('[data-record]');
+    const preview=form.querySelector('[data-voice-preview]');
+    const audio=preview.querySelector('audio');
+    const sendButton=preview.querySelector('[data-voice-send]');
+    let stream, recorder, timer, url, clip, closed=false;
+    const release=()=>{clearTimeout(timer);stream?.getTracks().forEach(track=>track.stop());stream=null;};
+    const clear=()=>{
+      audio.removeAttribute('src');
+      audio.load();
+      if(url)URL.revokeObjectURL(url);
+      url=null;clip=null;preview.hidden=true;
+    };
+    function setRecording(active){
+      button.textContent=active?'■':'🎙️';
+      button.setAttribute('aria-label',active?'停止錄音':'錄製語音訊息');
+      button.setAttribute('aria-pressed',String(active));
+    }
+    const stopRecording=()=>{
+      if(recorder?.state!=='recording')return;
+      button.disabled=true;
+      recorder.stop();
+    };
+    button.onclick=async()=>{
+      if(recorder?.state==='recording'){stopRecording();return;}
+      if(clip)return;
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+        status.textContent='這個瀏覽器目前無法錄音。';return;
+      }
+      button.disabled=true;
+      status.textContent='';
+      try{
+        const captured=await navigator.mediaDevices.getUserMedia({audio:true});
+        if(closed){captured.getTracks().forEach(track=>track.stop());return;}
+        stream=captured;
+        const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(mime=>MediaRecorder.isTypeSupported(mime));
+        recorder=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:32000});
+        const chunks=[];
+        let bytes=0;
+        recorder.ondataavailable=event=>{
+          bytes+=event.data.size;
+          if(event.data.size&&bytes<=chatVoiceLimit)chunks.push(event.data);
+          if(bytes>chatVoiceLimit)stopRecording();
+        };
+        recorder.onerror=()=>{
+          release();
+          setRecording(false);
+          button.disabled=false;
+          status.textContent='錄音中斷，請重試。';
+        };
+        recorder.onstop=()=>{
+          release();
+          setRecording(false);
+          if(closed)return;
+          button.disabled=false;
+          const mime=recorder.mimeType.split(';')[0];
+          if(!bytes||bytes>chatVoiceLimit||!chatVoiceTypes.includes(mime)){
+            status.textContent='這段錄音無法傳送，請試著錄短一點。';return;
+          }
+          clip=new Blob(chunks,{type:mime});
+          url=URL.createObjectURL(clip);
+          audio.src=url;
+          preview.hidden=false;
+          button.disabled=true;
+          status.textContent='可以先播放，再傳送這段錄音。';
+        };
+        recorder.start(500);
+        setRecording(true);
+        status.textContent='正在錄音，最長 20 秒。';
+        timer=setTimeout(stopRecording,20000);
+      }catch{
+        release();
+        status.textContent='無法開始錄音，請確認麥克風權限。';
+      }finally{button.disabled=false;}
+    };
+    preview.querySelector('[data-voice-clear]').onclick=()=>{clear();button.disabled=false;status.textContent='';};
+    sendButton.onclick=async()=>{
+      if(!clip)return;
+      sendButton.disabled=true;
+      preview.querySelector('[data-voice-clear]').disabled=true;
+      try{
+        const recording=clip;
+        const data=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+          reader.onerror=()=>reject(reader.error);
+          reader.readAsDataURL(recording);
+        });
+        if(closed)return;
+        await send({text:'語音訊息',audio:data,audioMime:recording.type});
+        clear();
+        status.textContent='';
+      }catch{status.textContent='語音未送出，錄音已保留，可再試一次。';}
+      finally{
+        sendButton.disabled=false;
+        preview.querySelector('[data-voice-clear]').disabled=false;
+        button.disabled=Boolean(clip);
+      }
+    };
+    return ()=>{
+      closed=true;
+      if(recorder?.state==='recording')recorder.stop();
+      release();
+      if(url)URL.revokeObjectURL(url);
     };
   }
 
@@ -2006,10 +2132,31 @@ window.practiceBuddies = (() => {
       '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="輸入訊息（Enter 送出，Shift+Enter 換行）" aria-label="輸入訊息" required></textarea>'+
-        chatEmojiPicker()+'<button class="primary" type="submit">送出</button></div>'+
+        chatEmojiPicker()+chatVoiceControls()+'<button class="primary" type="submit">送出</button></div>'+
+        '<div class="chat-voice-preview" data-voice-preview hidden><audio controls preload="none" aria-label="錄音預覽"></audio>'+
+        '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
         '<p id="chat-hub-send-status" role="status"></p></form>';
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
     bindChatEmojiPicker(form,input,status);
+    const sendMessage=fields=>{
+      if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)throw Error('Conversation changed');
+      const msg={from:uid,...fields,sentAt:api.serverTimestamp()};
+      if(thread.type==='group')msg.name=socialProfile?.name||profile.name;
+      return api.addDoc(thread.collection,msg);
+    };
+    cleanupChatVoice=bindChatVoice(form,status,sendMessage);
+    select('chat-hub-messages').onclick=async event=>{
+      const button=event.target.closest('[data-recall]');
+      if(!button||epoch!==authEpoch||threadEpoch!==chatThreadEpoch||
+        !window.confirm('要收回這則訊息嗎？'))return;
+      button.disabled=true;
+      try{
+        await api.updateDoc(api.doc(thread.collection,button.dataset.recall),{
+          text:'已收回訊息',recalledAt:api.serverTimestamp(),
+          audio:api.deleteField(),audioMime:api.deleteField()
+        });
+      }catch{status.textContent='無法收回訊息，請稍後再試。';button.disabled=false;}
+    };
     const resizeInput=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';};
     input.value=chatDrafts.get(thread.key)||'';
     resizeInput();
@@ -2056,8 +2203,9 @@ window.practiceBuddies = (() => {
         const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
         const mine=data.from===uid;
         const sender=!mine&&thread.type==='group'?'<small class="chat-bubble-sender">'+safe(thread.nameFor(data))+'</small>':'';
+        const recall=mine&&!data.recalledAt?'<button type="button" class="chat-recall" data-recall="'+safe(item.id)+'">收回</button>':'';
         return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble">'+sender+
-          '<p>'+safe(data.text)+'</p><time class="chat-bubble-time">'+safe(time)+'</time></div></article>';
+          chatMessageBody(data)+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time>'+recall+'</div></div></article>';
       }).join('');
       if(nearBottom||latest?.data().from===uid)box.scrollTop=box.scrollHeight;
     },()=>{if(status)status.textContent='目前無法載入訊息。';});
@@ -2068,9 +2216,7 @@ window.practiceBuddies = (() => {
       if(!text||epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
       status.textContent='';submitBtn.disabled=true;input.readOnly=true;
       try{
-        const msg={from:uid,text,sentAt:api.serverTimestamp()};
-        if(thread.type==='group')msg.name=socialProfile?.name||profile.name;
-        await api.addDoc(thread.collection,msg);
+        await sendMessage({text});
         input.value='';chatDrafts.delete(thread.key);resizeInput();input.focus();
       }catch{status.textContent='訊息未送出，請確認你仍有這個聊天室的使用權限。';}
       finally{submitBtn.disabled=false;input.readOnly=false;}
