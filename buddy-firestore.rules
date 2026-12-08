@@ -141,6 +141,21 @@ service cloud.firestore {
         && !after.keys().hasAny(['audio','audioMime','attachment']);
     }
 
+    function scoreQuestionOpen(message) {
+      return !('recalledAt' in message)
+        && 'attachment' in message && message.attachment.kind == 'pdf';
+    }
+    function validScoreReply(data) {
+      return data.keys().hasOnly(['from','name','text','sentAt'])
+        && data.from == request.auth.uid && validName(data.name)
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 500
+        && data.sentAt == request.time;
+    }
+    function scoreReplyName(name) {
+      return get(profilePath(request.auth.uid)).data.name == name ||
+        get(/databases/$(database)/documents/buddySocialProfiles/$(request.auth.uid)).data.name == name;
+    }
+
     match /buddyInvites/{edgeId}/messages/{messageId} {
       function participants() {
         let edge = get(/databases/$(database)/documents/buddyInvites/$(edgeId));
@@ -154,6 +169,14 @@ service cloud.firestore {
         && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
         && request.resource.data.sentAt == request.time;
       allow update: if verified() && participants() && validChatRecall(resource.data,request.resource.data);
+      match /scoreReplies/{replyId} {
+        function questionOpen() {
+          return scoreQuestionOpen(get(/databases/$(database)/documents/buddyInvites/$(edgeId)/messages/$(messageId)).data);
+        }
+        allow get, list: if verified() && participants() && questionOpen();
+        allow create: if verified() && participants() && questionOpen()
+          && validScoreReply(request.resource.data) && scoreReplyName(request.resource.data.name);
+      }
       match /parts/{part} {
         function messagePath() {
           return /databases/$(database)/documents/buddyInvites/$(edgeId)/messages/$(messageId);
@@ -236,6 +259,14 @@ service cloud.firestore {
           && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
           && request.resource.data.sentAt == request.time;
         allow update: if verified() && member() && validChatRecall(resource.data,request.resource.data);
+        match /scoreReplies/{replyId} {
+          function questionOpen() {
+            return scoreQuestionOpen(get(/databases/$(database)/documents/buddyGroups/$(groupId)/messages/$(messageId)).data);
+          }
+          allow get, list: if verified() && member() && questionOpen();
+          allow create: if verified() && member() && questionOpen()
+            && validScoreReply(request.resource.data) && scoreReplyName(request.resource.data.name);
+        }
         match /parts/{part} {
           function messagePath() {
             return /databases/$(database)/documents/buddyGroups/$(groupId)/messages/$(messageId);
