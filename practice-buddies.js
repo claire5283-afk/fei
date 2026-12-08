@@ -2326,6 +2326,119 @@ window.practiceBuddies = (() => {
     return cancelPress;
   }
 
+  const chatAttachmentPartSize=700*1024;
+  const chatAttachmentMax=4*1024*1024;
+  const chatAttachmentMimes={photo:'image/jpeg',pdf:'application/pdf'};
+
+  function chatAttachmentValid(file){
+    return file&&Object.hasOwn(chatAttachmentMimes,file.kind)&&typeof file.name==='string'&&
+      Number.isInteger(file.bytes)&&file.bytes>0&&file.bytes<=chatAttachmentMax&&
+      file.count===Math.ceil(file.bytes/chatAttachmentPartSize);
+  }
+
+  function readChatAttachmentPart(blob){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function sendChatAttachment(thread,kind,file,filename,text,epoch){
+    if(!file?.size||file.size>chatAttachmentMax)throw fail('附件須小於或等於 4 MB。');
+    const attachment={kind,name:filename.trim().slice(0,120)||'附件',bytes:file.size,count:Math.ceil(file.size/chatAttachmentPartSize)};
+    const data=await Promise.all(Array.from({length:attachment.count},(_,i)=>
+      readChatAttachmentPart(file.slice(i*chatAttachmentPartSize,(i+1)*chatAttachmentPartSize))));
+    if(epoch!==authEpoch||!user?.emailVerified||!chatThreads().some(t=>t.key===thread.key))throw fail('這個聊天室目前無法使用。');
+    const message=api.doc(thread.collection);
+    const batch=api.writeBatch(api.db);
+    const payload={from:user.uid,text:text.slice(0,500),attachment,sentAt:api.serverTimestamp()};
+    if(thread.type==='group')payload.name=socialProfile?.name||profile.name;
+    batch.set(message,payload);
+    data.forEach((part,index)=>batch.set(api.doc(message,'parts',String(index)),{data:part}));
+    await batch.commit();
+  }
+
+  async function makeChatPhoto(file){
+    const bitmap=await createImageBitmap(file);
+    try{
+      const scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const ctx=canvas.getContext('2d',{alpha:false});
+      ctx.fillStyle='#fff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Photo unavailable')),'image/jpeg',.84));
+    }finally{bitmap.close();}
+  }
+
+  function openScoreQuestionShare(file,filename,text){
+    shareDialog?.close();
+    const epoch=authEpoch, threads=user?.emailVerified&&profile?chatThreads():[];
+    const dialog=document.createElement('dialog');
+    shareDialog=dialog;
+    dialog.className='cal-editor chat-dialog';
+    dialog.setAttribute('aria-labelledby','score-chat-share-title');
+    dialog.innerHTML='<form><h2 id="score-chat-share-title">分享樂譜求助</h2><p>附上 PDF：'+safe(filename)+'</p>'+
+      (threads.length?'<label>聊天室<select name="target" required><option value="">選擇好友或群組</option>'+
+        threads.map(thread=>'<option value="'+safe(thread.key)+'">'+safe(thread.title)+(thread.type==='group'?'（群組）':'')+'</option>').join('')+
+        '</select></label><label>求助內容<textarea name="text" rows="4" required maxlength="500">'+safe(text.slice(0,500))+'</textarea></label>':
+        '<p>請先登入已驗證的帳號，並加入好友或群組。</p>')+
+      '<p role="status"></p><div class="buddy-buttons"><button type="button" data-close>關閉</button>'+
+      (threads.length?'<button type="submit" class="primary">傳送草稿與 PDF</button>':'')+'</div></form>';
+    const form=dialog.querySelector('form'), status=dialog.querySelector('[role=status]');
+    form.querySelector('[data-close]').onclick=()=>dialog.close();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const data=new FormData(form), thread=threads.find(t=>t.key===data.get('target'));
+      const text=String(data.get('text')||'').trim(), button=form.querySelector('[type=submit]');
+      if(!thread||!text||button.disabled)return;
+      button.disabled=true;
+      status.textContent='正在傳送…';
+      try{
+        await sendChatAttachment(thread,'pdf',file,filename,text,epoch);
+        dialog.close();
+        showChatToast('score-share',thread.title,()=>openConversationInHub(thread.key),'已分享樂譜求助','開啟聊天室');
+      }catch(error){status.textContent=error.messageZh||'PDF 未送出，請確認網路或聊天室權限後重試。';button.disabled=false;}
+    };
+    dialog.addEventListener('close',()=>{if(shareDialog===dialog)shareDialog=null;dialog.remove();},{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  async function viewChatAttachment(message,file){
+    const dialog=openChatDetails(file.kind==='photo'?'照片':'PDF 樂譜','<p role="status">正在載入附件…</p><div data-file-preview></div>');
+    let url='';
+    dialog.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url);},{once:true});
+    const status=dialog.querySelector('[role=status]'), preview=dialog.querySelector('[data-file-preview]');
+    try{
+      const chunks=await Promise.all(Array.from({length:file.count},(_,i)=>api.getDoc(api.doc(message,'parts',String(i)))));
+      if(!dialog.open)return;
+      const bytes=chunks.map(part=>Uint8Array.from(atob(part.data()?.data||''),ch=>ch.charCodeAt(0)));
+      if(bytes.reduce((total,part)=>total+part.length,0)!==file.bytes)throw Error('Incomplete file');
+      url=URL.createObjectURL(new Blob(bytes,{type:chatAttachmentMimes[file.kind]}));
+      status.textContent='';
+      if(file.kind==='photo'){
+        const photo=document.createElement('img');
+        photo.className='chat-attachment-preview';
+        photo.alt=file.name;
+        photo.src=url;
+        preview.append(photo);
+      }else{
+        const link=document.createElement('a');
+        link.href=url;
+        link.rel='noopener';
+        link.target='_blank';
+        link.textContent='開啟 '+file.name;
+        preview.append(link);
+        link.focus();
+      }
+    }catch{if(dialog.open)status.textContent='無法載入附件。訊息可能已收回，或目前無法連線。';}
+  }
+
   function syncChatHubThread(){
     if(!isChatHubMounted())return;
     const host=select('chat-hub-thread');
@@ -2361,7 +2474,9 @@ window.practiceBuddies = (() => {
       '<div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="輸入訊息（Enter 送出，Shift+Enter 換行）" aria-label="輸入訊息" required></textarea>'+
-        chatEmojiPicker()+chatVoiceControls()+'<button class="primary" type="submit">送出</button></div>'+
+        chatEmojiPicker()+chatVoiceControls()+'<button type="button" data-chat-photo aria-label="上傳照片">📷</button>'+
+        '<input type="file" data-chat-photo-file accept="image/*" hidden>'+
+        '<button class="primary" type="submit">送出</button></div>'+
         '<p class="chat-recording-clock" data-recording-clock hidden></p>'+
         '<div class="chat-voice-preview" data-voice-preview hidden>'+chatVoicePlayer('preview','錄音預覽')+
         '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
@@ -2377,15 +2492,42 @@ window.practiceBuddies = (() => {
       if(thread.type==='group')msg.name=socialProfile?.name||profile.name;
       return api.addDoc(thread.collection,msg);
     };
+    const attachments=new Map();
+    const messageBox=select('chat-hub-messages');
+    messageBox.addEventListener('click',event=>{
+      const id=event.target.closest('[data-chat-attachment]')?.dataset.chatAttachment;
+      if(attachments.has(id))void viewChatAttachment(api.doc(thread.collection,id),attachments.get(id));
+    });
+    const photoButton=form.querySelector('[data-chat-photo]'), photoInput=form.querySelector('[data-chat-photo-file]');
+    photoButton.onclick=()=>photoInput.click();
+    photoInput.onchange=async()=>{
+      const file=photoInput.files[0];
+      photoInput.value='';
+      if(!file||!window.confirm('要把這張照片傳到「'+thread.title+'」嗎？'))return;
+      photoButton.disabled=true;
+      status.textContent='正在傳送照片…';
+      try{
+        const photo=await makeChatPhoto(file);
+        if(threadEpoch!==chatThreadEpoch)return;
+        await sendChatAttachment(thread,'photo',photo,file.name.replace(/\.[^.]+$/,'')+'.jpg','照片',epoch);
+        status.textContent='';
+      }catch(error){status.textContent=error.messageZh||'無法傳送照片，請換一張或稍後再試。';}
+      finally{photoButton.disabled=false;}
+    };
     const voicePlayer=bindChatVoicePlayer(host,status);
     const stopVoice=bindChatVoice(form,status,sendMessage,voicePlayer);
     const actionsDialog=select('chat-message-actions');
     const stopMessageActions=bindChatMessageActions(select('chat-hub-messages'),actionsDialog,async id=>{
       if(epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
-      await api.updateDoc(api.doc(thread.collection,id),{
-        text:'已收回訊息',recalledAt:api.serverTimestamp(),
-        audio:api.deleteField(),audioMime:api.deleteField()
-      });
+      const message=api.doc(thread.collection,id);
+      const updates={text:'已收回訊息',recalledAt:api.serverTimestamp(),
+        audio:api.deleteField(),audioMime:api.deleteField(),attachment:api.deleteField()};
+      const attachment=attachments.get(id);
+      if(!attachment){await api.updateDoc(message,updates);return;}
+      const batch=api.writeBatch(api.db);
+      batch.update(message,updates);
+      for(let i=0;i<attachment.count;i++)batch.delete(api.doc(message,'parts',String(i)));
+      await batch.commit();
     });
     cleanupChatThreadControls=()=>{voicePlayer.cleanup();stopVoice();stopMessageActions();if(actionsDialog.open)actionsDialog.close();};
     const resizeInput=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';};
@@ -2422,6 +2564,7 @@ window.practiceBuddies = (() => {
       const nearBottom=wasEmpty||box.scrollHeight-box.scrollTop-box.clientHeight<60;
       const docs=snapshot.docs.slice().reverse();
       const voiceMessages=new Map();
+      attachments.clear();
       if(!docs.length){
         voicePlayer.setMessages(voiceMessages);
         box.innerHTML='<div class="chat-hub-empty"><p>還沒有訊息，傳第一則訊息打聲招呼吧！</p></div>';
@@ -2440,9 +2583,13 @@ window.practiceBuddies = (() => {
         if(voice)voiceMessages.set(item.id,voice);
         const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
           voice?chatVoicePlayer(item.id):'<p>'+safe(data.text)+'</p>';
+        const attachment=!data.recalledAt&&chatAttachmentValid(data.attachment)?data.attachment:null;
+        if(attachment)attachments.set(item.id,attachment);
+        const attachmentButton=attachment?'<button type="button" class="chat-attachment" data-chat-attachment="'+safe(item.id)+'">'+
+          (attachment.kind==='photo'?'🖼 查看照片':'📄 查看 PDF')+'<small>'+safe(attachment.name)+'</small></button>':'';
         const actionable=mine&&!data.recalledAt?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
         return divider+'<article class="chat-bubble-row '+(mine?'mine':'')+'"><div class="chat-bubble"'+actionable+'>'+sender+
-          body+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';
+          (attachment?.kind==='photo'?'':body)+attachmentButton+'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div></div></article>';
       }).join('');
       voicePlayer.setMessages(voiceMessages);
       if(nearBottom||latest?.data().from===uid)box.scrollTop=box.scrollHeight;
@@ -2787,6 +2934,7 @@ window.practiceBuddies = (() => {
     practiceActivityChanged,
     practiceTargetChanged,
     openPracticeShare,
+    openScoreQuestionShare,
     syncChatRoute,
     friendName:uid=>friends.get(uid)?.social?.name||''
   };

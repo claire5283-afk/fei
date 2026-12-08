@@ -721,3 +721,10 @@ body.has-floating-timer footer{padding-bottom:88px}
 .chat-message-actions h3{margin:0 0 .65rem}
 .chat-message-actions::backdrop{background:#0005}
 .chat-recalled{font-style:italic;opacity:.85}
+
+.chat-composer-row [data-chat-photo]{padding-inline:.5rem;background:var(--soft);color:var(--ink)}
+.chat-composer-row textarea{min-width:0}
+.chat-attachment{display:grid;gap:.2rem;justify-items:start;text-align:left;max-width:100%;overflow-wrap:anywhere;margin:.25rem 0;padding:.45rem .65rem;background:var(--soft);color:var(--ink)}
+.chat-attachment small{color:inherit}
+.chat-attachment-preview{display:block;max-width:100%;max-height:72vh;object-fit:contain;margin:auto}
+.score-question .buddy-buttons{margin-top:.65rem}

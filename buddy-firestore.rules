@@ -108,11 +108,37 @@ service cloud.firestore {
           && data.audio.matches('^[A-Za-z0-9+/]+=*$')
         ));
     }
+    // Attachment descriptor on a message; binary content is split into parts/0 through parts/5.
+    function validChatAttachment(data) {
+      let file = data.get('attachment', null);
+      return !('attachment' in data) || (!data.keys().hasAny(['audio','audioMime'])
+        && file is map && file.keys().hasAll(['kind','name','bytes','count'])
+        && file.keys().hasOnly(['kind','name','bytes','count'])
+        && file.kind in ['photo','pdf'] && file.name is string
+        && file.name.size() > 0 && file.name.size() <= 120
+        && file.bytes is int && file.bytes > 0 && file.bytes <= 4194304
+        && file.count is int && file.count >= 1 && file.count <= 6
+        && (file.count - 1) * 716800 < file.bytes && file.bytes <= file.count * 716800);
+    }
+    function validChatPart(data, part, parent) {
+      return parent.from == request.auth.uid && parent.sentAt == request.time
+        && 'attachment' in parent && validChatAttachment(parent)
+        && part.matches('^[0-5]$') && int(part) < parent.attachment.count
+        && data.keys().hasOnly(['data']) && data.data is string
+        && data.data.size() > 0 && data.data.size() <= 955736;
+    }
+    function canReadChatPart(parent) {
+      return 'attachment' in parent && !('recalledAt' in parent);
+    }
+    function canDeleteChatPart(before, after) {
+      return before.from == request.auth.uid && 'attachment' in before
+        && !('attachment' in after) && after.recalledAt == request.time;
+    }
     function validChatRecall(before,after) {
       return before.from == request.auth.uid && !('recalledAt' in before)
-        && after.diff(before).affectedKeys().hasOnly(['text','audio','audioMime','recalledAt'])
+        && after.diff(before).affectedKeys().hasOnly(['text','audio','audioMime','attachment','recalledAt'])
         && after.text == '已收回訊息' && after.recalledAt == request.time
-        && !after.keys().hasAny(['audio','audioMime']);
+        && !after.keys().hasAny(['audio','audioMime','attachment']);
     }
 
     match /buddyInvites/{edgeId}/messages/{messageId} {
@@ -123,11 +149,19 @@ service cloud.firestore {
       }
       allow get, list: if verified() && participants();
       allow create: if verified() && participants()
-        && request.resource.data.keys().hasOnly(['from','text','sentAt','audio','audioMime'])
+        && request.resource.data.keys().hasOnly(['from','text','sentAt','audio','audioMime','attachment'])
         && request.resource.data.from == request.auth.uid
-        && validChatPayload(request.resource.data)
+        && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
         && request.resource.data.sentAt == request.time;
       allow update: if verified() && participants() && validChatRecall(resource.data,request.resource.data);
+      match /parts/{part} {
+        function messagePath() {
+          return /databases/$(database)/documents/buddyInvites/$(edgeId)/messages/$(messageId);
+        }
+        allow get: if verified() && participants() && canReadChatPart(get(messagePath()).data);
+        allow create: if verified() && participants() && validChatPart(request.resource.data,part,getAfter(messagePath()).data);
+        allow delete: if verified() && participants() && canDeleteChatPart(get(messagePath()).data,getAfter(messagePath()).data);
+      }
     }
     match /buddyGroups/{groupId} {
       function roster() {
@@ -196,12 +230,20 @@ service cloud.firestore {
         }
         allow get, list: if verified() && member();
         allow create: if verified() && member()
-          && request.resource.data.keys().hasOnly(['from','name','text','sentAt','audio','audioMime'])
+          && request.resource.data.keys().hasOnly(['from','name','text','sentAt','audio','audioMime','attachment'])
           && request.resource.data.from == request.auth.uid
           && validName(request.resource.data.name) && sender(request.resource.data.name)
-          && validChatPayload(request.resource.data)
+          && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
           && request.resource.data.sentAt == request.time;
         allow update: if verified() && member() && validChatRecall(resource.data,request.resource.data);
+        match /parts/{part} {
+          function messagePath() {
+            return /databases/$(database)/documents/buddyGroups/$(groupId)/messages/$(messageId);
+          }
+          allow get: if verified() && member() && canReadChatPart(get(messagePath()).data);
+          allow create: if verified() && member() && validChatPart(request.resource.data,part,getAfter(messagePath()).data);
+          allow delete: if verified() && member() && canDeleteChatPart(get(messagePath()).data,getAfter(messagePath()).data);
+        }
       }
     }
     match /practiceHistory/{uid}/entries/{entryId} {
