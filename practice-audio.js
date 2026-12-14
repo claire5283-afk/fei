@@ -7,7 +7,9 @@
   const masterVolumeIds=['poly-master-volume','gradual-master-volume'];
   let masterVolume=defaultMasterVolume;
   const soundOptions = Object.entries(sounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
-  const clickSoundOptions = Object.entries(clickSounds).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
+  const trackWaves=['sine','triangle','square','sine','triangle'];
+  const clickSoundOptions=selected=>Object.entries(clickSounds).map(([value,label])=>
+    `<option value="${value}" ${value===selected?'selected':''}>${label}</option>`).join('');
   const number = (id, label, value, min, max, step=1) =>
     `<label>${label}<input id="${id}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
   const svg = (path, size=15) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -21,6 +23,7 @@
     minus: svg('<line x1="5" y1="12" x2="19" y2="12"/>', 14),
     trash: svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 15),
     mic: svg('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>', 14),
+    mute: svg('<path d="M9 5 5 9H2v6h3l4 4V5m6 4 6 6m0-6-6 6"/>',15),
     vol: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>', 15)
   };
   panel.innerHTML = `
@@ -140,6 +143,7 @@
         <div class="rhythm-track-title"><span class="rhythm-dot" aria-hidden="true"></span><strong>軌道 ${i+1}</strong></div>
         <label class="rhythm-beats-inline"><input id="beats-${i}" type="number" value="${beats}" min="1" max="32" step="1" required aria-label="軌道 ${i+1} 每循環擊數"><span>擊</span></label>
         <div class="rhythm-track-ops">
+          <button type="button" class="rhythm-mute-btn" data-track-mute="${i}" aria-pressed="false" aria-label="靜音軌道 ${i+1}" title="靜音軌道 ${i+1}">${icons.vol}</button>
           <button type="button" class="audio-icon-btn audio-icon-subtle" data-track-settings="${i}" aria-expanded="false" title="音色、音量與首拍重音" aria-label="軌道 ${i+1} 設定">${icons.gear}</button>
           <button type="button" class="audio-icon-btn audio-icon-subtle audio-icon-danger" data-track-remove="${i}" title="移除這條軌道" aria-label="移除軌道 ${i+1}">${icons.close}</button>
         </div>
@@ -147,20 +151,30 @@
       <div class="rhythm-pulses" id="pulses-${i}" role="group" aria-label="軌道 ${i+1} 擊點與空拍"></div>
       <div class="rhythm-track-settings" data-track-settings-panel="${i}" hidden>
         <div class="audio-fields">
-          <label>音色<select id="wave-${i}">${clickSoundOptions}</select></label>
-          <label>音量<input id="volume-${i}" type="range" min="0" max="100" value="85"></label>
+          <label>音色<select id="wave-${i}">${clickSoundOptions(trackWaves[i])}</select></label>
+          <label>音量<span class="beat-volume"><input id="volume-${i}" type="range" min="0" max="100" value="85" style="--volume-fill:85%"><output id="volume-${i}-value" for="volume-${i}">85%</output></span></label>
           <label class="rhythm-enable"><input id="accent-${i}" type="checkbox">首拍重音</label>
         </div>
       </div>
     </fieldset>`).join('');
-  const isMuted=i=>!get('enable-'+i).checked;
+  const isDisabled=i=>!get('enable-'+i).checked;
+  const muteButton=i=>panel.querySelector('[data-track-mute="'+i+'"]');
+  const isSilenced=i=>muteButton(i).getAttribute('aria-pressed')==='true';
+  function setTrackSilence(i,silent){
+    const button=muteButton(i);
+    button.setAttribute('aria-pressed',String(silent));
+    const label=(silent?'取消靜音軌道 ':'靜音軌道 ')+(i+1);
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    button.innerHTML=silent?icons.mute:icons.vol;
+  }
   const rests=Array.from({length:5},()=>new Set());
   const count = id => Number(get(id).value);
   const readRhythm = () => ({
     bpm:count('poly-bpm'), beats:count('poly-beats'),
     tracks:Array.from({length:5},(_,i) => ({
       beats:count('beats-'+i), wave:get('wave-'+i).value, volume:count('volume-'+i),
-      mute:isMuted(i), accent:get('accent-'+i).checked,
+      mute:isDisabled(i), silent:isSilenced(i), accent:get('accent-'+i).checked,
       rests:[...rests[i]].filter(step=>step<count('beats-'+i))
     }))
   });
@@ -205,8 +219,9 @@
     preset.tracks.slice(0,5).forEach((track,i) => {
       get('beats-'+i).value=track.beats;
       get('wave-'+i).value=Object.hasOwn(clickSounds,track.wave)?track.wave:'sine';
-      get('volume-'+i).value=track.volume;
+      syncMetronomeVolume(get('volume-'+i),track.volume);
       get('enable-'+i).checked=!track.mute;
+      setTrackSilence(i,track.silent===true);
       get('accent-'+i).checked=track.accent===true;
       rests[i]=new Set(Array.isArray(track.rests)?track.rests.filter(step=>Number.isInteger(step)&&step>=0&&step<track.beats):[]);
     });
@@ -265,6 +280,7 @@
     config.tracks.forEach((track,i) => {
       const row=get('pulses-'+i);
       row.closest('.rhythm-track').classList.toggle('rhythm-off',track.mute);
+      row.closest('.rhythm-track').classList.toggle('rhythm-silent',track.silent);
       row.replaceChildren(...Array.from({length:Math.min(32,Math.max(0,track.beats))},(_,step)=>{
         const beat=document.createElement('button');
         beat.type='button';
@@ -297,6 +313,17 @@
   }
   drawPulses();
   get('rhythm-tracks').onclick=event=>{
+    const mute=event.target.closest('[data-track-mute]');
+    if(mute){
+      const index=Number(mute.dataset.trackMute), silent=!isSilenced(index);
+      setTrackSilence(index,silent);
+      if(rhythm){
+        rhythm.config.tracks[index].silent=silent;
+        rhythm.gains[index].gain.setTargetAtTime(silent?0:count('volume-'+index)/100,audio.currentTime,.008);
+      }
+      mute.closest('.rhythm-track').classList.toggle('rhythm-silent',silent);
+      return;
+    }
     const setBtn=event.target.closest('[data-track-settings]');
     if(setBtn){
       const track=setBtn.dataset.trackSettings;
@@ -320,7 +347,7 @@
       if(rhythm){
         rhythm.config.tracks[i].mute=true;
         rhythm.gains[i].gain.setTargetAtTime(0,audio.currentTime,.008);
-        refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isMuted(index)}))});
+        refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isDisabled(index)}))});
       }else drawPulses();
       syncTrackVisibility();
       return;
@@ -340,13 +367,14 @@
     get('enable-'+next).checked=true;
     if(rhythm){
       rhythm.config.tracks[next].mute=false;
-      rhythm.gains[next].gain.setTargetAtTime(count('volume-'+next)/100,audio.currentTime,.008);
-      refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isMuted(index)}))});
+      rhythm.gains[next].gain.setTargetAtTime(isSilenced(next)?0:count('volume-'+next)/100,audio.currentTime,.008);
+      refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isDisabled(index)}))});
     }else drawPulses();
     syncTrackVisibility();
   };
   get('poly-settings').addEventListener('input',event=>{
     if(event.target.id==='poly-master-volume'||event.target.matches('[data-metronome-visual]'))return;
+    if(event.target.id.startsWith('volume-'))syncMetronomeVolume(event.target,event.target.value);
     if(!rhythm)drawPulses();
     if(rhythm&&event.target.id.startsWith('accent-')){
       const i=Number(event.target.id.slice(7));
@@ -354,23 +382,29 @@
     }
     if(rhythm&&/^(beats-|poly-bpm$|poly-beats$)/.test(event.target.id)){
       clearTimeout(rhythmEdit);
-      if(event.target.checkValidity())rhythmEdit=setTimeout(()=>startRhythm(null),250);
+      if(event.target.checkValidity())rhythmEdit=setTimeout(()=>{if(rhythm)startRhythm(rhythm.plan);},250);
     }
     if(rhythm&&/^(enable|volume)-/.test(event.target.id)){
       const i=Number(event.target.id.split('-')[1]);
-      rhythm.config.tracks[i].mute=isMuted(i);
-      rhythm.gains[i].gain.setTargetAtTime(isMuted(i)?0:count('volume-'+i)/100,audio.currentTime,.008);
-      get('pulses-'+i).closest('.rhythm-track').classList.toggle('rhythm-off',isMuted(i));
-      refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isMuted(index)}))});
+      rhythm.config.tracks[i].mute=isDisabled(i);
+      rhythm.config.tracks[i].volume=count('volume-'+i);
+      rhythm.gains[i].gain.setTargetAtTime(isDisabled(i)||isSilenced(i)?0:count('volume-'+i)/100,audio.currentTime,.008);
+      get('pulses-'+i).closest('.rhythm-track').classList.toggle('rhythm-off',isDisabled(i));
+      refreshRhythmSummary({tracks:rhythm.config.tracks.map((track,index)=>({...track,mute:isDisabled(index)}))});
     }
   });
   get('poly-settings').addEventListener('change',event=>{
-    if(event.target.id.startsWith('wave-')&&isMetronomeVoiceWave(event.target.value)){
-      fetchMandarinVoiceRaw().catch(()=>{});
-      if(audio)ensureMandarinVoices(audio);
+    if(event.target.id.startsWith('wave-')){
+      const index=Number(event.target.id.slice(5));
+      if(rhythm)rhythm.config.tracks[index].wave=event.target.value;
+      if(isMetronomeVoiceWave(event.target.value)){
+        fetchMandarinVoiceRaw().catch(()=>{});
+        if(audio)ensureMandarinVoices(audio);
+      }
+      return;
     }
-    if(rhythm&&/^(beats-|wave-|poly-bpm$|poly-beats$)/.test(event.target.id)&&event.target.checkValidity()){
-      startRhythm(null);
+    if(rhythm&&/^(beats-|poly-bpm$|poly-beats$)/.test(event.target.id)&&event.target.checkValidity()){
+      startRhythm(rhythm.plan);
     }
   });
   function stopRhythm(){
@@ -397,24 +431,9 @@
     status('tempo-status','');
     if(wasPlaying)window.practiceBuddies?.practiceActivityChanged('rhythm',false);
   }
-  function playClick(time,track,index,step,stepInterval){
-    const accent=track.accent&&step===0;
-    const freq=[760,560,960,440,1180][index]*(accent?1.2:1);
-    if(isMetronomeVoiceWave(track.wave)){
-      playMetronomeVoice(audio,rhythm.gains[index],time,step+1,{
-        gain:1,
-        strong:accent,
-        interval:stepInterval,
-        withClick:track.wave==='voice-zh-click',
-        clickFreq:freq
-      });
-      return;
-    }
-    playMetronomeTone(audio,rhythm.gains[index],time,{
-      freq,
-      wave:track.wave,
-      gain:accent?1.25:0.95,
-      strong:accent
+  function playClick(time,track,index,step,stepInterval,mixGain){
+    playMetronomeBeat(audio,rhythm.gains[index],time,{
+      wave:track.wave,count:step+1,strong:track.accent&&step===0,interval:stepInterval,gain:mixGain
     });
   }
   function schedule(){
@@ -444,11 +463,17 @@
         while(state.steps[i]<track.beats){
           const step=state.steps[i], time=state.cycleStart+duration*step/track.beats;
           if(time>=horizon)break;
-          if(time>=now-.04){
-            const playTime=Math.max(time,now);
-            const audible=!track.mute&&!track.rests.includes(step);
-            if(audible)playClick(playTime,track,i,step,duration/track.beats);
-            visuals.push({time:playTime,track:i,step,bpm,audible});
+          if(time>=now){
+            const audible=!track.mute&&!track.silent&&track.volume>0&&!track.rests.includes(step);
+            if(audible){
+              const coincident=state.config.tracks.filter(other=>{
+                const position=step*other.beats/track.beats;
+                return !other.mute&&!other.silent&&other.volume>0&&Number.isInteger(position)&&!other.rests.includes(position);
+              });
+              const mixGain=Math.max(...coincident.map(other=>other.volume))/coincident.reduce((sum,other)=>sum+other.volume,0);
+              playClick(time,track,i,step,duration/track.beats,mixGain);
+            }
+            visuals.push({time,track:i,step,bpm,audible});
           }
           state.steps[i]++;
         }
@@ -487,7 +512,7 @@
       row.querySelector('.active')?.classList.remove('active');
       row.children[beat.step]?.classList.add('active');
       if(beat.audible&&masterVolume>0&&audio.state==='running'&&rhythm.gains[beat.track].gain.value>0
-        && !isMuted(beat.track)){
+        && !isDisabled(beat.track)){
         markMetronomeUsed(rhythm.plan?'gradual':'poly',beat.bpm);
       }
     }
@@ -523,7 +548,7 @@
       rhythmPreBus.connect(limiter).connect(rhythmBus).connect(audio.destination);
       const gains=config.tracks.map(track=>{
         const gain=audio.createGain();
-        gain.gain.value=track.mute?0:track.volume/100;
+        gain.gain.value=track.mute||track.silent?0:track.volume/100;
         gain.connect(rhythmPreBus);
         return gain;
       });
@@ -563,6 +588,8 @@
     stopRhythm();
     get('poly-settings').reset();
     for(let i=0;i<5;i++){
+      setTrackSilence(i,false);
+      syncMetronomeVolume(get('volume-'+i),count('volume-'+i));
       const drawer=panel.querySelector('[data-track-settings-panel="'+i+'"]');
       if(drawer)drawer.hidden=true;
       const gear=panel.querySelector('[data-track-settings="'+i+'"]');

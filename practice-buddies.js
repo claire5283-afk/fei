@@ -2513,6 +2513,11 @@ window.practiceBuddies = (() => {
 
   const chatSvg=(path,size=18)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
   const chatIcons={
+    reply:chatSvg('<path d="m9 10 5-5 5 5M14 5v6a6 6 0 0 1-6 6H5" transform="rotate(-90 12 12)"/>'),
+    copy:chatSvg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+    goal:chatSvg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>'),
+    recall:chatSvg('<path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/>'),
+    close:chatSvg('<path d="m6 6 12 12M18 6 6 18"/>',16),
     smile:chatSvg('<circle cx="12" cy="12" r="9.5"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',18),
     mic:chatSvg('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',18),
     stop:chatSvg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',15),
@@ -2910,8 +2915,10 @@ window.practiceBuddies = (() => {
   }
 
   function bindChatMessageActions(box,dialog,getMeta,handlers){
+    const replyBtn=dialog.querySelector('[data-reply-msg]');
     const copyBtn=dialog.querySelector('[data-copy-msg]');
     const goalBtn=dialog.querySelector('[data-goal-msg]');
+    const goalLabel=goalBtn?.querySelector('span')||goalBtn;
     const confirm=dialog.querySelector('[data-confirm-recall]');
     const feedback=dialog.querySelector('[role=status]');
     let press, active, closeTimer=0;
@@ -2929,6 +2936,7 @@ window.practiceBuddies = (() => {
       if(!meta)return;
       active=target;
       feedback.textContent='';
+      if(replyBtn)replyBtn.hidden=!meta.canReply;
       if(copyBtn){
         copyBtn.hidden=!meta.copyText;
         copyBtn.disabled=false;
@@ -2937,7 +2945,7 @@ window.practiceBuddies = (() => {
         goalBtn.hidden=!meta.goalText;
         const already=Boolean(meta.goalAdopted);
         goalBtn.disabled=already;
-        goalBtn.textContent=already?'已加入練習目標':'加入練習目標';
+        goalLabel.textContent=already?'已加入練習目標':'加入練習目標';
       }
       if(confirm){
         confirm.hidden=!meta.canRecall;
@@ -2971,6 +2979,12 @@ window.practiceBuddies = (() => {
     };
     dialog.onclose=()=>{clearTimeout(closeTimer);active?.focus({preventScroll:true});active=null;};
     dialog.querySelector('[data-dismiss-recall]').onclick=()=>dialog.close();
+    if(replyBtn)replyBtn.onclick=()=>{
+      const id=active?.dataset.messageActions;
+      if(!id)return;
+      dialog.close();
+      requestAnimationFrame(()=>handlers.reply?.(id));
+    };
     if(copyBtn)copyBtn.onclick=async()=>{
       if(!active)return;
       const ok=await handlers.copy?.(active.dataset.messageActions);
@@ -2982,7 +2996,7 @@ window.practiceBuddies = (() => {
       const ok=handlers.addGoal?.(active.dataset.messageActions);
       if(ok){
         goalBtn.disabled=true;
-        goalBtn.textContent='已加入練習目標';
+        goalLabel.textContent='已加入練習目標';
         feedback.textContent='已加入「練習計畫」目標。';
       }else{
         feedback.textContent='無法加入練習目標，請確認瀏覽器允許儲存。';
@@ -3725,6 +3739,7 @@ window.practiceBuddies = (() => {
       '<div class="chat-messages-wrap"><div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
       '<button type="button" id="chat-jump-bottom" class="chat-jump-bottom" hidden>'+chatIcons.down+'<span data-jump-label>回到最新</span></button></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
+        '<div class="chat-reply-draft" data-reply-draft hidden><span></span><button type="button" aria-label="取消回覆" data-cancel-reply>×</button></div>'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="訊息…" aria-label="輸入訊息" required></textarea>'+
         chatEmojiPicker()+chatVoiceControls()+'<button type="button" data-chat-photo aria-label="上傳照片" title="上傳照片">'+chatIcons.image+'</button>'+
         '<input type="file" data-chat-photo-file accept="image/*" hidden>'+
@@ -3735,14 +3750,25 @@ window.practiceBuddies = (() => {
         '<button type="button" data-voice-clear>捨棄錄音</button><button class="primary" type="button" data-voice-send>傳送語音</button></div>'+
         '<p id="chat-hub-send-status" role="status"></p></form>'+
         '<dialog class="chat-message-actions" id="chat-message-actions" aria-labelledby="chat-message-actions-title">'+
-        '<h3 id="chat-message-actions-title">訊息選項</h3><p role="status"></p><div class="buddy-buttons">'+
-        '<button type="button" data-copy-msg>複製文字</button>'+
-        '<button type="button" data-goal-msg>加入練習目標</button>'+
-        '<button type="button" data-confirm-recall>收回這則訊息</button>'+
-        '<button type="button" data-dismiss-recall>取消</button></div></dialog>';
+        '<div class="chat-action-heading"><h3 id="chat-message-actions-title">訊息選項</h3>'+
+        '<button type="button" data-dismiss-recall aria-label="關閉訊息選項">'+chatIcons.close+'</button></div>'+
+        '<div class="chat-action-list">'+
+        '<button type="button" data-reply-msg>'+chatIcons.reply+'<span>回覆</span></button>'+
+        '<button type="button" data-copy-msg>'+chatIcons.copy+'<span>複製文字</span></button>'+
+        '<button type="button" data-goal-msg>'+chatIcons.goal+'<span>加入練習目標</span></button>'+
+        '<button type="button" data-confirm-recall>'+chatIcons.recall+'<span>收回這則訊息</span></button>'+
+        '</div><p role="status"></p></dialog>';
     const threadBackBtn=select('chat-thread-back-btn');
     if(threadBackBtn)threadBackBtn.onclick=handleChatHubBack;
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
+    const replyDraft=form.querySelector('[data-reply-draft]');
+    let replyTo='';
+    function setReply(id,summary=''){
+      replyTo=id;
+      replyDraft.hidden=!id;
+      replyDraft.querySelector('span').textContent=id?'回覆 · '+summary:'';
+    }
+    replyDraft.querySelector('[data-cancel-reply]').onclick=()=>{setReply('');input.focus();};
     const charCount=select('chat-char-count');
     const syncCharCount=()=>{
       if(!charCount)return;
@@ -3786,10 +3812,16 @@ window.practiceBuddies = (() => {
           copyText:item.copyText,
           goalText:item.goal?.goalText||'',
           goalAdopted:Boolean(item.goal?.goalText&&d.tasks.some(t=>t.chatGoalId===chatGoalId&&!t.deleted)),
-          canRecall:item.canRecall
+          canRecall:item.canRecall,canReply:Boolean(item.replySummary)
         };
       },
       {
+        reply(id){
+          const item=messageMetaMap.get(id);
+          if(!item?.replySummary||threadEpoch!==chatThreadEpoch)return;
+          setReply(id,item.replySummary);
+          input.focus();
+        },
         async copy(id){
           const text=messageMetaMap.get(id)?.copyText;
           if(!text)return false;
@@ -3896,6 +3928,14 @@ window.practiceBuddies = (() => {
         const time=ms?new Date(ms).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
         return {item,data,ms,dayLabel,isNotice,time};
       });
+      const byId=new Map(meta.map(({item,data})=>[item.id,data]));
+      const replySummary=data=>{
+        if(!data)return '較早的訊息';
+        if(data.recalledAt)return '原訊息已收回';
+        const text=data.text||({photo:'照片',audio:'語音訊息',pdf:'PDF'}[data.attachment?.kind])||'訊息';
+        return String(text).trim().slice(0,140)||'訊息';
+      };
+      if(replyTo&&byId.get(replyTo)?.recalledAt)setReply('');
       messageBox.innerHTML=olderBar+meta.map((cur,idx)=>{
         const {item,data,ms,dayLabel,isNotice,time}=cur;
         const divider=dayLabel&&dayLabel!==lastDay?(lastDay=dayLabel,'<div class="chat-day-divider"><span>'+safe(dayLabel)+'</span></div>'):'';
@@ -3944,7 +3984,8 @@ window.practiceBuddies = (() => {
         const rawCopyText=(!data.recalledAt&&!isVoiceMessage&&attachment?.kind!=='photo'&&typeof data.text==='string')?data.text.trim():'';
         const goal=rawCopyText?extractChatGoalMeta(rawCopyText,thread.title):null;
         const canRecall=mine&&!data.recalledAt;
-        if(rawCopyText||canRecall)messageMetaMap.set(item.id,{copyText:rawCopyText,goal,canRecall});
+        const canReply=!data.recalledAt;
+        if(canReply||canRecall)messageMetaMap.set(item.id,{copyText:rawCopyText,goal,canRecall,replySummary:canReply?replySummary(data):''});
         const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
           isVoiceMessage?(voiceExpired?'<div class="chat-attachment-expired"><span>🎤 語音訊息已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span></div>':chatVoicePlayer(item.id)):
           '<p>'+linkifyChatText(data.text)+'</p>';
@@ -3969,12 +4010,13 @@ window.practiceBuddies = (() => {
               (attachment.kind==='photo'?'🖼 查看照片':'📄 預覽 PDF 與回覆')+'<small>'+safe(attachment.name)+' · '+ttlNote+'</small></button>';
           }
         }
-        const actionable=(rawCopyText||canRecall)?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
-        const moreBtn=(rawCopyText||canRecall)?'<button type="button" class="chat-msg-more-btn" data-msg-more="'+safe(item.id)+'" aria-label="訊息選項" title="訊息選項">'+chatIcons.more+'</button>':'';
+        const actionable=(canReply||canRecall)?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
+        const moreBtn=(canReply||canRecall)?'<button type="button" class="chat-msg-more-btn" data-msg-more="'+safe(item.id)+'" aria-label="訊息選項" title="訊息選項">'+chatIcons.more+'</button>':'';
         const rowCls='chat-bubble-row'+(mine?' mine':'')+(samePrev?' is-cont':'')+(sameNext?' has-next':'');
         return divider+'<article class="'+rowCls+'">'+groupAvatar+
           (mine?moreBtn:'')+
           '<div class="chat-bubble"'+actionable+'>'+sender+
+          (!data.recalledAt&&data.replyTo?'<blockquote class="chat-reply-quote">'+safe(replySummary(byId.get(data.replyTo)))+'</blockquote>':'')+
           (hidePhotoText?'':body)+attachmentButton+
           (hideTime?'':'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div>')+
           '</div>'+(!mine?moreBtn:'')+'</article>';
@@ -4133,9 +4175,13 @@ window.practiceBuddies = (() => {
       if(!text||epoch!==authEpoch||threadEpoch!==chatThreadEpoch)return;
       status.textContent='';submitBtn.disabled=true;input.readOnly=true;
       try{
-        await sendMessage({text});
+        const target=replyTo;
+        await sendMessage(target?{text,replyTo:target}:{text});
+        if(replyTo===target)setReply('');
         input.value='';chatDrafts.delete(thread.key);saveChatDrafts();resizeInput();syncCharCount();input.focus();
-      }catch{status.textContent='訊息未送出，請確認你仍有這個聊天室的使用權限。';}
+      }catch(error){status.textContent=replyTo&&error?.code==='permission-denied'
+        ?'回覆未送出。請確認原訊息仍在，並已啟用新版聊天室權限。'
+        :'訊息未送出，請確認你仍有這個聊天室的使用權限。';}
       finally{submitBtn.disabled=false;input.readOnly=false;}
     };
     input.onkeydown=event=>{
@@ -4553,6 +4599,9 @@ window.practiceClassroom = (() => {
     const name=teacherName();
     const content=Object.fromEntries(lessonKeys.map(key=>[key,String(note[key]||'').trim()]));
     content.teacher=name;
+    content.lesson=lessonShareContent(note);
+    content.next=lessonReminder(note);
+    content.feedback='';
     await api.setDoc(doc('classroomNotes',id),{
       teacherUid:user.uid,teacherName:name,studentUid,note:content,sentAt:api.serverTimestamp()
     });
@@ -4816,9 +4865,10 @@ window.practiceClassroom = (() => {
         if(sending||!fields.check())return;
         const student=activeStudent();
         const note=fields.read();
-        if(!student||!['piece','course','lesson','feedback','homework','next'].some(key=>note[key])){
+        if(!student||(!note.pieceEntries?.length&&!['piece','course','lesson','feedback','homework','next'].some(key=>note[key]))){
           notice('請先填寫這堂課的筆記。');return;
         }
+        if(lessonShareContent(note).length>5000){notice('課堂重點與曲目筆記超過 5,000 字，請分兩份分享。');return;}
         if(!window.confirm('把這份課堂筆記分享給 '+student.studentName+'？'))return;
         sending=true;draw();
         const version=accountVersion;

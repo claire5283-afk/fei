@@ -61,6 +61,9 @@
 #studio-main .rhythm-beats-inline input{width:3.2rem;min-height:30px;padding:3px 6px;margin:0;text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums;border-radius:7px}
 .rhythm-track-ops{display:inline-flex;align-items:center;gap:2px;flex:none}
 #studio-main .rhythm-track-ops .audio-icon-btn[aria-expanded="true"]{opacity:1;background:var(--soft);border-color:var(--accent)}
+#studio-main .rhythm-mute-btn{display:inline-grid;place-items:center;width:32px;height:32px;min-width:32px;min-height:32px;margin:0;padding:0;border-radius:9px}
+#studio-main .rhythm-mute-btn[aria-pressed="true"]{color:#9b3d34;background:var(--soft);border-color:#9b3d3466}
+.rhythm-track-head{flex-wrap:wrap}
 .rhythm-track-settings{margin-top:8px;padding-top:8px;border-top:1px solid var(--soft)}
 .rhythm-track-settings[hidden]{display:none}
 .rhythm-track .rhythm-enable{display:flex;align-items:center;gap:.4rem;min-height:38px;white-space:nowrap}
@@ -91,9 +94,9 @@
 .beat-volume{display:flex;align-items:center;gap:8px;min-width:0}
 .beat-vol-icon{display:inline-flex;opacity:.68;flex:none}
 .beat-volume output{min-width:36px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums;opacity:.75;flex:none}
-#studio-main .beat-volume input[type=range]{appearance:none;display:block;flex:1;min-width:0;width:auto;height:.42rem;margin:0;padding:0;border:0;border-radius:999px;background:linear-gradient(to right,var(--accent) 0 var(--volume-fill),var(--soft) var(--volume-fill) 100%)}
-.beat-volume input[type=range]::-webkit-slider-thumb{appearance:none;width:1rem;height:1rem;border-radius:50%;background:var(--accent);cursor:pointer}
-.beat-volume input[type=range]::-moz-range-thumb{width:1rem;height:1rem;border:0;border-radius:50%;background:var(--accent);cursor:pointer}
+#studio-main .beat-volume input[type=range]{--volume-thumb:1rem;--volume-rail:.42rem;appearance:none;display:block;flex:1;min-width:0;width:auto;height:var(--volume-thumb);margin:0;padding:0;border:0;background:linear-gradient(to right,var(--accent) 0 var(--volume-fill),var(--soft) var(--volume-fill) 100%) center / calc(100% - var(--volume-thumb)) var(--volume-rail) no-repeat}
+.beat-volume input[type=range]::-webkit-slider-thumb{appearance:none;width:var(--volume-thumb);height:var(--volume-thumb);border-radius:50%;background:var(--accent);cursor:pointer}
+.beat-volume input[type=range]::-moz-range-thumb{width:var(--volume-thumb);height:var(--volume-thumb);border:0;border-radius:50%;background:var(--accent);cursor:pointer}
 .audio-pendulum{max-width:460px;margin:.3rem auto .2rem}
 .rhythm-off .rhythm-pulses{opacity:.48}
 .rhythm-off .rhythm-pulses button.active{outline:none}
@@ -236,9 +239,7 @@
   .beat-pendulum i{width:.68rem;height:.68rem}
   .beat-pendulum b{width:.34rem;height:1.35rem}
   #studio-main .beat-visual-btn{width:34px;height:34px;min-width:34px;min-height:34px}
-  #studio-main .beat-volume input[type=range]{height:.5rem}
-  .beat-volume input[type=range]::-webkit-slider-thumb{width:1.15rem;height:1.15rem}
-  .beat-volume input[type=range]::-moz-range-thumb{width:1.15rem;height:1.15rem}
+  #studio-main .beat-volume input[type=range]{--volume-thumb:1.15rem;--volume-rail:.5rem}
   .beat-volume output{font-size:.88rem;min-width:42px}
   .single-settings{margin-top:1.35rem}
   .single-settings-grid{gap:.9rem}

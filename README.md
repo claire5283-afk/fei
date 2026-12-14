@@ -22,6 +22,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 本機開啟 `http://127.0.0.1:8765/#plan`。Fei 的 `http://127.0.0.1:8766/` 只在 Fei 的電腦上可開啟。若要延用 [CH-Fan 共用測試網址](https://4sw0b9w0-8765.jpe1.devtunnels.ms/)，讓既有的 8765 埠測試伺服器讀取同步後的 main 根目錄，再用原網址重新整理。其他既有服務正在使用 8765 時，沿用既有伺服器即可。
 
+- **12 月 13 日交接**：聽辨筆記按 Spotify 清單分組、作品批次刪除、上課多曲目與段落、節拍器數拍、聊天室長按回覆。Firebase 回覆規則已發布，前端在 GitHub main 和本機測試版。詳見 [Fei 開發日誌](./DEVLOG/2026-12-13-2217-DEVLOG.md)。
 - **目前交接內容**：今日課表與範本、分段計時、個人工作室雲端同步、節拍器、聊天室語音與相片，以及「求助搭子」的 PDF 預覽、草稿與朋友回覆。Fei 的群組與練習紀錄改動見 [12 月 8 日早上開發日誌](./DEVLOG/2026-12-08-1129-DEVLOG.md)，較早的改動見 [原開發日誌](./DEVLOG/2026-12-08-0000-DEVLOG.md)，協作者的各份紀錄保留在 [DEVLOG](./DEVLOG/)。
 - **帳號與資料**：`buddy-config.js` 指向 `practice-studio-buddies`。已驗證帳號可同步計畫、行事曆、筆記、聽辨與偏好。私人求助草稿和 PDF、樂譜畫記與進行中的計時保留在使用的瀏覽器。
 - **目前公開版**：[Practice Studio](https://practice-studio-beta.pages.dev/) 使用 `de10332` 的功能版本，搭配新版公開版本紀錄。Cloudflare 部署識別為 `f863893a`。群組異動規則已在共用 Firebase 上線。

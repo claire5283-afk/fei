@@ -30,12 +30,12 @@ window.spotifyPlaylist = (() => {
   function connected(){
     return Boolean(session&&session.expires>Date.now()+5000);
   }
-  async function authorize(playlistId){
+  async function authorize(playlistId,copyOldNotes=false){
     const client=clientId();
     if(!validClient(client)||!validPlaylist(playlistId))throw new Error('Spotify setup required');
     const state=random(), verifier=random();
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
-    sessionStorage.setItem(flowKey,JSON.stringify({state,verifier,client,playlistId,created:Date.now()}));
+    sessionStorage.setItem(flowKey,JSON.stringify({state,verifier,client,playlistId,copyOldNotes,created:Date.now()}));
     const params=new URLSearchParams({
       client_id:client,response_type:'code',redirect_uri:callback(),scope:'playlist-read-private',
       state,code_challenge_method:'S256',code_challenge:encode(new Uint8Array(hash))
@@ -68,7 +68,7 @@ window.spotifyPlaylist = (() => {
       if(typeof token.access_token!=='string'||!(token.expires_in>0))throw new Error('Invalid Spotify token');
       session={access:token.access_token,expires:Date.now()+token.expires_in*1000};
       try { sessionStorage.setItem(tokenKey,JSON.stringify(session)); } catch {}
-      return {playlistId:flow.playlistId};
+      return {playlistId:flow.playlistId,copyOldNotes:flow.copyOldNotes===true};
     }catch{
       return {error:'Spotify 連線未完成。請確認 Client ID 與回呼網址設定，再重試。'};
     }

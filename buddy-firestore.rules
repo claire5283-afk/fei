@@ -99,6 +99,15 @@ service cloud.firestore {
           request.resource.data.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'));
     }
     // A voice clip is an optional bounded payload on a message. A recall leaves a text tombstone.
+    function validReplyId(id) {
+      return id is string && id.matches('^[A-Za-z0-9]{20}$');
+    }
+
+    function replyableMessage(path) {
+      let message = get(path).data;
+      return 'from' in message && !message.keys().hasAny(['recalledAt','joinedMember','removedMember']);
+    }
+
     function validChatPayload(data) {
       return data.text is string && data.text.size() > 0 && data.text.size() <= 500
         && (!data.keys().hasAny(['audio','audioMime']) || (
@@ -201,7 +210,9 @@ service cloud.firestore {
       }
       allow get, list: if verified() && participants();
       allow create: if verified() && participants()
-        && request.resource.data.keys().hasOnly(['from','text','sentAt','audio','audioMime','attachment'])
+        && request.resource.data.keys().hasOnly(['from','text','sentAt','audio','audioMime','attachment','replyTo'])
+        && (!('replyTo' in request.resource.data) || (validReplyId(request.resource.data.replyTo)
+          && replyableMessage(/databases/$(database)/documents/buddyInvites/$(edgeId)/messages/$(request.resource.data.replyTo))))
         && request.resource.data.from == request.auth.uid
         && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
         && request.resource.data.sentAt == request.time;
@@ -312,7 +323,9 @@ service cloud.firestore {
         }
         allow get, list: if verified() && member();
         allow create: if verified() && member()
-          && request.resource.data.keys().hasOnly(['from','name','text','sentAt','audio','audioMime','attachment'])
+          && request.resource.data.keys().hasOnly(['from','name','text','sentAt','audio','audioMime','attachment','replyTo'])
+          && (!('replyTo' in request.resource.data) || (validReplyId(request.resource.data.replyTo)
+            && replyableMessage(/databases/$(database)/documents/buddyGroups/$(groupId)/messages/$(request.resource.data.replyTo))))
           && request.resource.data.from == request.auth.uid
           && validName(request.resource.data.name) && sender(request.resource.data.name)
           && validChatPayload(request.resource.data) && validChatAttachment(request.resource.data)
