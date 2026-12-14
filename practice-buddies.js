@@ -3739,7 +3739,7 @@ window.practiceBuddies = (() => {
       '<div class="chat-messages-wrap"><div id="chat-hub-messages" class="chat-hub-messages" role="log" aria-label="聊天訊息"><p class="chat-loading">正在載入訊息…</p></div>'+
       '<button type="button" id="chat-jump-bottom" class="chat-jump-bottom" hidden>'+chatIcons.down+'<span data-jump-label>回到最新</span></button></div>'+
       '<form id="chat-hub-form" class="chat-hub-composer">'+
-        '<div class="chat-reply-draft" data-reply-draft hidden><span></span><button type="button" aria-label="取消回覆" data-cancel-reply>×</button></div>'+
+        '<div class="chat-reply-draft" data-reply-draft hidden><div><strong data-reply-author></strong><span data-reply-summary></span></div><button type="button" aria-label="取消回覆" data-cancel-reply>×</button></div>'+
         '<div class="chat-composer-row"><textarea id="chat-hub-input" rows="1" maxlength="500" placeholder="訊息…" aria-label="輸入訊息" required></textarea>'+
         chatEmojiPicker()+chatVoiceControls()+'<button type="button" data-chat-photo aria-label="上傳照片" title="上傳照片">'+chatIcons.image+'</button>'+
         '<input type="file" data-chat-photo-file accept="image/*" hidden>'+
@@ -3763,10 +3763,16 @@ window.practiceBuddies = (() => {
     const input=select('chat-hub-input'), status=select('chat-hub-send-status'), form=select('chat-hub-form');
     const replyDraft=form.querySelector('[data-reply-draft]');
     let replyTo='';
-    function setReply(id,summary=''){
+    function replyAuthor(message){
+      if(!message)return '';
+      if(message.from===uid)return '自己';
+      return thread.nameFor(message);
+    }
+    function setReply(id,author='',summary=''){
       replyTo=id;
       replyDraft.hidden=!id;
-      replyDraft.querySelector('span').textContent=id?'回覆 · '+summary:'';
+      replyDraft.querySelector('[data-reply-author]').textContent=id?'回覆給 '+author:'';
+      replyDraft.querySelector('[data-reply-summary]').textContent=summary;
     }
     replyDraft.querySelector('[data-cancel-reply]').onclick=()=>{setReply('');input.focus();};
     const charCount=select('chat-char-count');
@@ -3819,7 +3825,7 @@ window.practiceBuddies = (() => {
         reply(id){
           const item=messageMetaMap.get(id);
           if(!item?.replySummary||threadEpoch!==chatThreadEpoch)return;
-          setReply(id,item.replySummary);
+          setReply(id,item.replyAuthor,item.replySummary);
           input.focus();
         },
         async copy(id){
@@ -3985,7 +3991,10 @@ window.practiceBuddies = (() => {
         const goal=rawCopyText?extractChatGoalMeta(rawCopyText,thread.title):null;
         const canRecall=mine&&!data.recalledAt;
         const canReply=!data.recalledAt;
-        if(canReply||canRecall)messageMetaMap.set(item.id,{copyText:rawCopyText,goal,canRecall,replySummary:canReply?replySummary(data):''});
+        if(canReply||canRecall)messageMetaMap.set(item.id,{
+          copyText:rawCopyText,goal,canRecall,
+          replyAuthor:replyAuthor(data),replySummary:canReply?replySummary(data):''
+        });
         const body=data.recalledAt?'<p class="chat-recalled">已收回訊息</p>':
           isVoiceMessage?(voiceExpired?'<div class="chat-attachment-expired"><span>🎤 語音訊息已過期（超過 '+CHAT_ATTACHMENT_TTL_DAYS+' 天已清除）</span></div>':chatVoicePlayer(item.id)):
           '<p>'+linkifyChatText(data.text)+'</p>';
@@ -4013,10 +4022,15 @@ window.practiceBuddies = (() => {
         const actionable=(canReply||canRecall)?' tabindex="0" aria-haspopup="dialog" data-message-actions="'+safe(item.id)+'"':'';
         const moreBtn=(canReply||canRecall)?'<button type="button" class="chat-msg-more-btn" data-msg-more="'+safe(item.id)+'" aria-label="訊息選項" title="訊息選項">'+chatIcons.more+'</button>':'';
         const rowCls='chat-bubble-row'+(mine?' mine':'')+(samePrev?' is-cont':'')+(sameNext?' has-next':'');
+        const original=byId.get(data.replyTo);
+        const author=replyAuthor(original);
+        const quote=!data.recalledAt&&data.replyTo?'<blockquote class="chat-reply-quote">'+
+          (author?'<strong>回覆給 '+safe(author)+'</strong>':'')+
+          '<span>'+safe(replySummary(original))+'</span></blockquote>':'';
         return divider+'<article class="'+rowCls+'">'+groupAvatar+
           (mine?moreBtn:'')+
           '<div class="chat-bubble"'+actionable+'>'+sender+
-          (!data.recalledAt&&data.replyTo?'<blockquote class="chat-reply-quote">'+safe(replySummary(byId.get(data.replyTo)))+'</blockquote>':'')+
+          quote+
           (hidePhotoText?'':body)+attachmentButton+
           (hideTime?'':'<div class="chat-bubble-footer"><time class="chat-bubble-time">'+safe(time)+'</time></div>')+
           '</div>'+(!mine?moreBtn:'')+'</article>';

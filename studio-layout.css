@@ -1053,6 +1053,9 @@ body[data-theme="midnight"] .cal-delete-btn{color:#f0a49b;border-color:color-mix
 
 .chat-reply-draft{display:flex;align-items:center;justify-content:space-between;gap:.65rem;padding:.35rem .65rem;border-inline-start:3px solid var(--accent);font-size:.85rem}
 .chat-reply-draft[hidden]{display:none}
+.chat-reply-draft>div{min-width:0}
+.chat-reply-draft strong,.chat-reply-draft span,.chat-reply-quote strong,.chat-reply-quote span{display:block}
 .chat-reply-draft span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-reply-draft strong,.chat-reply-quote strong{margin-bottom:.12rem;font-weight:700}
 .chat-reply-draft button{flex:none;margin:0}
 .chat-reply-quote{margin:0 0 .45rem;padding:.35rem .5rem;border-inline-start:2px solid currentColor;background:#8882;border-radius:4px;font-size:.82rem;overflow-wrap:anywhere}
